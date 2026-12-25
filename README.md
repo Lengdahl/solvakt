@@ -2,6 +2,8 @@
 
 A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through five waves of spirits, choose spells as you level up, and defeat the island boss. Beating the Oni King unlocks Frostspire and Emberfall.
 
+[Run locally](#run-locally) · [Controls](#controls) · [Project guide](#project-guide) · [Tests](#tests)
+
 ## Run locally
 
 From the project directory, start a local server with Python 3.
@@ -10,7 +12,7 @@ From the project directory, start a local server with Python 3.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http://127.0.0.1:8000/) in a browser. All runtime assets are included. No build step is required.
+On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http://127.0.0.1:8000/) in a browser. All runtime assets are included. No build step is required. Serve the repository root over HTTP so the browser can resolve JavaScript modules.
 
 ## Controls
 
@@ -26,17 +28,43 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 
 The staff targets enemies automatically. Time jumps to clear ground eruptions and low shots. You can steer, cast, and dash while airborne. Open the pause menu to switch graphics between Auto, HD, and Lite.
 
-## Project layout
+## Project guide
 
-- `index.html` loads the styles, scripts, and game interface.
-- `game.js` runs combat, movement, jumping, and wave progression.
-- `engine.js`, `graphics.js`, and `motion.js` handle 3D rendering, the camera, and character animation.
-- `magic.js` and `particles.js` handle spells and visual effects.
-- `regions.js`, `progress.js`, and `tree.js` handle maps, saved progress, and talents.
-- `ui.js` and `lobby.js` handle input, menus, and the HUD.
+Start with [index.html](index.html) for the page or [src/main.js](src/main.js) for the game loop. The browser loads native JavaScript modules from one entry point.
 
-This is a standalone snapshot of version 0.9. Progress and graphics preferences are stored locally in the browser for each site address. A new host starts with a separate save.
+| Directory | Responsibility |
+| --- | --- |
+| [src/core](src/core) | Session state, keyboard and touch input, audio, and shared math |
+| [src/game](src/game) | Run setup, combat, movement, enemies, spells, and progression |
+| [src/render](src/render) | Camera, 3D models, animation, lighting, and spell effects |
+| [src/ui](src/ui) | Map selection, skill tree, HUD, pause menu, and level-up screens |
+| [src/styles](src/styles) | CSS for gameplay, the lobby, and the skill tree |
+| [assets](assets) | [Images](assets/images), [fonts](assets/fonts), and font licenses |
+| [tests](tests) | Gameplay, save compatibility, and project structure checks |
 
-## Fonts
+### Where to make a change
 
-Cinzel and DM Sans are bundled with their [Cinzel](cinzel-license.txt) and [DM Sans](dm-sans-license.txt) license notices.
+| Task | Start here |
+| --- | --- |
+| Adjust jump height or duration | [constants.js](src/game/constants.js) and [movement.js](src/game/movement.js) |
+| Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |
+| Tune a spell or its visuals | [Spell rules](src/game/spells.js), [projectiles](src/game/projectiles.js), and [spell effects](src/render/spell-effects.js) |
+| Change the mage's appearance | [Mage model](src/render/models/mage.js) and [animation](src/render/animation.js) |
+| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js) and [damage rules](src/game/combat.js) |
+| Edit a talent or upgrade | [Permanent talents](src/game/progression.js), [run upgrades](src/game/upgrades.js), and [level-up choices](src/ui/level-up.js) |
+
+See the [architecture guide](docs/architecture.md) for how a frame runs, how saves work, and what to check when adding a map.
+
+## Tests
+
+With Node.js 22 or newer, run the following from the repository root. No package installation is required.
+
+```sh
+npm test
+```
+
+The tests exercise the simulation without a browser. For graphics or interface changes, also run the [browser checklist](docs/architecture.md#browser-checklist).
+
+## Credits
+
+Cinzel and DM Sans are bundled with their [Cinzel](assets/fonts/cinzel-license.txt) and [DM Sans](assets/fonts/dm-sans-license.txt) license notices.

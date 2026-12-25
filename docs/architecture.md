@@ -1,0 +1,49 @@
+# How Solvakt works
+
+[Back to the project guide](../README.md#project-guide)
+
+## From the menu to the first frame
+
+1. [main.js](../src/main.js) initializes graphics, binds controls, and starts the animation loop.
+2. [The lobby](../src/ui/lobby.js) previews islands. Previewing a locked island leaves the last playable selection intact.
+3. [startRun](../src/ui/run-screens.js) loads the selected environment and resets the camera. [beginRun](../src/game/run.js) copies talent ranks into a fresh run, prepares spell timers, and spawns the first enemies.
+4. [tick](../src/game/simulation.js) advances movement, waves, spell timers, combat, and drops. It returns a result when the player levels up, wins, or loses. The frame loop then opens the appropriate screen.
+5. [The HUD](../src/ui/hud.js) updates the bars and cooldowns. [renderScene](../src/render/scene.js) draws the world, spells, and radar.
+
+Game time is measured in seconds. Each frame advances at most 90 ms, divided into simulation steps no longer than 1/45 second. Pausing or choosing an upgrade freezes the simulation. Use game time for cooldowns and spell animations so they freeze together.
+
+## State and saves
+
+[session.js](../src/core/session.js) owns the current mode and active game. Import the live `game` binding and read it inside functions. A new run replaces the previous object.
+
+| Data | Lifetime |
+| --- | --- |
+| `game.player` | Position, health, cooldowns, and upgrades for this run |
+| `game.stats` | Snapshot of permanent talent ranks when the run started |
+| `game.shots`, `game.spells`, `game.fx` | Projectiles, timed spell effects, and short-lived particles |
+| `profile` | Earned points, talent ranks, selected map, clears, and scores across runs |
+
+[progression.js](../src/game/progression.js) reads and writes `solvakt.progress.v1` in browser storage. Save data belongs to the current browser and site address. A different host or port has a separate save.
+
+Talent IDs are array indices in existing saves. Append new talents and use the lane definitions to change their visual order. If IDs must change, migrate old saves and add a compatibility test. Run upgrades have their own indices in [upgrades.js](../src/game/upgrades.js).
+
+## Rendering
+
+[graphics.js](../src/render/graphics.js) selects the quality budget and initializes [WebGL](../src/render/webgl.js). [drawing.js](../src/render/drawing.js) includes the software fallback. Both paths use [viewport.js](../src/render/viewport.js) for projection. Coordinates use X and Z for the arena floor and Y for height.
+
+[animation.js](../src/render/animation.js) computes the mage pose, including the staff tip. [Projectiles](../src/game/projectiles.js) use that position when they launch. Keep the two in sync when changing the model or the casting animation.
+
+## Adding an island
+
+- Append the region to [constants.js](../src/game/constants.js). Preserve existing island indices and update the unlock rules and save arrays in [progression.js](../src/game/progression.js).
+- Add terrain and props in [environment.js](../src/render/environment.js), enemy variants in [models/enemies.js](../src/render/models/enemies.js), and the sky in [scene.js](../src/render/scene.js).
+- Define the island hazard in [enemies.js](../src/game/enemies.js). Update [combat.js](../src/game/combat.js) if the hazard needs new damage rules.
+- Add the map details and preview in [lobby.js](../src/ui/lobby.js), [index.html](../index.html), and [lobby.css](../src/styles/lobby.css). Check the win and unlock messages in [run-screens.js](../src/ui/run-screens.js).
+
+## Browser checklist
+
+- Load the lobby, preview a locked map, and return to Moonlit Shrine. Check the browser console for missing files.
+- Open the skill tree, spend and refund a point, then reload to check persistence.
+- Start a run. Move, jump, dash, and cast Winter Bell. Check that bolts leave the staff tip while airborne.
+- Pause, switch camera and graphics modes, and resume. Check that the timer stayed still during pause.
+- Choose a level-up reward, return to the menu, and start a fresh run. Check touch controls on a narrow screen after changing the HUD.

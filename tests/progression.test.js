@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setRun } from '../src/core/session.js';
+
+test('load a 0.9 save, enforce prerequisites, and persist the first win', async (t) => {
+  const saveKey = 'solvakt.progress.v1';
+  let saved = JSON.stringify({
+    earned: 4,
+    ranks: [1],
+    scores: [800, 0, 0],
+    clears: [false, false, false],
+  });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem(key) {
+        assert.equal(key, saveKey);
+        return saved;
+      },
+      setItem(key, value) {
+        assert.equal(key, saveKey);
+        saved = value;
+      },
+    },
+  });
+  const { profile, freePoints, spend, refund, openRegion, recordRun } =
+    await import('../src/game/progression.js');
+  assert.equal(profile.scores[0], 800);
+  assert.equal(freePoints(), 3);
+  assert.equal(openRegion(1), false);
+  assert.equal(spend(9), true);
+  assert.equal(refund(0), false);
+  assert.equal(refund(9), true);
+  setRun({ region: 0, earned: 0 });
+  assert.equal(recordRun(true, 1200), true);
+  assert.equal(recordRun(true, 600), false);
+  assert.ok(openRegion(1) && openRegion(2));
+  const data = JSON.parse(saved);
+  assert.equal(data.scores[0], 1200);
+  assert.equal(data.earned, 8);
+});

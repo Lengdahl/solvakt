@@ -1,0 +1,186 @@
+import { clamp } from '../core/math.js';
+import { game } from '../core/session.js';
+import { regions } from './constants.js';
+
+const paths = ['Arcana', 'Vitality', 'Finesse'];
+// The first nine IDs keep the same meaning and rank limits as the original save.
+// Separate starting talents from the spells granted by those talents.
+const grantedSpells = { 9: 'Ashwing', 15: 'Jade Tithe', 21: 'Rime Needle' };
+const spellName = (id) => grantedSpells[id] || talents[id][0];
+const talents = [
+  ['Kindling', 'Bolts deal 8% more damage per rank.', 2],
+  ['Drumbeat', 'Bolts fire 7% faster per rank.', 2],
+  ['Sun Pyre', 'Falling Sun deals 30% more damage. Choose Falling Sun during a run.', 1],
+  ['Oak Heart', 'Gain 15 maximum health per rank.', 2],
+  ['Moss Stitch', 'Recover 5 extra health per level, per rank.', 2],
+  ['Iron Bark', 'Reduce all incoming damage by 10%.', 1],
+  ['Tailwind', 'Move 6% faster per rank.', 2],
+  ['Silk Path', 'Reduce Veilstep’s cooldown by 0.25s per rank.', 2],
+  ['Long Winter', 'Reduce Winter Bell’s cooldown by 2s.', 1],
+  ['Fire Pact', 'Send a burning phoenix through a line of enemies for 32 damage every 5s.', 1],
+  ['Last Ember', 'Deal 25% more damage to enemies below 30% health.', 1],
+  ['Flock', 'Ashwing launches a second phoenix at a nearby target.', 1],
+  ['Fourfold', 'Every fourth bolt cast fires two extra bolts.', 1],
+  ['Giant Bane', 'Deal 30% more damage to bosses and heavy enemies.', 1],
+  ['Ash Altar', 'Every 12s, a volcano erupts under an enemy for 5 pulses of 22 damage.', 1],
+  ['Jade Pact', 'Drain 18 health from nearby foes every 7s, healing 2 per target, up to 6.', 1],
+  ['Green Tea', 'Green crystals restore 15 extra health.', 1],
+  ['Root Bind', 'Jade Tithe roots normal enemies for 2s and briefly holds bosses.', 1],
+  ['Thorn Knot', 'When hurt, strike all nearby enemies for 45 damage.', 1],
+  ['Last Lantern', 'Once per run, survive a fatal hit with 35% health and 2s of immunity.', 1],
+  [
+    'Sacred Cedar',
+    'Every 15s, grow a healing grove for 5s. Stand inside to heal 5 health per second.',
+    1,
+  ],
+  [
+    'Ice Pact',
+    'Pierce a line of foes every 4s for 25 damage and freeze them for 1.4s. Bosses thaw sooner.',
+    1,
+  ],
+  ['Jade Charm', 'Attract crystals from 50% farther away.', 1],
+  ['Trident', 'Rime Needle fires three spears in a fan.', 1],
+  ['Two Steps', 'Halve Veilstep’s cooldown and double its damage.', 1],
+  ['Thin Ice', 'Deal 50% more damage to frozen targets.', 1],
+  [
+    'Snow Dance',
+    'Every 13s, summon a moving blizzard around you. Six pulses deal 15 damage each and freeze enemies.',
+    1,
+  ],
+];
+const lanes = [
+  [0, 1, 9, 2, 10, 11, 12, 13, 14],
+  [3, 4, 15, 5, 16, 17, 18, 19, 20],
+  [6, 7, 21, 8, 22, 23, 24, 25, 26],
+];
+const links = [[], [0], [0], [1], [1, 2], [2], [3, 4], [4, 5], [6, 7]];
+const branchOf = (i) => lanes.findIndex((ids) => ids.includes(i));
+const slotOf = (i) => lanes[branchOf(i)].indexOf(i);
+const iconOf = (i) => branchOf(i) * 10 + [0, 1, 3, 2, 4, 5, 6, 7, 8][slotOf(i)];
+const parents = (i) => links[slotOf(i)].map((n) => lanes[branchOf(i)][n]);
+const rival = (i) => ([6, 7].includes(slotOf(i)) ? lanes[branchOf(i)][13 - slotOf(i)] : -1);
+const rankCap = 18;
+const profile = {
+  map: 0,
+  earned: 2,
+  ranks: talents.map(() => 0),
+  clears: [false, false, false],
+  scores: [0, 0, 0],
+};
+let temporary = false;
+const freePoints = () => profile.earned - profile.ranks.reduce((a, b) => a + b, 0);
+const invested = (j, r = profile.ranks) => lanes[j].reduce((n, i) => n + r[i], 0);
+
+function available(i, r = profile.ranks) {
+  return (
+    !r[rival(i)] &&
+    (!slotOf(i) || parents(i).some((k) => r[k])) &&
+    (slotOf(i) !== 8 || invested(branchOf(i), r) - r[i] >= 5)
+  );
+}
+
+function dependent(i) {
+  const trial = profile.ranks.slice();
+  trial[i]--;
+  return trial.findIndex((v, k) => v > 0 && !available(k, trial));
+}
+
+function refund(i) {
+  if (!profile.ranks[i] || dependent(i) !== -1) return false;
+  profile.ranks[i]--;
+  saveProgress();
+  return true;
+}
+const openRegion = (i) =>
+  Number.isInteger(i) && i >= 0 && i < regions.length && (i === 0 || profile.clears[0]);
+const progressKey = 'solvakt.progress.v1';
+try {
+  const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
+  if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 2, rankCap);
+  for (const i of lanes.flat()) {
+    const n = data.ranks?.[i];
+    if (available(i) && Number.isInteger(n) && n > 0)
+      profile.ranks[i] = Math.min(n, talents[i][2], freePoints());
+  }
+  for (let i = 0; i < 3; i++) {
+    profile.clears[i] = data.clears?.[i] === true;
+    profile.scores[i] = Math.max(0, Number(data.scores?.[i]) || 0);
+  }
+  if (openRegion(data.map)) profile.map = data.map;
+  if (!data.scores) profile.scores[0] = Number(localStorage.solvaktBest) || 0;
+  localStorage.setItem(progressKey, JSON.stringify(profile));
+} catch {
+  temporary = true;
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify(profile));
+    temporary = false;
+  } catch {
+    temporary = true;
+  }
+}
+
+function grant(n) {
+  let gain = Math.min(rankCap - profile.earned, n);
+  profile.earned += gain;
+  game.earned += gain;
+  saveProgress();
+  return gain;
+}
+
+function recordRun(win, n) {
+  const first = win && !profile.clears[game.region];
+  if (win) profile.clears[game.region] = true;
+  profile.scores[game.region] = Math.max(n, profile.scores[game.region]);
+  grant(win ? (first ? 3 : 1) : 0);
+  return first;
+}
+
+function spend(i) {
+  if (!talents[i] || freePoints() <= 0 || !available(i) || profile.ranks[i] >= talents[i][2])
+    return false;
+  profile.ranks[i]++;
+  saveProgress();
+  return true;
+}
+let best = 0;
+try {
+  best = Number(localStorage.solvaktBest) || 0;
+} catch {}
+
+function setBest(n) {
+  best = n;
+  try {
+    localStorage.solvaktBest = n;
+  } catch {}
+}
+
+export {
+  available,
+  best,
+  branchOf,
+  dependent,
+  freePoints,
+  grant,
+  iconOf,
+  invested,
+  lanes,
+  links,
+  openRegion,
+  parents,
+  paths,
+  profile,
+  rankCap,
+  recordRun,
+  refund,
+  rival,
+  saveProgress,
+  setBest,
+  slotOf,
+  spellName,
+  spend,
+  talents,
+  temporary,
+};

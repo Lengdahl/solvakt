@@ -1,0 +1,421 @@
+import { PI, TAU, clamp, cos, hyp, sin } from '../core/math.js';
+import { spellColors } from '../game/constants.js';
+import { mesh, point } from './drawing.js';
+import { model, section } from './geometry.js';
+import { quality } from './graphics.js';
+import { arcRing, boltTrail, flare, fragments, ripplingHalo, strand, sweep } from './particles.js';
+import { RW, circ, ctx, glow, project } from './viewport.js';
+
+// Spell poses and effects share the combat clock so they pause with the game.
+
+const spike = model();
+section(spike, [0, 0, 0], [0, 0.24, 0], 0.098, 0.18, '#2ba5f7', 5);
+section(spike, [0, 0.24, 0], [0, 1, 0.215], 0.18, 0.003, '#a1faff', 5);
+section(spike, [0.035, 0.25, 0.145], [0, 0.93, 0.204], 0.04, 0.002, '!#f2ffff', 4);
+
+function iceCrown(e, t) {
+  const age = t - e.start;
+  for (let i = 0; i < 32; i++) {
+    const a = (TAU * i) / 32,
+      delay = 0.19 + 0.07 * cos(i * 2.7),
+      v = (age - delay) / 0.77;
+    if (v <= 0 || v >= 1) continue;
+    const r = 4.94 + 0.28 * sin(i * 2.7),
+      x = e.x + sin(a) * r,
+      z = e.z + cos(a) * r;
+    const size = (0.78 + 0.34 * cos(i * 4.17)) * Math.min(1, v * 5, (1 - v) * 2.8);
+    let q = project(x, 0, z);
+    if (q[2] <= 0 || q[2] > 0.5 || q[0] < -70 || q[0] > RW + 70) continue;
+    mesh(spike, x, -0.03, z, a, size);
+  }
+}
+
+function frostSpell(e, age, u) {
+  const a = clamp(age / 0.36, 0, 1),
+    r = 5.15 * (1 - (1 - a) ** 2),
+    fade = (1 - u) ** 1.25;
+  arcRing(e.x, 0.12, e.z, r, '#48dcff', fade, 0.069);
+  arcRing(e.x, 0.04, e.z, 0.92 * r, '#77afff', fade, 0.031);
+  for (let i = 0; i < 3; i++)
+    sweep(e.x, 0.12, e.z, r * 0.64, (i * TAU) / 3 + age * 4, 1.56, 1.1 * u, '#3fe5ff', 0.036, fade);
+  // Six branches grow from the caster and break into airborne ice fragments.
+  for (let i = 0; i < 6; i++) {
+    const d = (i * TAU) / 6 + 0.19,
+      v = sin(d),
+      w = cos(d);
+    const at = (length, offset = 0) => [
+      e.x + r * (v * length + w * offset),
+      0.055,
+      e.z + r * (w * length - v * offset),
+    ];
+    strand([at(0.09), at(0.42), at(0.66), at(0.96)], '#68ebff', 0.041, fade);
+    for (let k of [-1, 1])
+      strand([at(0.85, k * 0.14), at(0.71), at(0.56, k * 0.14)], '#9fe9ff', 0.03, fade);
+  }
+  for (let i = 0; i < 32; i++) {
+    const d = (i * TAU) / 32,
+      rad = r * (0.89 + 0.12 * sin(7 * i)),
+      h = 0.19 + (1.2 + 0.67 * cos(i * 3.8)) * sin(u * PI);
+    let q = point(e.x + sin(d) * rad, h, e.z + cos(d) * rad);
+    if (!q) continue;
+    flare(q[0], q[1], q[2] * (0.06 + 0.056 * sin(i * 2)), '#4ddaff', fade, u * 3 + d);
+  }
+}
+
+function blinkSpell(e, age, u) {
+  let x = e.endX - e.x,
+    z = e.endZ - e.z,
+    len = hyp(x, z) || 1;
+  const fade = (1 - u) ** 1.3,
+    height = (f) => e.y + (e.endY - e.y) * f;
+  for (let i = 0; i < 3; i++) {
+    let f = clamp(age / 0.2 - i * 0.23, 0, 1);
+    if (f > 0)
+      sweep(
+        e.x + x * f,
+        0.12 + height(f),
+        e.z + z * f,
+        0.52 + i * 0.06,
+        i * 2.3 + age * 7,
+        4.6,
+        1.52,
+        '#9655ff',
+        0.04,
+        fade * 0.56,
+      );
+  }
+  for (let j = 0; j < 3; j++) {
+    const path = [];
+    for (let i = 0; i <= 19; i++) {
+      let f = i / 19,
+        angle = TAU * f * 1.22 + (j * TAU) / 3 + age * 7;
+      let r = (0.32 + 0.17 * sin(PI * f)) * (1 + 0.34 * u);
+      let X = e.x + x * f + (z / len) * r * cos(angle),
+        Y = 0.94 + height(f) + r * 1.3 * sin(angle),
+        Z = e.z + z * f - (x / len) * r * cos(angle);
+      path.push([X, Y, Z]);
+      if (i % 4 === 0) {
+        let q = point(X, Y + u * 0.88, Z);
+        if (q) flare(q[0], q[1], q[2] * 0.075, '#ad66ff', fade, angle);
+      }
+    }
+    strand(path, j === 0 ? '#64caff' : '#b764ff', 0.059, fade, true);
+  }
+  arcRing(e.x, 0.09 + u + e.y, e.z, 0.56 + u * 0.42, '#a45bff', fade);
+  if (age > 0.18) {
+    const f = (age - 0.18) / 0.46;
+    arcRing(e.endX, 0.055 + e.endY, e.endZ, 0.42 + f * 1.09, '#c28cff', 1 - f);
+    for (let i = 0; i < 12; i++) {
+      let a = (i * TAU) / 12 + f,
+        q = point(
+          e.endX + 0.72 * sin(a),
+          e.endY + 0.18 + f * (1.9 + 0.68 * sin(i * 4)),
+          e.endZ + 0.72 * cos(a),
+        );
+      if (q) flare(q[0], q[1], q[2] * 0.093, '#b975ff', 1 - f, a);
+    }
+  }
+}
+
+function lightning(e, u) {
+  const pts = [e.from];
+  for (let i = 1; i < 10; i++) {
+    const a = i / 10,
+      seed = i * 31 + e.seed + 2.6 * sin(u * 16 + i);
+    pts.push(e.from.map((v, k) => v + (e.to[k] - v) * a + sin(seed * (1 + k * 0.7)) * 0.18));
+  }
+  pts.push(e.to);
+  strand(pts, '#6aabff', 0.044, 1 - u * u);
+  for (let i of [3, 6]) {
+    let v = pts[i],
+      w = pts[i + 1],
+      f = i === 3 ? 1 : -1;
+    strand(
+      [v, [w[0], w[1] + 0.21 * f, w[2]], [w[0] + 0.16 * f, w[1] + 0.31 * f, w[2] + 0.16]],
+      '#8fbbff',
+      0.022,
+      (1 - u) * 0.84,
+    );
+  }
+  fragments(e.to, u, '#9ccfff', 5, 0.43);
+  let q = point(...e.to);
+  if (q) flare(q[0], q[1], q[2] * 0.3, '#58deff', 1 - u);
+}
+
+function drawMagic(game, pose) {
+  const { time: t, shots, spells } = game;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  let q = point(...pose.tip);
+  if (q) {
+    let [x, y, k] = q,
+      power = pose.release + 0.45 * pose.charge + pose.frost * 0.65,
+      col = pose.blink ? '#bd61ff' : '#21beff';
+    glow(ctx, x, y, k * (0.31 + 0.25 * power + 0.023 * sin(t * 6)), col, 0.55);
+    flare(x, y, k * (0.087 + 0.19 * power), col, 0.78, t * 0.83);
+    if (power > 0.08)
+      sweep(
+        pose.tip[0],
+        pose.tip[1] - 0.12,
+        pose.tip[2],
+        0.24 - 0.08 * pose.charge,
+        t * 9,
+        4.4,
+        0.31,
+        col,
+        0.021,
+        Math.min(0.86, power),
+      );
+    for (let i = 0; i < 4; i++) {
+      let a = (i * PI) / 2 + t * 4,
+        r = k * (0.145 + 0.088 * power);
+      circ(ctx, x + r * cos(a), y + r * sin(a) * 0.56, Math.max(1, 0.011 * k), '#abfaff');
+    }
+  }
+  for (let b of shots) {
+    if (b.bad || !b.trail.length) continue;
+    boltTrail(b, t);
+    let q = point(...b.trail[b.trail.length - 1]);
+    if (!q) continue;
+    let [x, y, k] = q;
+    glow(ctx, x, y, k * 0.4, '#16bfff', 0.78);
+    flare(x, y, k * 0.164, '#64f8ff', 1, t * 8);
+    circ(ctx, x, y, k * 0.056, '#f4ffff');
+  }
+  for (let e of spells) {
+    const age = t - e.start,
+      u = clamp(age / e.duration, 0, 1);
+    if (e.magic) drawTalentSpell(e, age, u, game.player);
+    if (e.kind === 'meteor') drawMeteor(e, age);
+    if (e.kind === 'frost') frostSpell(e, age, u);
+    if (e.kind === 'moon') {
+      ripplingHalo(e, u, '#ffb34e');
+      let r = e.radius * (1 - (1 - u) ** 2),
+        alpha = 1 - u;
+      arcRing(e.x, 0.06, e.z, r, '#ffd77b', alpha, 0.055);
+      arcRing(e.x, 0.19, e.z, r * 0.94, '#ffeeb8', alpha * 0.8, 0.028);
+      for (let i = 0; i < 16; i++) {
+        let a = (i * TAU) / 16 + u * 0.36,
+          q = point(e.x + r * sin(a), 0.12 + 0.32 * sin(u * PI), e.z + r * cos(a));
+        if (q) flare(q[0], q[1], q[2] * 0.115, '#ffb846', alpha, a);
+      }
+    }
+    if (e.kind === 'blink') blinkSpell(e, age, u);
+    if (e.kind === 'arc') lightning(e, u);
+    if (e.kind === 'impact') {
+      fragments(e.hitPoint, u, '#80eaff', quality === 'Lite' ? 4 : 9, 0.58);
+      strand(e.trail, '#338fff', 0.055, Math.max(0, 1 - 3 * u), true);
+      let q = point(...e.hitPoint);
+      if (q) flare(q[0], q[1], q[2] * (0.25 + 0.27 * u), '#48cbff', 1 - u, u + 0.18);
+    }
+  }
+  ctx.restore();
+}
+
+function drawTalentSpell(e, t, u, p) {
+  const { x, z, j, r } = e,
+    c = spellColors[j],
+    opacity = Math.min(1, (1 - u) * 6);
+  function spark(pos, size, spin = 0) {
+    const q = point(...pos);
+    if (q) flare(q[0], q[1], q[2] * size, c, opacity, spin);
+  }
+  if (e.kind === 'pierce') {
+    const pos = (d, w = 0, h = 0) => [x + e.dx * d + e.dz * w, 1.12 + h, z + e.dz * d - e.dx * w],
+      d = e.travel;
+    if (j === 0) {
+      // A downstroke travels from shoulder to wing tip, with trailing feathers.
+      const beat = t * 18,
+        body = 0.11 * sin(beat - 0.55);
+      for (const side of [-1, 1]) {
+        const wing = (f) =>
+          pos(d - 0.21 - 0.68 * f * f, side * 1.1 * f, body + f * (0.17 + 0.54 * sin(beat - 1.6 * f)));
+        const lead = [];
+        for (let i = 0; i <= 6; i++) {
+          let f = i / 6,
+            tip = wing(f);
+          lead.push(tip);
+          if (!i) continue;
+          let feather = pos(
+            d - 0.63 - f * f * 1.04,
+            side * (f + 0.07),
+            tip[1] - 1.12 + 0.09 * sin(beat - 2 * f),
+          );
+          strand(
+            [feather, tip, wing(f - 0.16)],
+            i % 2 ? '#ff6020' : '#ffb32a',
+            0.087,
+            opacity * 0.69,
+            true,
+          );
+        }
+        strand(lead, '#ffc540', 0.066, opacity);
+        strand(
+          [
+            pos(d - 2.6, 0.38 * side, 0.23 * sin(beat)),
+            pos(d - 1.35, 0.2 * side, -0.13),
+            pos(d, 0, body),
+          ],
+          c,
+          0.1,
+          opacity,
+          true,
+        );
+      }
+      spark(pos(d, 0, body), 0.29, beat);
+    } else {
+      // Spinning facets around the piercing ice core.
+      for (let k = 0; k < 4; k++) {
+        let a = (k * PI) / 2 + t * 13;
+        strand(
+          [pos(d - 1.55), pos(d - 0.92, 0.21 * cos(a), 0.21 * sin(a)), pos(d)],
+          k % 2 ? c : '#c2fcff',
+          0.047,
+          opacity * 0.87,
+        );
+      }
+      spark(pos(d), 0.21, t * 6);
+    }
+    strand([pos(d - 2.45), pos(d)], c, 0.116, opacity, true);
+  } else if (e.kind === 'thread') {
+    const path = [];
+    for (let k = 0; k < 10; k++) {
+      let f = Math.max(0, u - k * 0.028),
+        v = f * f * (3 - 2 * f),
+        h = sin(v * PI),
+        a = f * 7 + x * 3 + z;
+      path.unshift([
+        x + (p.x - x) * v + 0.49 * h * cos(a),
+        1 + p.y * v + h * (0.8 + 0.37 * sin(a)),
+        z + (p.z - z) * v + 0.49 * h * sin(a),
+      ]);
+    }
+    strand(path, c, 0.048, opacity, true);
+    spark(path[9], 0.135, u * 9);
+  } else if (e.kind === 'drain') {
+    arcRing(x, 0.15, z, r * (1 - u), c, opacity, 0.038);
+    for (let k = 0; k < 4; k++)
+      sweep(x, 0.11 + u * 0.88, z, r * (1 - u), u * 5 + (k * PI) / 2, 1.12, 0.34, c, 0.038, opacity);
+  } else if (e.kind === 'field') {
+    const power = Math.min(1, t * 5, opacity);
+    arcRing(x, 0.1, z, r, c, 0.46 * power, 0.029);
+    if (j === 1) {
+      const growth = 1 - (1 - Math.min(1, t / 0.83)) ** 3;
+      strand(
+        [
+          [x, 0.1, z],
+          [x, 2.52 * growth, z],
+        ],
+        '#ceaf66',
+        0.13,
+        opacity,
+      );
+      for (let k = 0; k < 11; k++) {
+        const a = k * 2.4,
+          w = (1.34 - 0.078 * k) * growth,
+          h = (1.1 + k * 0.13) * growth;
+        const b = [x + sin(a) * w, h + 0.19 + 0.086 * sin(t * 3 + k), z + cos(a) * w];
+        strand(
+          [[x, h - 0.4, z], [x + 0.6 * w * sin(a), h - 0.23, z + 0.6 * w * cos(a)], b],
+          c,
+          0.046,
+          opacity,
+        );
+        spark(b, 0.26 + 0.076 * cos(k + t * 3), a + t);
+      }
+      sweep(x, 0.14, z, r * (t % 1), t * 4, 5.7, 0.18, c, 0.031, (1 - (t % 1)) * power);
+    } else if (j === 0) {
+      // The eruption pulses on the same half-second beat as the damage.
+      let f = clamp((t - 0.15) * 2, 0, 5) % 1;
+      arcRing(x, 0.09, z, r * f, '#ffb04c', power * (1 - f), 0.064);
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.4,
+          h = sin(PI * f) * (1.6 + 0.7 * sin(k)),
+          b = 0.7 + k * 0.27;
+        const tip = [x + b * sin(a), 0.15 + h, z + b * cos(a)];
+        strand(
+          [[x + 0.41 * b * sin(a), 0.09, z + 0.41 * b * cos(a)], tip],
+          c,
+          0.094,
+          opacity * (1 - f),
+          true,
+        );
+      }
+    } else {
+      for (let i = 0; i < 4; i++)
+        sweep(
+          x,
+          0.18 + i * 0.32,
+          z,
+          r * (0.72 + 0.08 * i),
+          i * 1.91 + t * 2.65,
+          2.06,
+          0.53,
+          c,
+          0.036,
+          power * 0.74,
+        );
+    }
+    for (let k = 0; k < (quality === 'Lite' ? 9 : 18); k++) {
+      let a = k * 2.4 + t * (j === 2 ? 3 : 0.6),
+        v = (k * 0.37 + t * (j === 0 ? 1.9 : 0.8)) % 1;
+      let b = r * (j === 2 ? 0.55 + v * 0.45 : 0.1 + (0.9 * (k % 7)) / 7);
+      let pos = [
+        x + b * sin(a),
+        0.12 + (j === 0 ? 1.75 * sin(v * PI) : j === 1 ? v : 2.6 * (1 - v)),
+        z + b * cos(a),
+      ];
+      if (j === 2)
+        strand(
+          [[x + b * sin(a - 0.29), pos[1] + 0.3, z + b * cos(a - 0.29)], pos],
+          c,
+          0.038,
+          opacity * 0.65,
+        );
+      spark(pos, j === 0 ? 0.19 : 0.106, a);
+    }
+  }
+}
+
+function drawMeteor(e, age) {
+  if (age < 0.58) {
+    const u = age / 0.58,
+      trail = [];
+    arcRing(e.x, 0.055, e.z, e.radius, '#ffab38', 0.7, 0.035);
+    for (let i = 0; i <= 12; i++) {
+      let h = 8.5 * (1 - Math.pow(Math.max(0, u - (12 - i) * 0.024), 1.48));
+      trail.push([e.x + 0.31 * h, 0.22 + h, e.z - 0.13 * h]);
+    }
+    strand(trail, '#ff5e16', 0.33, 0.95, true);
+    for (let side of [-1, 1]) {
+      const ribbon = trail.map(([x, y, z], i) => {
+        let a = age * 14 - i * 0.49,
+          r = side * (0.35 - 0.015 * i);
+        return [x + r * sin(a), y, z + r * cos(a)];
+      });
+      strand(ribbon, '#ffae43', 0.069, 0.78, true);
+    }
+    const q = point(...trail[12]);
+    if (q) {
+      const [x, y, k] = q;
+      glow(ctx, x, y, 0.81 * k, '#ff6b10', 0.94);
+      circ(ctx, x, y, k * 0.235, '#ffa02e');
+      flare(x, y, 0.37 * k, '#ffd168', 0.95, age * 6);
+    }
+  } else {
+    let u = (age - 0.58) / 0.57,
+      r = e.radius * (1 - (1 - u) ** 3);
+    arcRing(e.x, 0.08, e.z, r, '#ff7925', 1 - u, 0.114);
+    fragments([e.x, 0.13, e.z], u, '#ff9b39', 24, e.radius * 0.8);
+    ripplingHalo(e, u, '#ff752e');
+    for (let i = 0; i < 16; i++) {
+      let a = (TAU * i) / 16,
+        q = point(e.x + r * sin(a), 0.12 + sin(PI * u) * (0.58 + 0.42 * cos(i * 4)), e.z + r * cos(a));
+      if (q) flare(q[0], q[1], q[2] * 0.16, '#ff9434', 1 - u, a + u);
+    }
+  }
+}
+
+export { drawMagic, iceCrown };

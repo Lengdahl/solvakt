@@ -1,0 +1,63 @@
+import { PI, rand } from '../core/math.js';
+import { setRun } from '../core/session.js';
+import { spawn } from './enemies.js';
+import { profile } from './progression.js';
+import { prepareMagic } from './spells.js';
+import { upgrades } from './upgrades.js';
+
+function beginRun(region) {
+  // Copy talent ranks once. Changing a build between runs cannot change an active run.
+  const stats = profile.ranks.slice(),
+    health = 100 + 15 * stats[3];
+  setRun({
+    region,
+    hintText: '',
+    hint: 0,
+    stats,
+    earned: 0,
+    time: 0,
+    nextStorm: 16,
+    kills: 0,
+    wave: 1,
+    spawn: 1.55,
+    foes: [],
+    shots: [],
+    drops: [],
+    fx: [],
+    spells: [],
+    warnings: [],
+    hurt: 0,
+    shake: 0,
+    boss: null,
+    player: {
+      x: 0,
+      z: 0,
+      a: PI,
+      lean: 0,
+      y: 0,
+      jumpTime: 0,
+      landing: 0,
+      stride: 0,
+      run: 0,
+      side: 0,
+      forward: 1,
+      novaCD: 0,
+      hp: health,
+      max: health,
+      meteor: 0,
+      immune: 0,
+      level: 1,
+      xp: 0,
+      need: 4,
+      cd: 0.5,
+      pulse: 2,
+      dash: 0,
+      dashCD: 0,
+      upgrade: Array(upgrades.length).fill(0),
+    },
+  });
+  prepareMagic();
+  for (let a of [-1.12, -0.64, -0.26, 0.33, 0.79, 1.31, 2.88]) spawn(0, a - PI / 2, 4.95 + rand() * 1.7);
+}
+
+export { beginRun };

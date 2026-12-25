@@ -1,0 +1,464 @@
+#overlay:has(.talentBook) {
+  padding: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#panel.talentBook {
+  --row: clamp(78px, 11vh, 106px);
+  --dia: clamp(42px, 6.1vh, 62px);
+  width: min(1130px, 100%);
+  padding: 10px 18px 12px;
+  background: linear-gradient(180deg, #0d2136f5, #06101efc 52%, #102439);
+  position: relative;
+  isolation: isolate;
+}
+.school0 {
+  --hue: #ffb573;
+  --fog: #b234141f;
+}
+.school1 {
+  --hue: #89f1c1;
+  --fog: #12bb731c;
+}
+.school2 {
+  --hue: #9edbff;
+  --fog: #297bee2a;
+}
+.talentBook header,
+.ledger,
+.talentBook nav,
+.groves,
+.talentBook footer,
+.detail,
+.edits,
+.lane h3 {
+  display: flex;
+  align-items: center;
+}
+.talentBook header,
+.ledger {
+  justify-content: space-between;
+}
+#panel.talentBook h2 {
+  margin: 0;
+  font-size: clamp(25px, 3.8vh, 38px);
+  letter-spacing: 0.045em;
+}
+.talentBook header button,
+.talentBook #reset,
+.edits button,
+.refund button {
+  padding: 9px 16px;
+  color: #ffe1a3;
+  font-size: 15px;
+}
+.talentBook header button,
+.edits button,
+.refund button {
+  min-width: 92px;
+  border: 1px solid #dcb87585;
+  background: linear-gradient(#2c3c4b, #14202d);
+  border-radius: 3px;
+}
+.talentBook #choose,
+.talentBook button.learn {
+  color: #fff3cb;
+  background: linear-gradient(#a74221, #742012);
+  border-color: #ffbf68;
+}
+.talentBook button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.talentBook button.learn:disabled {
+  background: #243041;
+  border-color: #789;
+}
+.ledger {
+  justify-content: center;
+  gap: 18px;
+  font-size: 14px;
+  color: #bdd1e0;
+}
+.ledger b {
+  font-size: 16px;
+}
+.talentBook #reset {
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.talentBook nav {
+  display: none;
+}
+.groves {
+  border-block: 1px solid #deb67561;
+  background:
+    linear-gradient(#040e1eda, #040e1ef2),
+    url(../../assets/images/solvakt.webp) center 56% / cover;
+}
+.lane {
+  width: 33.33%;
+  background: radial-gradient(ellipse at 50% 30%, var(--fog), transparent 80%);
+}
+.lane + .lane {
+  border-left: 1px solid #deb67544;
+}
+.lane h3 {
+  justify-content: center;
+  gap: 10px;
+  color: var(--hue);
+  font-size: 20px;
+  margin-top: 8px;
+}
+.paint {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  background: url(../../assets/images/talents.webp) no-repeat;
+  background-size: 500% 600%;
+  border-radius: inherit;
+}
+.lane h3 i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--hue);
+}
+.lane em {
+  font: 15px DM;
+  color: #ffe7c0;
+}
+.network {
+  position: relative;
+  height: calc(5 * var(--row));
+  margin: 0 auto;
+  width: min(100%, 360px);
+}
+.network svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  stroke: #596774;
+  stroke-width: 2;
+  transform: translateY(-9px);
+}
+.network .open {
+  stroke: var(--hue);
+  stroke-dasharray: 4 4;
+}
+.network .lit {
+  stroke-width: 3;
+  stroke: var(--gold);
+  filter: drop-shadow(0 0 3px #ffc55b);
+}
+.or {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  transform: translate(-50%, -90%);
+  font: 14px Cinzel;
+  color: #dcc7ac;
+}
+.gem {
+  position: absolute;
+  translate: -50% -50%;
+  flex-direction: column;
+  gap: 3px;
+  width: 32%;
+  min-height: 64px;
+  color: #edebdf;
+}
+.gem span {
+  width: var(--dia);
+  height: var(--dia);
+  border-radius: 50%;
+  position: relative;
+  display: block;
+  border: 2px solid #7d8b99;
+  box-shadow:
+    0 0 0 2px #030914,
+    0 0 0 3px #57606a;
+}
+.gem span i {
+  box-shadow: inset 0 0 6px #05091d;
+}
+.gem.spell span {
+  border-radius: 8px;
+}
+.gem.ultimate span {
+  border-radius: 45% 45% 45% 45% / 25% 25% 65% 65%;
+  width: calc(var(--dia) + 6px);
+}
+.gem strong {
+  font: 500 clamp(13px, 1.18vw, 16px)/1.15 DM;
+  white-space: nowrap;
+  position: relative;
+  text-shadow: 0 1px 3px #000;
+  background: #071321ee;
+  padding: 1px 4px;
+  border-radius: 5px;
+}
+.gem.sealed {
+  color: #b0bbcd;
+}
+.gem.sealed i {
+  filter: saturate(0.6) brightness(0.69);
+}
+.gem.ready span {
+  border-color: var(--hue);
+  box-shadow:
+    0 0 0 2px #102131,
+    0 0 11px var(--hue);
+}
+.gem.learned span {
+  border-color: #ffd658;
+  box-shadow:
+    0 0 0 2px #764726,
+    0 0 12px #ffc03c93;
+}
+.gem.learned {
+  color: #ffdc84;
+}
+.gem small {
+  border-radius: 6px;
+  position: absolute;
+  bottom: -3px;
+  right: -11px;
+  color: #ffe7ad;
+  min-width: 18px;
+  border: 1px solid #b59862;
+  background: #081324;
+  font: bold 12px/16px DM;
+}
+.gem.sealed small:empty {
+  border: 0;
+}
+.gem small:empty:after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  bottom: 2px;
+  right: 4px;
+  background: #a9b5c3;
+  box-shadow: 0 0 0 2px #101e2c;
+}
+.gem small:empty:before {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 6px;
+  bottom: 7px;
+  right: 5px;
+  border: 2px solid #a9b5c3;
+  border-radius: 6px;
+}
+.gem[aria-pressed='true'] span {
+  outline: 2px solid #fff3bd;
+  outline-offset: 4px;
+  box-shadow: 0 0 24px var(--hue);
+}
+.gem[aria-pressed='true'] strong {
+  color: #fff5be;
+}
+.gem:hover i {
+  filter: none;
+}
+.talentBook footer {
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  min-height: 112px;
+  padding: 10px 8px;
+}
+.detail {
+  gap: 16px;
+}
+.detail .paint,
+.choices .paint {
+  width: 68px;
+  height: 68px;
+  border: 2px solid var(--hue);
+  border-radius: 8px;
+  box-shadow: 0 0 14px var(--fog);
+}
+.meta {
+  color: var(--hue);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.detail h3 {
+  font-size: 21px;
+  margin: 4px 0;
+}
+.effect {
+  font-size: 15px;
+  color: #ebf3fa;
+}
+.condition {
+  color: #ffd793;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.edits {
+  gap: 8px;
+  flex-shrink: 0;
+}
+.edits button {
+  white-space: nowrap;
+  min-height: 42px;
+}
+.notes {
+  color: #b6cadd;
+  font-size: 13px;
+}
+.talentBook .refund {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: #04101ef2;
+  grid-template-columns: auto auto;
+  gap: 12px;
+}
+.refund h3,
+.refund p {
+  grid-column: span 2;
+}
+.refund h3 {
+  font-size: 25px;
+}
+@media (max-width: 850px) {
+  #panel.talentBook {
+    padding: 10px;
+    max-width: 560px;
+    --dia: clamp(42px, 6vh, 52px);
+    --row: clamp(74px, 10.4vh, 93px);
+  }
+  .talentBook nav {
+    display: flex;
+  }
+  .talentBook nav button {
+    flex: 1;
+    padding: 10px 0;
+    color: var(--hue);
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+  }
+  .talentBook nav button[aria-pressed='true'] {
+    background: var(--fog);
+    border-color: var(--hue);
+  }
+  .lane {
+    display: none;
+    width: 100%;
+  }
+  .lane.shown {
+    display: block;
+    border: 0;
+  }
+  .lane h3 {
+    display: none;
+  }
+  .network {
+    margin-block: 6px;
+  }
+  .gem strong {
+    font-size: 14px;
+  }
+  .talentBook header button {
+    min-width: 60px;
+    padding: 8px;
+  }
+  .ledger {
+    gap: 10px;
+  }
+  .ledger b,
+  .ledger span,
+  .talentBook #reset {
+    font-size: 13px;
+  }
+  .talentBook footer {
+    display: block;
+    padding: 9px 3px;
+  }
+  .detail {
+    gap: 10px;
+    align-items: start;
+    min-height: 106px;
+  }
+  .detail .paint {
+    width: 46px;
+    height: 46px;
+  }
+  .effect,
+  .condition {
+    font-size: 14px;
+  }
+  .edits {
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .notes {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .choices .paint {
+    grid-row: 1/4;
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-width: 370px) {
+  .gem strong {
+    font-size: 12px;
+  }
+  .ledger {
+    gap: 6px;
+  }
+  .ledger b,
+  .ledger span,
+  .talentBook #reset {
+    font-size: 12px;
+  }
+}
+.spellList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  border-block: 1px solid #deb67561;
+  padding: 12px 0;
+}
+.spellList > div {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--hue);
+}
+.spellList > div:only-child {
+  grid-column: span 2;
+  justify-content: center;
+}
+.spellList i {
+  height: 36px;
+  width: 36px;
+  border-radius: 4px;
+  border: 1px solid var(--hue);
+}
+.spellList small {
+  display: block;
+  color: #cad9e8;
+  font-size: 13px;
+}
+@media (max-width: 350px) {
+  #panel.talentBook h2 {
+    font-size: 21px;
+  }
+}

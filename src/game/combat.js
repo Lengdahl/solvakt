@@ -1,0 +1,97 @@
+import { playTone } from '../core/audio.js';
+import { TAU, cos, dist, rand, sin } from '../core/math.js';
+import { game, hint } from '../core/session.js';
+
+function burst(x, z, color, count = 6) {
+  for (let i = 0; i < count; i++) {
+    let a = rand() * TAU,
+      r = 0.8 + rand() * 3;
+    game.fx.push({
+      x,
+      z,
+      y: 0.68,
+      vx: cos(a) * r,
+      vz: sin(a) * r,
+      vy: 1.2 + rand() * 2,
+      color,
+      life: 0.2 + rand() * 0.26,
+      size: 0.025 + rand() * 0.06,
+    });
+  }
+}
+
+function ripple(o, r, color) {
+  game.fx.push({ x: o.x, z: o.z, r, color, life: 0.43, full: 0.43 });
+}
+
+function hit(f, amount) {
+  if (f.hp <= 0) return;
+  if (game.stats[10] && f.hp < 0.3 * f.max) amount *= 1.25;
+  if (game.stats[13] && f.type >= 2) amount *= 1.3;
+  if (game.stats[25] && f.frozen > 0) amount *= 1.5;
+  f.hp -= amount;
+  f.flash = 0.08;
+  if (f.hp <= 0) {
+    game.kills++;
+    burst(f.x, f.z, '#ffc25e', 8);
+    game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
+    if (rand() < 0.055) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
+  } else burst(f.x, f.z, '#ffe9b7', 2);
+}
+
+function hurt(n) {
+  let player = game.player;
+  if (player.immune > 0) return;
+  player.immune = 0.78;
+  game.hurt = 0.32;
+  game.shake = 0.34;
+  player.hp = Math.max(
+    0,
+    player.hp - Math.round(n * (1 - player.upgrade[8] * 0.15) * (1 - 0.1 * game.stats[5])),
+  );
+  if (game.stats[18]) {
+    ripple(player, 4, '#70faad');
+    for (const f of game.foes) if (dist(player, f) < 4) hit(f, 45);
+  }
+  if (player.hp === 0 && game.stats[19] && !player.revived) {
+    player.revived = true;
+    player.hp = Math.ceil(player.max * 0.35);
+    player.immune = 2;
+    ripple(player, 5, '#fff093');
+    hint('Last Lantern · A second chance', 2);
+  }
+  playTone(140, 46, 0.26, 0.08, 'triangle');
+  burst(player.x, player.z, '#ff4245', 9);
+}
+
+function nearest(o, skip, r) {
+  let target = null;
+  for (let f of game.foes) {
+    if (f.hp <= 0 || skip.has(f)) continue;
+    let d = dist(o, f);
+    if (d < r) {
+      r = d;
+      target = f;
+    }
+  }
+  return target;
+}
+
+function resolveWarnings(dt) {
+  const player = game.player;
+  for (let w of game.warnings) {
+    if ((w.life -= dt) <= 0) {
+      ripple(w, w.r, w.ice ? '#55e3ff' : '#ff5e30');
+      burst(w.x, w.z, w.ice ? '#b9f4ff' : '#ff7650', 24);
+      if (player.y < 0.48 && dist(w, player) < w.r && player.immune <= 0) {
+        if (w.ice) {
+          player.chillUntil = game.time + 2.25;
+          hint('Chilled · Movement slowed', 2.25);
+        }
+        hurt(w.ice ? 18 : 30);
+      }
+    }
+  }
+}
+
+export { burst, hit, hurt, nearest, resolveWarnings, ripple };
