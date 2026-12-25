@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { bossCount, waveCount } from '../game/constants.js';
 import { touch } from '../core/input.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -23,10 +24,18 @@ function updateHud() {
   bar('hp', player.hp / player.max);
   bar('xp', player.xp / player.need);
   ui('timer', clock(game.time));
-  ui('wave', game.boss ? 'Boss Fight' : 'Wave ' + game.wave + ' / 5');
+  ui(
+    'wave',
+    game.boss
+      ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
+      : 'Wave ' + game.wave + ' / ' + waveCount,
+  );
   ui('kills', game.kills);
   $('boss').hidden = !game.boss;
-  if (game.boss) bar('bossHP', game.boss.hp / game.boss.max);
+  if (game.boss) {
+    ui('bossName', game.boss.name);
+    bar('bossHP', game.boss.hp / game.boss.max);
+  }
   ui('hint', game.hintText);
   $('hint').hidden = game.hint <= 0;
   let cd = Math.max(0, player.dashCD);

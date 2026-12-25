@@ -8,20 +8,12 @@ import { button, panel, setMode } from './panels.js';
 
 // Previewing a locked destination never changes the last playable selection.
 let previewMap = profile.map;
-const trials = [
-  ['Normal', 'Survive five waves in the maple grove. Dodge the glowing circles before they erupt.'],
-  ['Hard', 'Survive five waves beneath the aurora. Escape the frost circles before they slow you.'],
-  [
-    'Expert',
-    'Survive five waves under a burning eclipse. Evade the trail of eruptions that follows you.',
-  ],
-];
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
 
 function showMap(i, remember = false) {
   if (!regions[i] || mode !== 'menu') return;
-  const [difficulty, description] = trials[i],
-    r = regions[i],
+  const r = regions[i],
+    { difficulty, info: description } = r,
     locked = !openRegion(i);
   previewMap = i;
   if (remember && !locked && profile.map !== i) {
@@ -43,12 +35,13 @@ function showMap(i, remember = false) {
     '<h2>' +
     r.name +
     '</h2><p>' +
+    'Six waves · Three bosses. ' +
     description +
     '</p><div class="mapStats">' +
     '<div>' +
     symbolFor('oni') +
-    '<span><small>Boss</small>' +
-    r.boss +
+    '<span><small>Final boss</small>' +
+    r.bosses.at(-1) +
     '</span></div>' +
     '<div>' +
     symbolFor('cup') +
@@ -61,11 +54,10 @@ function showMap(i, remember = false) {
     '<span>' +
     (locked ? 'Locked' : 'Start Run') +
     '</span>';
+  const requirement = locked ? 'Clear ' + regions[i - 1].name + ' first.' : '';
+  $('requirement').textContent = requirement;
   $('requirement').hidden = !locked;
-  $('start').setAttribute(
-    'aria-label',
-    locked ? 'Locked. Defeat the Oni King in Moonlit Shrine.' : 'Start Run in ' + r.name,
-  );
+  $('start').setAttribute('aria-label', locked ? 'Locked. ' + requirement : 'Start Run in ' + r.name);
 }
 
 function refreshLobby() {
@@ -87,7 +79,7 @@ function refreshLobby() {
         ', ' +
         status +
         ', ' +
-        trials[i][0] +
+        r.difficulty +
         '">' +
         '<span class="caption">' +
         symbolFor(locked ? 'lockIcon' : cleared ? 'cup' : 'mapIcon') +
@@ -144,7 +136,7 @@ function showHelp() {
   panel(
     'help',
     'Star Mage',
-    '<div class="guide"><p>Survive five 30-second waves and defeat the boss. Beat the Oni King in Moonlit Shrine to unlock Frostspire and Emberfall. Your staff automatically fires <b>Foxfire Dart</b> at the nearest enemy, even behind you.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear low shots or a ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Choose <b>Falling Sun</b> at level 2 to automatically rain fire on groups of enemies. At level 3, choose or upgrade <b>Ashwing</b>, <b>Jade Tithe</b> or <b>Rime Needle</b>. All cast automatically.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Mix branches freely.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge red circles and shots.</p></div>' +
+    '<div class="guide"><p>Survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore up to 22 HP. Defeat all three to unlock the next island. Your staff automatically fires <b>Foxfire Dart</b> at the nearest enemy, even behind you.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear low shots or a ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Choose <b>Falling Sun</b> at level 2 to automatically rain fire on groups of enemies. At level 3, choose or upgrade <b>Ashwing</b>, <b>Jade Tithe</b> or <b>Rime Needle</b>. All cast automatically.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Mix branches freely.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge red circles and shots.</p></div>' +
       button('Back', 'back'),
     'How to Play',
   );

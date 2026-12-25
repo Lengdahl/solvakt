@@ -68,16 +68,6 @@ test('an automatic bolt hits a stationary enemy', () => {
   assert.equal(game.kills, 1);
 });
 
-test('the fifth wave ends with a boss and victory takes precedence over leveling up', () => {
-  game.time = 149.99;
-  game.wave = 5;
-  tick(0.02);
-  assert.equal(game.boss.type, 3);
-  game.boss.hp = 0;
-  game.player.xp = game.player.need;
-  assert.equal(tick(0.01), 'victory');
-});
-
 test('all three starting spells can trigger against a nearby foe', () => {
   beginRun(0);
   game.foes.length = 1;

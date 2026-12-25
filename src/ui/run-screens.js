@@ -2,7 +2,8 @@ import { enableAudio, muted, playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { game, hint, mode } from '../core/session.js';
-import { regions } from '../game/constants.js';
+import { damageReport } from './damage-report.js';
+import { regions, bossCount, waveCount } from '../game/constants.js';
 import {
   best,
   branchOf,
@@ -113,6 +114,7 @@ function finish(win) {
     setBest(n);
   }
   playTone(win ? 330 : 190, win ? 1100 : 45, 0.85, 0.1, 'triangle');
+  const wasOpen = openRegion(game.region + 1);
   const first = recordRun(win, n),
     region = regions[game.region],
     id = game.region;
@@ -123,7 +125,12 @@ function finish(win) {
       (game.earned === 1 ? '' : 's') +
       ' this run</p>'
     : '';
-  const unlock = first && id === 0 ? '<p><b>Frostspire and Emberfall unlocked!</b></p>' : '';
+  const unlocked = first && !wasOpen && openRegion(id + 1);
+  const unlock = unlocked
+    ? '<p><b>' + regions[id + 1].name + ' unlocked!</b></p>'
+    : first && id === regions.length - 1
+      ? '<p><b>Veilgarden conquered!</b></p>'
+      : '';
   panel(
     'end',
     win ? 'Dawn Breaks' : 'Night Falls',
@@ -135,14 +142,22 @@ function finish(win) {
       '</p>' +
       reward +
       unlock +
+      damageReport(game) +
       storageNote() +
+      '<div class="reportActions">' +
       button(win ? 'Atlas' : 'Play Again', 'retry') +
       button('Skill Tree', 'treeEnd', true) +
-      (win ? '' : button('Atlas', 'exit', true)),
-    win
-      ? 'The ' + region.boss + ' has fallen'
-      : region.name + ' · Wave ' + Math.min(5, game.wave) + ' of 5',
+      (win ? '' : button('Atlas', 'exit', true)) +
+      '</div>',
+    region.name +
+      ' · ' +
+      game.bossesDown +
+      ' / ' +
+      bossCount +
+      ' bosses' +
+      (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount),
   );
+  $('panel').classList.add('report');
   $('retry').onclick = win ? menu : () => startRun(id);
   $('treeEnd').onclick = () => skillMenu();
   if (!win) $('exit').onclick = menu;
@@ -151,7 +166,6 @@ function finish(win) {
 function startRun(region = 0) {
   if (!openRegion(region)) return;
   loadRegion(region);
-  $('bossName').textContent = regions[region].boss;
 
   resetCamera();
   enableAudio();

@@ -373,17 +373,24 @@
   align-items: flex-end;
   justify-content: center;
 }
-#region0 {
-  left: 3%;
-  top: 30%;
+#region0,
+#region3 {
+  left: 4%;
 }
-#region1 {
-  left: 51%;
-  top: 2%;
-}
+#region1,
 #region2 {
-  left: 48%;
-  top: 50%;
+  left: 53%;
+}
+#region0,
+#region1 {
+  top: 3%;
+}
+#region2,
+#region3 {
+  top: 45%;
+}
+.scene:nth-child(4) {
+  background: url(../../assets/images/veilgarden.webp) 33% center/cover;
 }
 .caption {
   position: relative;
@@ -768,5 +775,27 @@
   .scene,
   .caption {
     transition: none;
+  }
+}
+
+.atlasTitle {
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-height: 560px), (max-width: 690px) {
+  .atlasTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    bottom: 2.5%;
+  }
+  .atlasTitle h2,
+  .atlasTitle span {
+    margin: 0;
+    font-size: clamp(11px, 3vw, 16px);
   }
 }

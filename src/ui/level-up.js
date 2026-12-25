@@ -15,7 +15,7 @@ function levelUp() {
   player.need += 5;
   player.level++;
   player.hp = Math.min(player.max, player.hp + 4 + 5 * game.stats[4]);
-  let earned = player.level <= 12 && player.level % 4 === 0 && grant(1);
+  let earned = player.level === 4 && grant(1);
   playTone(410, 1350, 0.53, 0.059);
   let pool = upgrades.map((_, i) => i).filter((i) => u[i] < upgrades[i][2]),
     choices = [];

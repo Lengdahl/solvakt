@@ -8,7 +8,7 @@ const paths = ['Arcana', 'Vitality', 'Finesse'];
 const grantedSpells = { 9: 'Ashwing', 15: 'Jade Tithe', 21: 'Rime Needle' };
 const spellName = (id) => grantedSpells[id] || talents[id][0];
 const talents = [
-  ['Kindling', 'Bolts deal 8% more damage per rank.', 2],
+  ['Kindling', 'Bolts deal 12% more damage per rank.', 2],
   ['Drumbeat', 'Bolts fire 7% faster per rank.', 2],
   ['Sun Pyre', 'Falling Sun deals 30% more damage. Choose Falling Sun during a run.', 1],
   ['Oak Heart', 'Gain 15 maximum health per rank.', 2],
@@ -62,10 +62,11 @@ const rival = (i) => ([6, 7].includes(slotOf(i)) ? lanes[branchOf(i)][13 - slotO
 const rankCap = 18;
 const profile = {
   map: 0,
-  earned: 2,
+  earned: 1,
   ranks: talents.map(() => 0),
-  clears: [false, false, false],
-  scores: [0, 0, 0],
+  clears: regions.map(() => false),
+  legacyEmberfall: false,
+  scores: regions.map(() => 0),
 };
 let temporary = false;
 const freePoints = () => profile.earned - profile.ranks.reduce((a, b) => a + b, 0);
@@ -92,20 +93,26 @@ function refund(i) {
   return true;
 }
 const openRegion = (i) =>
-  Number.isInteger(i) && i >= 0 && i < regions.length && (i === 0 || profile.clears[0]);
+  Number.isInteger(i) &&
+  i >= 0 &&
+  i < regions.length &&
+  (i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall));
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
-  if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 2, rankCap);
+  if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const i of lanes.flat()) {
     const n = data.ranks?.[i];
     if (available(i) && Number.isInteger(n) && n > 0)
       profile.ranks[i] = Math.min(n, talents[i][2], freePoints());
   }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < regions.length; i++) {
     profile.clears[i] = data.clears?.[i] === true;
     profile.scores[i] = Math.max(0, Number(data.scores?.[i]) || 0);
   }
+  // Version 0.9 opened two islands after the first clear. Never take that access away.
+  profile.legacyEmberfall =
+    data.legacyEmberfall === true || (data.clears?.length === 3 && profile.clears[0]);
   if (openRegion(data.map)) profile.map = data.map;
   if (!data.scores) profile.scores[0] = Number(localStorage.solvaktBest) || 0;
   localStorage.setItem(progressKey, JSON.stringify(profile));
@@ -134,7 +141,7 @@ function recordRun(win, n) {
   const first = win && !profile.clears[game.region];
   if (win) profile.clears[game.region] = true;
   profile.scores[game.region] = Math.max(n, profile.scores[game.region]);
-  grant(win ? (first ? 3 : 1) : 0);
+  grant(win ? (first ? 2 : 1) : 0);
   return first;
 }
 

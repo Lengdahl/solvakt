@@ -35,6 +35,8 @@ import {
 
 const motes = Array.from({ length: 270 }, () => [rand() * 42 - 21, rand() * 42 - 21, rand() * 6]);
 
+const gardenSky = new Image();
+gardenSky.src = new URL('../../assets/images/veilgarden.webp', import.meta.url);
 const skies = new Image();
 skies.src = new URL('../../assets/images/realms.webp', import.meta.url);
 
@@ -55,7 +57,8 @@ function panorama() {
     ctx.save();
     ctx.translate(offset + i * sw + (i % 2 ? sw : 0), y);
     if (i % 2) ctx.scale(-1, 1);
-    if (regionId && skies.naturalWidth)
+    if (regionId === 3 && gardenSky.naturalWidth) ctx.drawImage(gardenSky, 0, 0, sw + 1, sh);
+    else if (regionId && skies.naturalWidth)
       ctx.drawImage(skies, 0, regionId === 1 ? 0 : 515, 1536, 507, 0, 0, sw + 1, sh);
     else ctx.drawImage(sky, 0, 0, sw + 1, sh);
     ctx.restore();
@@ -174,7 +177,7 @@ function renderScene(game) {
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
     if (gpu) gpu.occluder(f.x, 0.9 * f.s, f.z, 0.34 * f.s, 0.59 * f.s);
     mesh(
-      creatures[regionId][f.type],
+      creatures[regionId][f.type === 3 ? 3 + f.rank : f.type],
       f.x,
       0.19 + 0.1 * sin(t * 4 + f.seed),
       f.z,
@@ -206,7 +209,7 @@ function renderScene(game) {
         q[0],
         q[1],
         q[2] * 1.05,
-        regionId === 1 ? '#7cefff' : '#ff912a',
+        regionId === 3 ? '#5cffe2' : regionId === 1 ? '#7cefff' : '#ff912a',
         0.65 + 0.08 * sin(t * 5 + o.x),
       );
   }
@@ -289,7 +292,13 @@ function renderScene(game) {
         q[0],
         q[1],
         Math.min(3, q[2] * 0.021 * (1.1 + sin(b * 3 + t * 2))),
-        regionId === 1 ? '#e4faffec' : regionId === 2 ? '#ff8b38ec' : '#ffe994cd',
+        regionId === 3
+          ? '#f5aeff'
+          : regionId === 1
+            ? '#e4faffec'
+            : regionId === 2
+              ? '#ff8b38ec'
+              : '#ffe994cd',
       );
   }
   let fade = ctx.createRadialGradient(

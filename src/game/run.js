@@ -16,10 +16,13 @@ function beginRun(region) {
     stats,
     earned: 0,
     time: 0,
-    nextStorm: 16,
+    nextStorm: 11,
     kills: 0,
     wave: 1,
-    spawn: 1.55,
+    waveTime: 0,
+    bossesDown: 0,
+    damage: {},
+    spawn: 1.1,
     foes: [],
     shots: [],
     drops: [],
@@ -48,7 +51,7 @@ function beginRun(region) {
       immune: 0,
       level: 1,
       xp: 0,
-      need: 4,
+      need: 6,
       cd: 0.5,
       pulse: 2,
       dash: 0,
@@ -57,7 +60,8 @@ function beginRun(region) {
     },
   });
   prepareMagic();
-  for (let a of [-1.12, -0.64, -0.26, 0.33, 0.79, 1.31, 2.88]) spawn(0, a - PI / 2, 4.95 + rand() * 1.7);
+  for (let a of [-1.12, -0.64, -0.26, 0.33, 0.79, 1.31, 2.88]) spawn(0, a - PI / 2, 5.4 + rand() * 1.7);
+  spawn(1, 0.6, 8);
 }
 
 export { beginRun };

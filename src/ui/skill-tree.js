@@ -224,7 +224,7 @@ function skillMenu(i = 0, confirm = false) {
     actions +
     '</footer>' +
     storageNote() +
-    '<div class="notes">Earn points at levels 4, 8 and 12 and for each victory. First clears grant 2 extra. Refunds are free.</div>' +
+    '<div class="notes">Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.</div>' +
     (confirm ? modal : '');
   $('overlay').scrollTop = prev;
   if (confirm) {

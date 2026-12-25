@@ -60,7 +60,7 @@ function castSchool(j, target) {
       if (f.hp > 0 && dist(f, player) <= 5) {
         if (count < 9) animateSpell('thread', f, 0.57, { j });
         count++;
-        hit(f, power);
+        hit(f, power, 'Jade Tithe');
         if (s[17]) f.root = f.type === 3 ? 0.5 : 2;
       }
     player.hp = Math.min(player.max, player.hp + Math.min(6, count * 2));
@@ -103,7 +103,7 @@ function updateSpells(dt) {
           continue;
         e.seen.add(f);
         if (e.j === 2) freezeFoe(f, 1.4);
-        hit(f, e.power);
+        hit(f, e.power, e.j === 0 ? 'Ashwing' : 'Rime Needle');
         burst(f.x, f.z, spellColors[e.j], 5);
       }
     }
@@ -123,7 +123,7 @@ function updateSpells(dt) {
       for (let f of game.foes)
         if (f.hp > 0 && dist(e, f) < e.r) {
           if (e.j === 2) freezeFoe(f, 0.62);
-          hit(f, e.j === 0 ? 22 : 15);
+          hit(f, e.j === 0 ? 22 : 15, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
         }
   }
 }
@@ -138,7 +138,7 @@ function nova() {
   for (let f of game.foes)
     if (dist(player, f) <= 5.15) {
       f.frozen = f.type === 3 ? 0.65 : 2.6;
-      hit(f, 22 + player.level * 2);
+      hit(f, 22 + player.level * 2, 'Winter Bell');
     }
   playTone(1200, 120, 0.5, 0.083, 'triangle');
 }
@@ -185,7 +185,7 @@ function updateMeteors(game, dt) {
     }
     if (age < 0.58) continue;
     e.landed = true;
-    for (let f of game.foes) if (dist(f, e) <= e.radius + 0.3 * f.s) hit(f, e.damage);
+    for (let f of game.foes) if (dist(f, e) <= e.radius + 0.3 * f.s) hit(f, e.damage, 'Falling Sun');
     burst(e.x, e.z, '#ffb84c', 16);
     playTone(135, 36, 0.43, 0.105, 'triangle');
   }

@@ -46,47 +46,80 @@ function enemyModel(type) {
   stone(m, 0, 1.265, 0.28, 0.105, 0.13, 0.14, big ? gold : red, 4);
   return m;
 }
-const monsters = [0, 1, 2, 3].map(enemyModel);
 
-const creatures = [monsters];
-for (let id of [1, 2]) {
-  const frost = id === 1;
-  const variants = [0, 1, 2, 3].map((type) => {
-    let m = enemyModel(type);
-    for (let f of m.f) {
-      if (['#353055', '#583676', '#53223e', '#8f2032'].includes(f.color))
-        f.color = frost ? '#174580' : '#482439';
-      if (f.color === '#d7cdea' || f.color === '#ef432c') f.color = frost ? '#87e2fe' : '#fb8143';
-      if (f.color === gold) f.color = frost ? '#daffff' : '#ffd468';
-      if (f.color === '!#ff374f') f.color = frost ? '!#36e8ff' : '!#fff35b';
-    }
-    if (type === 3) {
-      for (let j = -2; j <= 2; j++) {
-        let d = j * 0.19;
+// Model slots 0–2 are the roaming spirits. The last three are the guardians in encounter order.
+function guardian(rank, id) {
+  const m = enemyModel(rank === 2 ? 3 : 2);
+  const jewel = ['!#ffbb4a', '!#7bf8ff', '!#ff762e', '!#8cffe8'][id];
+  for (let d of [-1, 1]) {
+    if (rank === 0) {
+      // A broad antler rack and paired stone hammers.
+      section(m, [d * 0.27, 1.2, 0], [d * 1.03, 1.53, 0], 0.15, 0.095, gold, 6);
+      for (let j = 0; j < 3; j++)
         section(
           m,
-          [d, 1.34, -0.1],
-          [d * 1.52, 2.4 - Math.abs(d) * 1.3, -0.24],
-          0.13,
-          0.002,
-          frost ? '#43d2ff' : '#fa5422',
+          [d * (0.53 + j * 0.21), 1.31 + j * 0.09, 0],
+          [d * (0.61 + j * 0.24), 1.73 + 0.14 * j, -0.08],
+          0.105,
+          0.007,
+          j === 2 ? jewel : gold,
           5,
         );
+      stone(m, d * 0.76, 0.62, 0.16, 0.63, 0.89, 0.73, dark);
+      pillar(m, d * 0.76, 0.58, 0.16, 0.105, 0.36, 0.36, jewel, 6);
+    } else if (rank === 1) {
+      for (let j = 0; j < 5; j++) {
+        const tip = [d * (1.6 - 0.115 * j), 1.96 - 0.38 * j, -0.4];
+        section(m, [d * 0.38, 0.86, 0.02], tip, 0.224, 0.003, j % 2 ? jewel : '#854eb2', 5);
       }
-      for (let d of [-1, 1])
+      for (let j = 0; j < 3; j++)
         section(
           m,
-          [d * 0.62, 0.84, 0],
-          [d * 1.05, 1.61, -0.3],
-          0.24,
-          0.006,
-          frost ? '#73dbff' : '#de4324',
+          [d * 0.31, 0.53, 0],
+          [d * (0.45 + 0.21 * j), -0.25 + 0.08 * j, -0.45],
+          0.16,
+          0.008,
+          gold,
           5,
         );
+    } else {
+      for (let j = 0; j < 3; j++)
+        section(
+          m,
+          [d * j * 0.195, 1.37, -0.08],
+          [d * j * 0.32, 2.33 - 0.22 * j, -0.21],
+          0.12,
+          0.004,
+          j === 1 ? jewel : gold,
+          5,
+        );
+      section(m, [d * 0.47, 0.88, 0], [d * 0.98, 1.69, -0.2], 0.235, 0.004, jewel, 6);
+      if (id === 3)
+        for (let k = 0; k < 5; k++)
+          section(
+            m,
+            [d * 0.42, 0.65, -0.1],
+            [d * (0.64 + k * 0.16), 0.15 + k * 0.37, -0.4],
+            0.24,
+            0.004,
+            k % 2 ? jewel : '#d797ff',
+            5,
+          );
     }
-    return m;
-  });
-  creatures.push(variants);
+  }
+  return m;
 }
-
+const creatures = [0, 1, 2, 3].map((id) => {
+  const models = [0, 1, 2].map(enemyModel).concat([0, 1, 2].map((rank) => guardian(rank, id)));
+  if (id === 0) return models;
+  for (const m of models)
+    for (const f of m.f) {
+      if (['#353055', '#583676', '#53223e', '#8f2032'].includes(f.color))
+        f.color = ['', '#174580', '#482439', '#311950'][id];
+      if (['#d7cdea', '#ef432c'].includes(f.color)) f.color = ['', '#87e2fe', '#fb8143', '#d594ff'][id];
+      if (f.color === gold) f.color = ['', '#daffff', '#ffd468', '#74e9d8'][id];
+      if (f.color === '!#ff374f') f.color = ['', '!#36e8ff', '!#fff35b', '!#9dffea'][id];
+    }
+  return models;
+});
 export { creatures };

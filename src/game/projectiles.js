@@ -51,7 +51,7 @@ function autoAttack(dt) {
       start: game.time,
       duration: 0.52,
     });
-    for (let f of game.foes) if (dist(player, f) <= r) hit(f, 13 + u[3] * 9);
+    for (let f of game.foes) if (dist(player, f) <= r) hit(f, 13 + u[3] * 9, 'Lunar Tide');
     playTone(150, 660, 0.35, 0.042);
   }
 }
@@ -86,8 +86,8 @@ function updateShots(dt) {
           hitPoint,
           trail: b.trail.concat([hitPoint]),
         });
-        let damage = (15 + 7.5 * u[0]) * (1 + 0.08 * game.stats[0]);
-        hit(f, damage);
+        let damage = (15 + 7.5 * u[0]) * (1 + 0.12 * game.stats[0]);
+        hit(f, damage, 'Foxfire Dart');
         let visited = new Set([f]);
         for (let k = 0; k < u[4]; k++) {
           let alt = nearest(f, visited, 4.2);
@@ -100,7 +100,7 @@ function updateShots(dt) {
             duration: 0.23,
             seed: f.seed,
           });
-          hit(alt, damage * 0.8);
+          hit(alt, damage * 0.8, 'Storm Thread');
           visited.add(alt);
           f = alt;
         }

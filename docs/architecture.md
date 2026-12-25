@@ -12,6 +12,12 @@
 
 Game time is measured in seconds. Each frame advances at most 90 ms, divided into simulation steps no longer than 1/45 second. Pausing or choosing an upgrade freezes the simulation. Use game time for cooldowns and spell animations so they freeze together.
 
+## Bosses and damage
+
+[encounters.js](../src/game/encounters.js) pauses wave time during each boss fight. Total run time continues. Defeating a guardian clears hostile projectiles and prepares the next pair of waves. Only the final kill returns victory.
+
+Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/combat.js). Credit the health actually removed after bonuses. Register new sources in [damage-report.js](../src/ui/damage-report.js) so unlocked attacks appear even when they do zero damage.
+
 ## State and saves
 
 [session.js](../src/core/session.js) owns the current mode and active game. Import the live `game` binding and read it inside functions. A new run replaces the previous object.
@@ -37,7 +43,7 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 - Append the region to [constants.js](../src/game/constants.js). Preserve existing island indices and update the unlock rules and save arrays in [progression.js](../src/game/progression.js).
 - Add terrain and props in [environment.js](../src/render/environment.js), enemy variants in [models/enemies.js](../src/render/models/enemies.js), and the sky in [scene.js](../src/render/scene.js).
-- Define the island hazard in [enemies.js](../src/game/enemies.js). Update [combat.js](../src/game/combat.js) if the hazard needs new damage rules.
+- Define the island hazard in [encounters.js](../src/game/encounters.js). Update [combat.js](../src/game/combat.js) if the hazard needs new damage rules.
 - Add the map details and preview in [lobby.js](../src/ui/lobby.js), [index.html](../index.html), and [lobby.css](../src/styles/lobby.css). Check the win and unlock messages in [run-screens.js](../src/ui/run-screens.js).
 
 ## Browser checklist

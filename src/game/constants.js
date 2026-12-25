@@ -1,29 +1,53 @@
 const arena = 19;
-
 const airTime = 0.66,
   jumpHeight = 1.46;
-
+const waveSeconds = 30,
+  wavesPerBoss = 2;
 const regions = [
   {
     name: 'Moonlit Shrine',
-    boss: 'Oni King',
-    tag: 'The first trial',
-    info: 'Survive five waves in the maple grove.',
+    difficulty: 'Normal',
+    info: 'Dodge eruptions in the maple grove.',
+    bosses: ['Bell Keeper', 'Redwing', 'Oni King'],
+    power: 1,
+    pace: 1,
   },
   {
     name: 'Frostspire',
-    boss: 'Glacier Warden',
-    tag: 'Frozen peaks',
-    info: 'Escape the frost circles before they slow you.',
+    difficulty: 'Hard',
+    info: 'Escape frost circles before they slow you.',
+    bosses: ['Rime Stag', 'Snow Harrier', 'Glacier Warden'],
+    power: 1.26,
+    pace: 1.07,
   },
   {
     name: 'Emberfall',
-    boss: 'Ash Tyrant',
-    tag: 'Volcanic wastes',
-    info: 'Dodge eruptions that follow your path.',
+    difficulty: 'Expert',
+    info: 'Outrun trails of volcanic fire.',
+    bosses: ['Cinder Bull', 'Pyre Kite', 'Ash Tyrant'],
+    power: 1.6,
+    pace: 1.14,
+  },
+  {
+    name: 'Veilgarden',
+    difficulty: 'Master',
+    info: 'Find the gaps between blooming spirit seals.',
+    bosses: ['Rootbinder', 'Dusk Moth', 'Violet Empress'],
+    power: 2,
+    pace: 1.21,
   },
 ];
-
+const bossCount = regions[0].bosses.length;
+const waveCount = wavesPerBoss * bossCount;
 const spellColors = ['#ff722b', '#5bffab', '#59caff'];
-
-export { spellColors, airTime, arena, jumpHeight, regions };
+export {
+  spellColors,
+  airTime,
+  arena,
+  jumpHeight,
+  regions,
+  waveSeconds,
+  wavesPerBoss,
+  waveCount,
+  bossCount,
+};

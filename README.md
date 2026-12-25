@@ -1,6 +1,15 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through five waves of spirits, choose spells as you level up, and defeat the island boss. Beating the Oni King unlocks Frostspire and Emberfall.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore up to 22 HP. The final boss unlocks the next island. Both victories and defeats show damage by spell.
+
+| Island | First boss | Second boss | Final boss |
+| --- | --- | --- | --- |
+| Moonlit Shrine | Bell Keeper | Redwing | Oni King |
+| Frostspire | Rime Stag | Snow Harrier | Glacier Warden |
+| Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
+| Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
+
+New characters start with one talent point. Earn another at level 4 each run, one on victory and one extra on the first clear of each island. Existing saves retain unlocked islands and talents.
 
 [Run locally](#run-locally) · [Controls](#controls) · [Project guide](#project-guide) · [Tests](#tests)
 
@@ -50,7 +59,7 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 | Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |
 | Tune a spell or its visuals | [Spell rules](src/game/spells.js), [projectiles](src/game/projectiles.js), and [spell effects](src/render/spell-effects.js) |
 | Change the mage's appearance | [Mage model](src/render/models/mage.js) and [animation](src/render/animation.js) |
-| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js) and [damage rules](src/game/combat.js) |
+| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js), [boss patterns](src/game/encounters.js) and [damage rules](src/game/combat.js) |
 | Edit a talent or upgrade | [Permanent talents](src/game/progression.js), [run upgrades](src/game/upgrades.js), and [level-up choices](src/ui/level-up.js) |
 
 See the [architecture guide](docs/architecture.md) for how a frame runs, how saves work, and what to check when adding a map.

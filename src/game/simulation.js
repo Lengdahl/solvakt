@@ -1,3 +1,5 @@
+import { resolveBoss } from './encounters.js';
+import { waveSeconds, wavesPerBoss } from './constants.js';
 import { playTone } from '../core/audio.js';
 import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -24,7 +26,7 @@ function collectDrops(dt) {
     if (
       r < 3.35 * (1 + u[7] * 0.65) * (1 + 0.5 * game.stats[22]) ||
       d.pull ||
-      (game.time > 147 && game.time < 149)
+      (!game.boss && game.wave % wavesPerBoss === 0 && game.waveTime > waveSeconds - 2)
     ) {
       d.pull = true;
       d.x += ((player.x - d.x) / r) * dt * 10;
@@ -75,7 +77,7 @@ function tick(dt) {
   collectDrops(dt);
   cleanup(dt);
   if (player.hp <= 0) return 'defeat';
-  if (game.boss && game.boss.hp <= 0) return 'victory';
+  if (resolveBoss()) return 'victory';
   if (player.xp >= player.need) return 'level';
 }
 

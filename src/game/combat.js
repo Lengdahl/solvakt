@@ -24,18 +24,21 @@ function ripple(o, r, color) {
   game.fx.push({ x: o.x, z: o.z, r, color, life: 0.43, full: 0.43 });
 }
 
-function hit(f, amount) {
+function hit(f, amount, source) {
   if (f.hp <= 0) return;
   if (game.stats[10] && f.hp < 0.3 * f.max) amount *= 1.25;
   if (game.stats[13] && f.type >= 2) amount *= 1.3;
   if (game.stats[25] && f.frozen > 0) amount *= 1.5;
-  f.hp -= amount;
+  // Credit only health removed after bonuses. A finishing blow cannot inflate the report.
+  const dealt = Math.min(amount, f.hp);
+  game.damage[source] = (game.damage[source] ?? 0) + dealt;
+  f.hp -= dealt;
   f.flash = 0.08;
   if (f.hp <= 0) {
     game.kills++;
     burst(f.x, f.z, '#ffc25e', 8);
     game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
-    if (rand() < 0.055) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
+    if (rand() < 0.024) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
   } else burst(f.x, f.z, '#ffe9b7', 2);
 }
 
@@ -47,11 +50,14 @@ function hurt(n) {
   game.shake = 0.34;
   player.hp = Math.max(
     0,
-    player.hp - Math.round(n * (1 - player.upgrade[8] * 0.15) * (1 - 0.1 * game.stats[5])),
+    player.hp -
+      Math.round(
+        n * (1 + 0.095 * game.region) * (1 - player.upgrade[8] * 0.15) * (1 - 0.1 * game.stats[5]),
+      ),
   );
   if (game.stats[18]) {
     ripple(player, 4, '#70faad');
-    for (const f of game.foes) if (dist(player, f) < 4) hit(f, 45);
+    for (const f of game.foes) if (dist(player, f) < 4) hit(f, 45, 'Thorn Knot');
   }
   if (player.hp === 0 && game.stats[19] && !player.revived) {
     player.revived = true;
