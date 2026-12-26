@@ -30,7 +30,11 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 
 ### Learning spells
 
-Every level offers spells only. Learn a new automatic spell or increase the rank of one you know. The first draw on a fresh mage includes one spell from each school. Later draws offer both learning and upgrading whenever possible. The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
+Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle already granted by Pacts take one slot each. Staff attacks, manual abilities, passive talents and ultimates are separate. An upgrade never uses another slot.
+
+A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, levels continue with normal level healing and no selection screen.
+
+The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
 
 Damage includes gear and talents before overkill. The highlighted comparison uses the current boss or the nearest living enemy when a conditional bonus applies. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 

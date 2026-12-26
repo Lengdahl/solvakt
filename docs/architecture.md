@@ -41,7 +41,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 
 `resolveBoss` records loot once on the kill. The results view can be reopened without running `recordRun` again. Apply school bonuses only in `hit` and route recovery through `heal` so small ticks accumulate fractional bonuses.
 
-Talent IDs are array indices in existing saves. Append new talents and use the lane definitions to change their visual order. If IDs must change, migrate old saves and add a compatibility test. Run spells use names as keys in `player.spellRanks`. [The spell list](../src/game/upgrades.js) defines rank limits, labels, icons and starting talent links. [Wild magic](../src/game/wild-magic.js) handles the returning blade, timed burn, roots and lightning chain.
+Talent IDs are array indices in existing saves. Append new talents and use the lane definitions to change their visual order. If IDs must change, migrate old saves and add a compatibility test. Run spells use names as keys in `player.spellRanks`. A positive rank occupies one of five slots, including Pact spells. Both the draw and the learn action check eligibility. [The spell list](../src/game/upgrades.js) defines rank limits, labels, icons and starting talent links. [Wild magic](../src/game/wild-magic.js) handles the returning blade, timed burn, roots and lightning chain.
 
 ## Rendering
 

@@ -6,7 +6,14 @@ import { autoAttack } from '../src/game/projectiles.js';
 import { tick } from '../src/game/simulation.js';
 import { talents } from '../src/game/progression.js';
 import { updateMeteors } from '../src/game/spells.js';
-import { upgrades, learnSpell, spellChoices } from '../src/game/upgrades.js';
+import {
+  upgrades,
+  learnSpell,
+  spellChoices,
+  startingRanks,
+  spellLimit,
+  learnedSpells,
+} from '../src/game/upgrades.js';
 
 beforeEach(() => {
   beginRun(0);
@@ -89,30 +96,76 @@ for (const [rank, ash, jade, ice] of [
   });
 }
 
-test('spell choices include a new spell and an upgrade when available and never exceed caps', () => {
-  const p = game.player;
+test('opening draws include all three schools, damage and survival', () => {
+  const ranks = game.player.spellRanks;
   assert.equal(upgrades.length, 9);
-  assert.deepEqual(
-    spellChoices(p.spellRanks).map((s) => s.school),
-    [0, 1, 2],
-  );
+  assert.equal(spellLimit, 5);
+  for (let i = 0; i < 50; i++) {
+    const choices = spellChoices(ranks);
+    assert.deepEqual(
+      choices.map((s) => s.school),
+      [0, 1, 2],
+    );
+    assert.ok(choices.some((s) => s.role === 'Damage'));
+    assert.ok(choices.some((s) => s.role !== 'Damage'));
+  }
   assert.match(upgrades.find((s) => s.name === 'Falling Sun').describe(1), /40 damage at the center/);
-  for (let i = 0; i < 38; i++) {
-    const choices = spellChoices(p.spellRanks);
-    const remaining = upgrades.filter((s) => p.spellRanks[s.name] < s.max);
-    assert.equal(new Set(choices).size, Math.min(3, remaining.length));
-    for (const learned of [true, false]) {
-      const matches = (s) => Boolean(p.spellRanks[s.name]) === learned;
-      assert.equal(choices.some(matches), remaining.some(matches));
+});
+
+test('each possible five-spell build locks out a sixth, even via direct grants', () => {
+  let builds = 0;
+  for (let mask = 0; mask < 2 ** upgrades.length; mask++) {
+    const build = upgrades.filter((s, i) => mask & (1 << i));
+    if (build.length !== spellLimit) continue;
+    builds++;
+    const p = game.player;
+    p.spellRanks = startingRanks(game.stats);
+    for (const s of build) assert.equal(learnSpell(p, s), true);
+    for (const s of upgrades)
+      if (!build.includes(s)) {
+        assert.equal(learnSpell(p, s), false);
+        assert.equal(p.spellRanks[s.name], 0);
+      }
+    const total = build.reduce((n, s) => n + s.max - 1, 0);
+    for (let i = 0; i < total; i++) {
+      const remaining = build.filter((s) => p.spellRanks[s.name] < s.max);
+      const choices = spellChoices(p.spellRanks);
+      assert.equal(choices.length, Math.min(3, remaining.length));
+      assert.equal(new Set(choices).size, choices.length);
+      assert.ok(choices.every((s) => remaining.includes(s)));
+      assert.ok(learnSpell(p, choices[0]));
     }
-    for (const s of choices) assert.ok(remaining.includes(s));
-    learnSpell(p, choices.at(-1));
+    assert.deepEqual(spellChoices(p.spellRanks), []);
+    for (const s of build) {
+      assert.equal(p.spellRanks[s.name], s.max);
+      assert.equal(learnSpell(p, s), false);
+    }
   }
-  assert.deepEqual(spellChoices(p.spellRanks), []);
-  for (const s of upgrades) {
-    learnSpell(p, s);
-    assert.equal(p.spellRanks[s.name], s.max);
-  }
+  assert.equal(builds, 126);
+});
+
+test('a spell from a Pact counts once, and upgrading it keeps the last slot open', () => {
+  const p = game.player;
+  for (const id of [9, 15, 21]) game.stats[id] = 1;
+  p.spellRanks = startingRanks(game.stats);
+  assert.equal(learnedSpells(p.spellRanks).length, 3);
+  const grant = (name) =>
+    learnSpell(
+      p,
+      upgrades.find((s) => s.name === name),
+    );
+  assert.ok(grant('Falling Sun'));
+  assert.ok(grant('Ashwing'));
+  assert.equal(learnedSpells(p.spellRanks).length, 4);
+  const options = spellChoices(p.spellRanks);
+  assert.ok(options.some((s) => p.spellRanks[s.name]));
+  assert.ok(options.some((s) => !p.spellRanks[s.name] && s.role === 'Damage'));
+  assert.ok(options.some((s) => s.name === 'Briar Snare'));
+  assert.ok(grant('Briar Snare'));
+  assert.equal(grant('Storm Thread'), false);
+  assert.equal(learnedSpells(p.spellRanks).length, 5);
+  beginRun(0);
+  assert.equal(learnedSpells(game.player.spellRanks).length, 0);
 });
 
 test('Storm Thread strikes distinct targets without firing a bolt', () => {

@@ -596,3 +596,85 @@ h1 {
   transform-origin: left;
   transform: scaleX(var(--cast-progress));
 }
+
+.runSlots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px auto 0;
+}
+.runSlots strong,
+.slotCount {
+  font-size: 14px;
+  color: var(--gold);
+}
+.slotCount {
+  margin: 12px auto 6px;
+}
+.runSlots strong {
+  margin-right: 5px;
+}
+.runSlots span,
+.runSlots .emptySlot {
+  position: relative;
+  width: clamp(29px, 6.7vw, 39px);
+  aspect-ratio: 1;
+  border-radius: 5px;
+  border: 1px solid var(--hue);
+  background: #030f20;
+}
+.runSlots .emptySlot {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #aa966b;
+}
+.runSlots .emptySlot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1px solid #aa966b;
+}
+.runSlots b {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border: 1px solid #a68e60;
+  background: #081424;
+  min-width: 15px;
+  border-radius: 4px;
+  font: 700 11px/1.2 DM;
+}
+#panel.cards h2 {
+  margin-bottom: 10px;
+}
+#panel.cards .choices {
+  margin-top: 17px;
+  justify-content: center;
+}
+@media (min-width: 701px) {
+  .choices button:only-child {
+    max-width: 320px;
+  }
+}
+@media (max-width: 500px) {
+  #panel.cards {
+    padding: 16px 10px;
+  }
+  #panel.cards h2 {
+    font-size: clamp(20px, 5.7vw, 27px);
+  }
+  .runSlots {
+    gap: 6px;
+  }
+  .runSlots strong {
+    font-size: 13px;
+  }
+  #panel.cards .choices small {
+    font-size: 12px;
+  }
+  #panel.cards .choices button {
+    padding: 10px;
+  }
+}

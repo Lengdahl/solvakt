@@ -26,54 +26,66 @@ const learn = (name) =>
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-8, actual + ' vs ' + expected);
 
-test('slots follow the current run, add all learned spells and support a full talent loadout', () => {
+test('the bar keeps controls separate from the five slots and resets next run', () => {
   assert.deepEqual(
     spellbook(game).map((s) => s.name),
     ['Foxfire Dart', 'Winter Bell', 'Veilstep', 'Jump'],
   );
   for (const s of upgrades) learn(s.name);
-  game.stats.fill(1);
-  const all = spellbook(game);
-  assert.equal(new Set(all.map((s) => s.name)).size, 17);
-  assert.deepEqual(
-    all
-      .filter((s) => s.power)
-      .map((s) => s.name)
-      .sort(),
-    Object.keys(schools).sort(),
-  );
-  for (const s of all) {
-    assert.ok(Number.isFinite(s.remaining()));
-    assert.doesNotMatch(tipContent(game, s), /NaN|undefined|Infinity/);
-  }
-  learn('Frostwheel');
-  assert.equal(find('Frostwheel').rank, 2);
-  beginRun(0);
+  assert.equal(spellbook(game).filter((s) => s.rank).length, 5);
   assert.equal(find('Frostwheel'), undefined);
+  learn('Ashwing');
+  assert.equal(find('Ashwing').rank, 2);
+  beginRun(0);
+  assert.equal(find('Ashwing'), undefined);
 });
 
-test('each cooldown follows its in-game timer including talents, waiting for targets and re-casts', () => {
-  for (const s of upgrades) learn(s.name);
-  game.stats.fill(1);
-  const p = game.player;
-  p.timers.fill(0);
-  p.cd = p.pulse = p.meteor = 0;
-  for (const key in p.cooldowns) p.cooldowns[key] = 0;
-  const spells = spellbook(game);
-  tick(0.01);
-  nova();
-  dash();
-  for (const s of spells) {
-    if (['Jump', 'Thorn Knot'].includes(s.name)) continue;
-    close(s.remaining(), s.delay);
-  }
-  tick(0.01);
-  for (const s of spells) if (s.delay && s.name !== 'Jump') close(s.remaining(), s.delay - 0.01);
-  game.foes = [];
-  p.pulse = 0;
-  tick(0.01);
-  assert.ok(find('Lunar Tide').remaining() <= 0);
-});
+// Split the coverage into two valid builds so every timer and tooltip is exercised.
+for (const [i, build] of [upgrades.slice(0, 5), upgrades.slice(5)].entries()) {
+  test('tooltips and talents for loadout ' + (i + 1), () => {
+    for (const s of build) learn(s.name);
+    game.stats.fill(1);
+    const all = spellbook(game);
+    assert.equal(new Set(all.map((s) => s.name)).size, 8 + build.length);
+    assert.deepEqual(
+      all
+        .filter((s) => s.power)
+        .map((s) => s.name)
+        .sort(),
+      Object.keys(schools)
+        .filter((name) => !upgrades.some((s) => s.name === name) || build.some((s) => s.name === name))
+        .sort(),
+    );
+    for (const s of all) {
+      assert.ok(Number.isFinite(s.remaining()));
+      assert.doesNotMatch(tipContent(game, s), /NaN|undefined|Infinity/);
+    }
+  });
+
+  test('each cooldown follows its in-game timer for loadout ' + (i + 1), () => {
+    for (const s of build) learn(s.name);
+    game.stats.fill(1);
+    const p = game.player;
+    p.timers.fill(0);
+    p.cd = p.pulse = p.meteor = 0;
+    for (const key in p.cooldowns) p.cooldowns[key] = 0;
+    const spells = spellbook(game);
+    tick(0.01);
+    nova();
+    dash();
+    for (const s of spells) {
+      if (['Jump', 'Thorn Knot'].includes(s.name)) continue;
+      close(s.remaining(), s.delay);
+    }
+    tick(0.01);
+    for (const s of spells) if (s.delay && s.name !== 'Jump') close(s.remaining(), s.delay - 0.01);
+    if (!find('Lunar Tide')) return;
+    game.foes = [];
+    p.pulse = 0;
+    tick(0.01);
+    assert.ok(find('Lunar Tide').remaining() <= 0);
+  });
+}
 
 test('the tooltip matches live meteor damage with fire gear, Sun Pyre and target-dependent talents', () => {
   learn('Falling Sun');

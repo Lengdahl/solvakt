@@ -16,7 +16,7 @@ import {
   spellName,
 } from '../game/progression.js';
 import { beginRun } from '../game/run.js';
-import { upgrades } from '../game/upgrades.js';
+import { learnedSpells, spellLimit } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
 import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
@@ -43,14 +43,13 @@ function summary() {
 }
 
 function spellSummary() {
-  const spells = upgrades
-    .filter((s) => game.player.spellRanks[s.name])
-    .map((s) => ({
-      name: s.name,
-      icon: s.icon,
-      style: spellClass(s.school),
-      label: `Rank ${game.player.spellRanks[s.name]} / ${s.max}`,
-    }));
+  const learned = learnedSpells(game.player.spellRanks);
+  const spells = learned.map((s) => ({
+    name: s.name,
+    icon: s.icon,
+    style: spellClass(s.school),
+    label: `${s.role} · ${game.player.spellRanks[s.name]}/${s.max}`,
+  }));
   for (const lane of lanes) {
     const ult = lane[8];
     if (game.stats[ult])
@@ -63,7 +62,7 @@ function spellSummary() {
   }
   if (!spells.length) return '';
   return (
-    '<div class="spellList">' +
+    `<div class="slotCount">Spells ${learned.length}/${spellLimit}</div><div class="spellList">` +
     spells
       .map(
         ({ name, icon, style, label }) =>
