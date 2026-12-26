@@ -15,8 +15,8 @@ function damageRows(run) {
   const active = sources.filter(
     ([name, , , talent]) => talent == null || run.stats[talent] || run.damage[name],
   );
-  for (const { name, icon, color } of upgrades)
-    if (run.player.spellRanks[name] || run.damage[name]) active.push([name, icon, color]);
+  for (const { name, icon, color, damaging } of upgrades)
+    if (damaging && (run.player.spellRanks[name] || run.damage[name])) active.push([name, icon, color]);
   return active
     .map(([name, icon, color]) => ({ name, icon, color, value: run.damage[name] || 0 }))
     .sort((a, b) => b.value - a.value);

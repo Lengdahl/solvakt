@@ -5,12 +5,14 @@ import { beginRun } from '../src/game/run.js';
 import { spellbook, spellDetails, previewTarget } from '../src/game/spellbook.js';
 import { tipContent } from '../src/ui/action-bar.js';
 import { upgrades, learnSpell } from '../src/game/upgrades.js';
+import { keys } from '../src/core/input.js';
 import { tick } from '../src/game/simulation.js';
 import { nova } from '../src/game/spells.js';
 import { dash } from '../src/game/movement.js';
 import { schools } from '../src/game/gear.js';
 
 beforeEach(() => {
+  keys.clear();
   changeMode('play');
   beginRun(0);
   game.spawn = Infinity;
@@ -33,7 +35,7 @@ test('the bar keeps controls separate from the five slots and resets next run', 
   );
   for (const s of upgrades) learn(s.name);
   assert.equal(spellbook(game).filter((s) => s.rank).length, 5);
-  assert.equal(find('Frostwheel'), undefined);
+  assert.equal(find('Glacial Lance'), undefined);
   learn('Ashwing');
   assert.equal(find('Ashwing').rank, 2);
   beginRun(0);
@@ -67,10 +69,13 @@ for (const [i, build] of [upgrades.slice(0, 5), upgrades.slice(5)].entries()) {
     game.stats.fill(1);
     const p = game.player;
     p.timers.fill(0);
-    p.cd = p.pulse = p.meteor = 0;
+    p.cd = p.meteor = 0;
+    p.hp = 50;
+    keys.add('KeyD');
     for (const key in p.cooldowns) p.cooldowns[key] = 0;
     const spells = spellbook(game);
     tick(0.01);
+    keys.clear();
     nova();
     dash();
     for (const s of spells) {
@@ -79,11 +84,6 @@ for (const [i, build] of [upgrades.slice(0, 5), upgrades.slice(5)].entries()) {
     }
     tick(0.01);
     for (const s of spells) if (s.delay && s.name !== 'Jump') close(s.remaining(), s.delay - 0.01);
-    if (!find('Lunar Tide')) return;
-    game.foes = [];
-    p.pulse = 0;
-    tick(0.01);
-    assert.ok(find('Lunar Tide').remaining() <= 0);
   });
 }
 
@@ -127,12 +127,19 @@ test('Winter Bell triggers Thin Ice on the same hit and a boss preview updates a
   assert.equal(previewTarget(game), f);
 });
 
-test('per-pass, healing, and passive tooltips report the correct school and totals', () => {
+test('single-target, healing, and passive tooltips report the correct school and totals', () => {
   game.gear.bonus = [0, 20, 10, 40];
-  learn('Frostwheel');
+  learn('Glacial Lance');
+  learn('Spirit Bloom');
+  learn('Windstride');
   learn('Jade Tithe');
   game.stats[18] = game.stats[20] = 1;
-  assert.match(tipContent(game, find('Frostwheel')), /40.8 if both passes hit/);
+  assert.match(tipContent(game, find('Glacial Lance')), /35% vs frozen/);
+  assert.match(tipContent(game, find('Spirit Bloom')), /11.2 HP over 4 pulses/);
+  assert.match(tipContent(game, find('Windstride')), /35% movement speed for 3s/);
+  game.foes[0].frozen = 1;
+  const s = find('Glacial Lance');
+  close(spellDetails(game, s).amount, 48 * 1.2 * 1.35);
   assert.match(tipContent(game, find('Jade Tithe')), /Heal 2.8 HP per foe, up to 8.4 HP/);
   assert.match(tipContent(game, find('Sacred Cedar')), /35 HP over 5 pulses/);
   close(spellDetails(game, find('Thorn Knot')).normal, 49.5);

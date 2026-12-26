@@ -7,8 +7,8 @@ import {
   novaPower,
   novaDelay,
   fields,
-  lunarPower,
-  lunarDelay,
+  bloomPulse,
+  frozenBonus,
   meteorPower,
   meteorDelay,
   meteorMultiplier,
@@ -37,14 +37,6 @@ function runSpell(s, p, stats, rank) {
       unit: 'at the center',
       text: 'Drop a meteor on a group. Damage fades toward the edge.',
     };
-  if (name === 'Lunar Tide')
-    return {
-      power: lunarPower(rank),
-      delay: lunarDelay(rank),
-      remaining: () => p.pulse,
-      unit: 'per enemy',
-      text: 'Release a pulse when enemies come close.',
-    };
   if (s.talent != null) {
     const j = spellIds.indexOf(s.talent);
     return {
@@ -65,27 +57,41 @@ function runSpell(s, p, stats, rank) {
     };
   }
   const values = wildMagic[name](rank);
-  const info = {
-    'Cinder Brand': {
-      unit: 'per burn',
-      hits: values.pulses,
-      text: 'Brand the foe with the most health in range. Burn it four times.',
-    },
-    'Storm Thread': {
-      unit: 'per enemy',
-      text: `Lightning jumps through up to ${values.targets} enemies, striking each once.`,
-    },
-    Frostwheel: {
-      unit: 'per pass',
-      hits: 2,
-      text: 'The blade hits on the way out and back. Move to steer its return.',
-    },
-    'Briar Snare': {
-      unit: 'per enemy',
-      text: `Root a group for ${formatValue(values.hold ?? 0)}s. Bosses break free sooner.`,
-    },
-  };
-  return { ...values, remaining: () => p.cooldowns[name] ?? 0, ...info[name] };
+  const spell = { ...values, remaining: () => p.cooldowns[name] ?? 0 };
+  switch (name) {
+    case 'Cinder Brand':
+      return {
+        ...spell,
+        unit: 'per burn',
+        hits: values.pulses,
+        text: 'Brand the foe with the most health in range. Burn it four times.',
+      };
+    case 'Glacial Lance':
+      return {
+        ...spell,
+        unit: 'per hit',
+        text: 'Strike the foe with the most HP in range, prioritizing frozen enemies.',
+      };
+    case 'Spirit Bloom':
+      return {
+        ...spell,
+        heals: bloomPulse(p, values),
+        hits: values.pulses,
+        unit: 'per second',
+        text: `While injured, recover ${values.percent}% of max HP over ${values.pulses}s before healing bonuses. No enemy required.`,
+      };
+    case 'Windstride':
+      return {
+        ...spell,
+        text: `While moving, gain +${values.speed}% movement speed for ${values.duration}s. Stacks with Tailwind. Does not affect dashes.`,
+      };
+    case 'Briar Snare':
+      return {
+        ...spell,
+        unit: 'per enemy',
+        text: `Root a group for ${formatValue(values.hold)}s. Bosses break free sooner.`,
+      };
+  }
 }
 
 export function spellbook(run) {
@@ -109,6 +115,7 @@ export function spellbook(run) {
       slots.push({
         name: s.name,
         icon: s.icon,
+        school: s.school,
         rank,
         max: s.max,
         kind: 'Auto',
@@ -181,7 +188,7 @@ export function spellbook(run) {
       text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
     },
   );
-  return slots.map((s) => ({ ...s, school: schools[s.name] ?? (s.heals ? 3 : null) }));
+  return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
 }
 
 // The comparison is a preview against a named target, not a prediction of which foe an auto-cast picks.
@@ -220,17 +227,17 @@ export function spellDetails(run, s, target = previewTarget(run)) {
           { 'Foxfire Dart': 'Kindling', 'Falling Sun': 'Sun Pyre', Veilstep: 'Two Steps' }[s.name],
       );
     if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
-    if (s.hits)
-      notes.push(
-        formatValue(normal * s.hits) +
-          (s.hits === 2 ? ' if both passes hit' : ' if all ' + s.hits + ' hits land'),
-      );
+    if (s.hits) notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
     if (stats[13]) conditions.push('+30% vs heavy foes and bosses');
     if (stats[10]) conditions.push('+25% vs foes below 30% HP');
-    if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
+    if (s.name === 'Glacial Lance')
+      conditions.push(
+        '+' + frozenBonus(s.name, stats) + '% vs frozen foes' + (stats[25] ? ' including Thin Ice' : ''),
+      );
+    else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
     if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
     if (s.heals)
       notes.push(

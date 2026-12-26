@@ -1,4 +1,4 @@
-import { talentBonus, thornPower } from './balance.js';
+import { frozenBonus, talentBonus, thornPower } from './balance.js';
 import { schools } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
@@ -34,7 +34,7 @@ export function damageFor(run, amount, source, target) {
   if (target) {
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
     if (run.stats[13] && target.type >= 2) amount *= 1.3;
-    if (run.stats[25] && target.frozen > 0) amount *= 1.5;
+    if (target.frozen > 0) amount *= 1 + frozenBonus(source, run.stats) / 100;
   }
   return amount;
 }

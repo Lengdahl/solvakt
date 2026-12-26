@@ -32,7 +32,7 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 
 Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle already granted by Pacts take one slot each. Staff attacks, manual abilities, passive talents and ultimates are separate. An upgrade never uses another slot.
 
-A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, levels continue with normal level healing and no selection screen.
+A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing, mobility or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, levels continue with normal level healing and no selection screen.
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
 
@@ -40,15 +40,17 @@ Damage includes gear and talents before overkill. The highlighted comparison use
 
 Pause to check spell ranks. Talents and gear still improve your staff between runs.
 
-| School | Spells | How to use the new spell |
+| School | Spells | Tactics |
 | --- | --- | --- |
 | Fire | Ashwing, Falling Sun, Cinder Brand | Cinder Brand burns the enemy with the most health in range four times. |
-| Frost | Rime Needle, Lunar Tide, Frostwheel | Frostwheel hits once on the way out and once on the way back. Move to steer the return. |
-| Nature | Jade Tithe, Storm Thread, Briar Snare | Briar Snare roots a group around the nearest enemy. Bosses break free sooner. |
+| Frost | Rime Needle, Glacial Lance, Windstride | Freeze a group with Rime Needle, then Glacial Lance prioritizes the frozen foe with the most HP. |
+| Nature | Jade Tithe, Spirit Bloom, Briar Snare | Jade Tithe drains nearby enemies. Spirit Bloom works at any distance. Briar Snare roots groups. |
 
-Storm Thread casts its own chain lightning, independent of Foxfire Dart.
+Falling Sun targets groups. The bright inner circle deals full damage and the outer part fades to 25% damage at the edge.
 
-Falling Sun targets groups. The bright inner circle deals full damage and the outer part fades to 25% damage at the edge. Lunar Tide waits for enemies to enter its range before releasing a full-strength pulse around you.
+Glacial Lance gains 35% damage against frozen enemies, rising to 85% with Thin Ice. Windstride activates while moving and adds 35% movement speed for 3 to 4.5 seconds every 8 seconds. It stacks with Tailwind and leaves dash speed unchanged.
+
+Spirit Bloom waits for missing HP, then heals 8% to 14% of maximum health over four seconds, with a 12-second cooldown. Healing gear increases each pulse. Upgrading either support spell keeps its current cooldown.
 
 ### Reading boss attacks
 

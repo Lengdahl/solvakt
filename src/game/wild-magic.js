@@ -1,30 +1,54 @@
 import { playTone } from '../core/audio.js';
-import { clamp, dist, sin, cos } from '../core/math.js';
+import { heal } from './gear.js';
+import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
-import { wildMagic } from './balance.js';
+import { bloomPulse, wildMagic } from './balance.js';
 import { hit, nearest } from './combat.js';
 
 function effect(kind, origin, duration, data) {
   game.spells.push({ kind, x: origin.x, z: origin.z, start: game.time, duration, ...data });
 }
 
-function chain(first, { power, targets }) {
-  const seen = new Set();
+// Utility spells can trigger without any enemies. Waiting does not start a cooldown.
+function cast(name, values) {
   const p = game.player;
-  let from = [p.x, 1.35 + p.y, p.z];
-  for (let f = first; f && seen.size < targets; f = nearest(f, seen, 4.2)) {
-    const to = [f.x, 0.2 + 0.9 * f.s + (f.lift || 0), f.z];
-    effect('arc', f, 0.28, { from, to, seed: f.seed });
-    hit(f, power, 'Storm Thread');
-    seen.add(f);
-    from = to;
+  if (name === 'Windstride') {
+    if (!p.moving || p.dash > 0) return false;
+    p.windUntil = game.time + values.duration;
+    p.windSpeed = values.speed;
+    effect('wind', p, values.duration, {});
+    playTone(270, 940, 0.33, 0.022, 'triangle');
+    return true;
   }
-  playTone(680, 90, 0.21, 0.028, 'triangle');
-}
-
-function cast(name, values, first) {
-  const p = game.player;
-  if (name === 'Storm Thread') return chain(first, values);
+  if (name === 'Spirit Bloom') {
+    if (p.hp <= 0 || p.hp >= p.max) return false;
+    effect('bloom', p, values.pulses + 0.5, {
+      pulses: values.pulses,
+      ticks: 0,
+      healing: bloomPulse(p, values),
+    });
+    playTone(440, 880, 0.46, 0.023);
+    return true;
+  }
+  const first = nearest(p, new Set(), 10);
+  if (!first) return false;
+  if (name === 'Glacial Lance') {
+    // Prefer frozen enemies, then the highest HP within that group.
+    let target = first;
+    for (const f of game.foes) {
+      if (f.hp <= 0 || dist(p, f) >= 10) continue;
+      const frozen = f.frozen > 0;
+      const targetFrozen = target.frozen > 0;
+      if (frozen === targetFrozen ? f.hp > target.hp : frozen) target = f;
+    }
+    effect('lance', target, 0.38, {
+      from: [p.x, p.y + 1.5, p.z],
+      to: [target.x, 0.2 + 0.9 * target.s + (target.lift || 0), target.z],
+    });
+    hit(target, values.power, name);
+    playTone(1140, 320, 0.2, 0.031, 'triangle');
+    return true;
+  }
   if (name === 'Cinder Brand') {
     let target = first;
     for (const f of game.foes) if (f.hp > target.hp && dist(p, f) < 10) target = f;
@@ -38,53 +62,8 @@ function cast(name, values, first) {
         hit(f, values.power, name);
       }
     playTone(175, 480, 0.3, 0.032);
-  } else if (name === 'Frostwheel') {
-    const a = Math.atan2(first.x - p.x, first.z - p.z);
-    effect('wheel', p, 1.3, {
-      power: values.power,
-      ox: p.x,
-      oz: p.z,
-      dx: sin(a),
-      dz: cos(a),
-      seen: new Set(),
-      trail: [],
-    });
-    playTone(1180, 370, 0.31, 0.025);
   }
-}
-
-// Test the swept blade, including the final step when the mage dashes to catch it.
-function advanceBlade(e, x, z) {
-  const dx = x - e.x,
-    dz = z - e.z;
-  for (const f of game.foes) {
-    if (f.hp <= 0 || e.seen.has(f)) continue;
-    const t = clamp(((f.x - e.x) * dx + (f.z - e.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-    if (Math.hypot(f.x - e.x - t * dx, f.z - e.z - t * dz) > 0.68 + 0.33 * f.s) continue;
-    e.seen.add(f);
-    hit(f, e.power, 'Frostwheel');
-  }
-  e.x = x;
-  e.z = z;
-  e.trail.push([x, 0.86, z]);
-  if (e.trail.length > 9) e.trail.shift();
-}
-
-function wheel(e, age) {
-  if (e.caught) return;
-  const half = 0.6;
-  if (!e.returning) {
-    const r = 10 * sin((Math.min(1, age / half) * Math.PI) / 2);
-    advanceBlade(e, e.ox + e.dx * r, e.oz + e.dz * r);
-    if (age < half) return;
-    e.returning = true;
-    e.seen.clear();
-  }
-  const t = clamp((age - half) / half, 0, 1);
-  const x = e.ox + 10 * e.dx,
-    z = e.oz + 10 * e.dz;
-  advanceBlade(e, x + (game.player.x - x) * t, z + (game.player.z - z) * t);
-  e.caught = t === 1;
+  return true;
 }
 
 const names = Object.keys(wildMagic);
@@ -95,15 +74,17 @@ export function updateWildMagic(dt) {
     if (!rank) continue;
     p.cooldowns[name] = Math.max(0, (p.cooldowns[name] || 0) - dt);
     if (p.cooldowns[name]) continue;
-    const first = nearest(p, new Set(), 10);
-    if (!first) continue;
     const values = wildMagic[name](rank);
-    cast(name, values, first);
-    p.cooldowns[name] = values.delay;
+    if (cast(name, values)) p.cooldowns[name] = values.delay;
   }
   for (const e of game.spells) {
     const age = game.time - e.start;
-    if (e.kind === 'wheel') wheel(e, age);
+    if (e.kind === 'bloom') {
+      while (e.ticks < e.pulses && age >= e.ticks + 1) {
+        heal(game, e.healing);
+        e.ticks++;
+      }
+    }
     if (e.kind !== 'brand') continue;
     if (e.target.hp <= 0) {
       e.start = game.time - e.duration;

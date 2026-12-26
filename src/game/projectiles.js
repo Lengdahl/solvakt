@@ -1,4 +1,4 @@
-import { boltDamage, lunarPower, boltDelay, lunarDelay } from './balance.js';
+import { boltDamage, boltDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -38,23 +38,6 @@ function autoAttack(dt) {
       player.casts++;
       for (let k = 0; k <= (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++) fire(target, k);
     }
-  }
-  const rank = player.spellRanks['Lunar Tide'];
-  if (rank && (player.pulse -= dt) <= 0) {
-    const r = 2.8 + rank * 0.57;
-    // Keep the pulse ready while the mage is out of range.
-    if (!game.foes.some((f) => f.hp > 0 && dist(player, f) <= r)) return;
-    player.pulse = lunarDelay(rank);
-    game.spells.push({
-      kind: 'moon',
-      x: player.x,
-      z: player.z,
-      radius: r,
-      start: game.time,
-      duration: 0.52,
-    });
-    for (let f of game.foes) if (dist(player, f) <= r) hit(f, lunarPower(rank), 'Lunar Tide');
-    playTone(150, 660, 0.35, 0.042);
   }
 }
 

@@ -234,7 +234,7 @@ function makeRenderer() {
         s.landed ||
         s.kind === 'field' ||
         s.kind === 'drain' ||
-        s.kind === 'moon' ||
+        s.kind === 'lance' ||
         s.kind === 'blink' ||
         s.kind === 'frost'
       ) {
@@ -248,11 +248,9 @@ function makeRenderer() {
           ? [1, 0.31, 0.05]
           : e.j === 1
             ? [0.1, 1, 0.46]
-            : e.kind === 'moon'
-              ? [1, 0.69, 0.15]
-              : e.kind === 'blink'
-                ? [0.59, 0.18, 1]
-                : [0.1, 0.7, 1];
+            : e.kind === 'blink'
+              ? [0.59, 0.18, 1]
+              : [0.1, 0.7, 1];
       gl.uniform3fv(loc.flashColor, c);
       gl.uniform4f(
         loc.burst,

@@ -118,31 +118,68 @@ function blinkSpell(e, age, u) {
   }
 }
 
-function lightning(e, u) {
-  const pts = [e.from];
-  for (let i = 1; i < 10; i++) {
-    const a = i / 10,
-      seed = i * 31 + e.seed + 2.6 * sin(u * 16 + i);
-    pts.push(e.from.map((v, k) => v + (e.to[k] - v) * a + sin(seed * (1 + k * 0.7)) * 0.18));
+function lance(e, u) {
+  const fade = (1 - u) ** 1.5;
+  const [x, y, z] = e.to;
+  const angle = Math.atan2(x - e.from[0], z - e.from[2]);
+  const dx = cos(angle),
+    dz = -sin(angle);
+  const mid = e.from.map((v, k) => v * 0.28 + e.to[k] * 0.72);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * PI) / 2 + u * 2;
+    const spread = 0.16 + u * 0.3;
+    const ridge = [
+      mid[0] + dx * spread * cos(a),
+      mid[1] + spread * sin(a),
+      mid[2] + dz * spread * cos(a),
+    ];
+    strand([e.from, ridge, e.to], i % 2 ? '#65b6ff' : '#beffff', 0.052, fade);
   }
-  pts.push(e.to);
-  strand(pts, '#6aabff', 0.044, 1 - u * u);
-  for (let i of [3, 6]) {
-    let v = pts[i],
-      w = pts[i + 1],
-      f = i === 3 ? 1 : -1;
-    strand(
-      [v, [w[0], w[1] + 0.21 * f, w[2]], [w[0] + 0.16 * f, w[1] + 0.31 * f, w[2] + 0.16]],
-      '#8fbbff',
-      0.022,
-      (1 - u) * 0.84,
-    );
-  }
-  fragments(e.to, u, '#9ccfff', 5, 0.43);
-  let q = point(...e.to);
-  if (q) flare(q[0], q[1], q[2] * 0.3, '#58deff', 1 - u);
+  strand([e.from, e.to], '#74dcff', 0.118, fade, true);
+  fragments(e.to, u, '#94ecff', 9, 0.75);
+  const q = point(x, y, z);
+  if (q) flare(q[0], q[1], q[2] * 0.46, '#83ecff', fade, u);
 }
 
+// The two support effects follow the mage through jumps and dashes.
+function tailwind(p, age, u) {
+  const fade = Math.min(1, age * 7, (1 - u) * 7);
+  for (let side of [-1, 1]) {
+    const path = [];
+    for (let i = 0; i <= 10; i++) {
+      const v = i / 10,
+        a = age * 6 - v * 3;
+      const back = v * (p.moving ? 1.55 : 0.5);
+      const offset = side * (0.29 + 0.12 * sin(a) + v * 0.16);
+      path.push([
+        p.x + cos(p.a) * offset - sin(p.a) * back,
+        p.y + 0.18 + v * (0.4 + 0.19 * cos(a)),
+        p.z - sin(p.a) * offset - cos(p.a) * back,
+      ]);
+    }
+    strand(path, '#7cdaff', 0.049, 0.78 * fade, true);
+    sweep(p.x, p.y + 0.11, p.z, 0.54, age * 5 + (side * PI) / 2, 2.1, 0.35, '#b4ffff', 0.034, fade);
+  }
+}
+
+function bloom(p, age, u) {
+  const beat = age % 1;
+  const fade = Math.min(1, age * 5, (1 - u) * 6);
+  for (let i = 0; i < 5; i++) {
+    const a = (i * TAU) / 5 + age * 0.78;
+    const petal = (offset, r, h) => [p.x + sin(a + offset) * r, p.y + h, p.z + cos(a + offset) * r];
+    const tip = petal(0, 0.73 + 0.15 * sin(beat * PI), 0.38 + 0.14 * sin(beat * PI));
+    const stem = petal(0, 0.15, 0.08);
+    strand(
+      [stem, petal(-0.3, 0.57, 0.13), tip, petal(0.3, 0.57, 0.13), stem],
+      '#67ffaf',
+      0.036,
+      fade * 0.78,
+    );
+    const q = point(...petal(beat * 0.65, 0.69 - 0.42 * beat, 0.44 + beat * 1.5));
+    if (q) flare(q[0], q[1], q[2] * 0.09, '#dbff80', fade * sin(beat * PI), a);
+  }
+}
 function brand(e, age, u) {
   const r = e.target.s * 0.52,
     h = (e.target.lift || 0) + 0.4 * e.target.s;
@@ -155,21 +192,6 @@ function brand(e, age, u) {
   arcRing(e.x, h + 0.12, e.z, r * (1.4 - 0.4 * pulse), '#ffb438', alpha * pulse);
   const q = point(e.x, h + 1.65 * r, e.z);
   if (q) flare(q[0], q[1], q[2] * r * (0.22 + 0.45 * pulse), '#ff6428', alpha, age);
-}
-function frostwheel(e, age, u) {
-  const fade = Math.min(1, 10 * (1 - u));
-  strand(e.trail, '#4eabff', 0.155, fade * 0.65, true);
-  arcRing(e.x, 0.86, e.z, 0.31, '#defaff', fade, 0.065);
-  for (let i = 0; i < 4; i++) {
-    const a = age * 14 + (i * PI) / 2;
-    const at = (d, r, h) => [e.x + sin(a + d) * r, 0.86 + h, e.z + cos(a + d) * r];
-    strand(
-      [at(0, 0.23, 0), at(0.6, 0.61, 0.17), at(-0.2, 0.86, 0), at(0.02, 0.3, -0.05)],
-      '#70eeff',
-      0.083,
-      fade,
-    );
-  }
 }
 function briars(e, u) {
   const rise = Math.min(1, u * 5),
@@ -234,25 +256,14 @@ function drawMagic(game, pose) {
     const age = t - e.start,
       u = clamp(age / e.duration, 0, 1);
     if (e.kind === 'brand' && e.target.hp > 0) brand(e, age, u);
-    if (e.kind === 'wheel') frostwheel(e, age, u);
+    if (e.kind === 'wind') tailwind(game.player, age, u);
+    if (e.kind === 'bloom') bloom(game.player, age, u);
     if (e.kind === 'briars') briars(e, u);
     if (e.magic) drawTalentSpell(e, age, u, game.player);
     if (e.kind === 'meteor') drawMeteor(e, age);
     if (e.kind === 'frost') frostSpell(e, age, u);
-    if (e.kind === 'moon') {
-      ripplingHalo(e, u, '#ffb34e');
-      let r = e.radius * (1 - (1 - u) ** 2),
-        alpha = 1 - u;
-      arcRing(e.x, 0.06, e.z, r, '#ffd77b', alpha, 0.055);
-      arcRing(e.x, 0.19, e.z, r * 0.94, '#ffeeb8', alpha * 0.8, 0.028);
-      for (let i = 0; i < 16; i++) {
-        let a = (i * TAU) / 16 + u * 0.36,
-          q = point(e.x + r * sin(a), 0.12 + 0.32 * sin(u * PI), e.z + r * cos(a));
-        if (q) flare(q[0], q[1], q[2] * 0.115, '#ffb846', alpha, a);
-      }
-    }
     if (e.kind === 'blink') blinkSpell(e, age, u);
-    if (e.kind === 'arc') lightning(e, u);
+    if (e.kind === 'lance') lance(e, u);
     if (e.kind === 'impact') {
       fragments(e.hitPoint, u, '#80eaff', quality === 'Lite' ? 4 : 9, 0.58);
       strand(e.trail, '#338fff', 0.055, Math.max(0, 1 - 3 * u), true);

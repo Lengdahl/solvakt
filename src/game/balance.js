@@ -2,7 +2,6 @@
 // Keep fractional damage until the final damage report.
 export const boltDamage = 15;
 export const boltDelay = (stats) => 0.5 / (1 + 0.07 * stats[1]);
-export const lunarDelay = (rank) => 3.35 - rank * 0.14;
 export const novaDelay = (stats) => 8 - 2 * stats[8];
 export const novaPower = (level) => 22 + level * 2;
 export const dashDelay = (stats) => (3.1 - 0.25 * stats[7]) / (1 + stats[24]);
@@ -21,7 +20,6 @@ export function talentBonus(stats, name) {
   if (name === 'Veilstep') return 100 * stats[24];
   return 0;
 }
-export const lunarPower = (rank) => ((13 + 9 * rank) * 115) / 100;
 export const meteorPower = (rank) => 40 + 20 * (rank - 1);
 export const meteorDelay = (rank) => 5 - 0.5 * (rank - 1);
 
@@ -43,18 +41,19 @@ export const spellPower = (school, rank) =>
 export const spellDelay = (school, rank) => [5, 7, 4][school] - 0.5 * (rank - 1);
 
 // For multi-hit spells power is per hit, not the combined damage of a cast.
+export const bloomPulse = (player, values) => (player.max * values.percent) / (100 * values.pulses);
+export const lanceBonus = 35;
+export const frozenBonus = (source, stats) =>
+  (source === 'Glacial Lance' ? lanceBonus : 0) + (stats[25] ? 50 : 0);
 export const wildMagic = {
   'Cinder Brand': (rank) => ({ power: 17 + 10 * (rank - 1), delay: 4.5 - 0.35 * (rank - 1), pulses: 4 }),
-  Frostwheel: (rank) => ({ power: 17 + 12 * (rank - 1), delay: 4.3 - 0.4 * (rank - 1) }),
+  'Glacial Lance': (rank) => ({ power: 48 + 26 * (rank - 1), delay: (36 - 2 * (rank - 1)) / 10 }),
   'Briar Snare': (rank) => ({
     power: 28 + 17 * (rank - 1),
     delay: 5.5 - 0.5 * (rank - 1),
     radius: 2.55 + 0.25 * (rank - 1),
     hold: 1.2 + 0.2 * (rank - 1),
   }),
-  'Storm Thread': (rank) => ({
-    power: 21 + 10 * (rank - 1),
-    delay: 3 - 0.25 * (rank - 1),
-    targets: rank + 2,
-  }),
+  'Spirit Bloom': (rank) => ({ percent: 8 + 2 * (rank - 1), pulses: 4, delay: 12 }),
+  Windstride: (rank) => ({ speed: 35, duration: 3 + 0.5 * (rank - 1), delay: 8 }),
 };

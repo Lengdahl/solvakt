@@ -18,7 +18,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 [boss-attacks.js](../src/game/boss-attacks.js) defines the abilities by guardian name. Each cast owns its clock, recovery and damage zones. A frozen boss pauses its cast. Charge lanes lock on start, while Fire Rain snapshots a fresh location for each meteor. [boss-effects.js](../src/render/boss-effects.js) uses the same shapes and clock for the floor markings and model poses. Build each guardian in [guardians.js](../src/render/models/guardians.js) in island and encounter order.
 
-[balance.js](../src/game/balance.js) shares base damage and upgrade values between combat, the talent tree and level-up cards. Split Script marks extra bolts when fired. Only those bolts and their Storm Thread jumps use reduced damage. The primary bolt and Fourfold keep full power.
+[balance.js](../src/game/balance.js) shares base damage and upgrade values between combat, the talent tree and level-up cards. The role labels and draw categories live in [upgrades.js](../src/game/upgrades.js). Windstride and Spirit Bloom consume slots but are excluded from damage totals. Their cooldowns start on movement and missing HP respectively.
 
 Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/combat.js). Credit the health actually removed after bonuses. Register new sources in [damage-report.js](../src/ui/damage-report.js) so unlocked attacks appear even when they do zero damage.
 

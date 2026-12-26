@@ -1,5 +1,6 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { keys } from '../src/core/input.js';
 import { game } from '../src/core/session.js';
 import { beginRun } from '../src/game/run.js';
 import { autoAttack } from '../src/game/projectiles.js';
@@ -16,6 +17,7 @@ import {
 } from '../src/game/upgrades.js';
 
 beforeEach(() => {
+  keys.clear();
   beginRun(0);
   game.spawn = Infinity;
   game.foes.length = 1;
@@ -53,19 +55,17 @@ test('learning spells never upgrades bolts or changes the Fourfold talent', () =
   close(game.damage['Foxfire Dart'], 45);
 });
 
-for (const [rank, sun, lunar] of [
-  [1, 40, 25.3],
-  [5, 120, 66.7],
+for (const [rank, sun] of [
+  [1, 40],
+  [5, 120],
 ]) {
-  test('Falling Sun and Lunar Tide at rank ' + rank, () => {
+  test('Falling Sun at rank ' + rank, () => {
     const p = game.player;
-    p.spellRanks['Falling Sun'] = p.spellRanks['Lunar Tide'] = rank;
-    p.pulse = 0;
+    p.spellRanks['Falling Sun'] = rank;
     game.stats[2] = 1;
     game.gear.bonus[0] = 10;
     advance(45);
     close(game.damage['Falling Sun'], sun * 1.3 * 1.1);
-    close(game.damage['Lunar Tide'], lunar);
   });
 }
 
@@ -106,8 +106,8 @@ test('opening draws include all three schools, damage and survival', () => {
       choices.map((s) => s.school),
       [0, 1, 2],
     );
-    assert.ok(choices.some((s) => s.role === 'Damage'));
-    assert.ok(choices.some((s) => s.role !== 'Damage'));
+    assert.ok(choices.some((s) => s.offensive));
+    assert.ok(choices.some((s) => !s.offensive));
   }
   assert.match(upgrades.find((s) => s.name === 'Falling Sun').describe(1), /40 damage at the center/);
 });
@@ -159,22 +159,38 @@ test('a spell from a Pact counts once, and upgrading it keeps the last slot open
   assert.equal(learnedSpells(p.spellRanks).length, 4);
   const options = spellChoices(p.spellRanks);
   assert.ok(options.some((s) => p.spellRanks[s.name]));
-  assert.ok(options.some((s) => !p.spellRanks[s.name] && s.role === 'Damage'));
-  assert.ok(options.some((s) => s.name === 'Briar Snare'));
+  assert.ok(options.some((s) => !p.spellRanks[s.name] && s.offensive));
+  assert.ok(options.some((s) => !p.spellRanks[s.name] && !s.offensive));
   assert.ok(grant('Briar Snare'));
-  assert.equal(grant('Storm Thread'), false);
+  assert.equal(grant('Windstride'), false);
   assert.equal(learnedSpells(p.spellRanks).length, 5);
   beginRun(0);
   assert.equal(learnedSpells(game.player.spellRanks).length, 0);
 });
 
-test('Storm Thread strikes distinct targets without firing a bolt', () => {
-  for (let x = 1; x <= 4; x++) game.foes.push({ ...game.foes[0], x });
-  game.player.spellRanks['Storm Thread'] = 1;
-  advance(2);
-  close(game.damage['Storm Thread'], 63);
-  assert.equal(game.foes.filter((f) => f.hp < f.max).length, 3);
-  assert.equal(game.shots.length, 0);
+test('nine choices keep three spells per school and cover all five roles', () => {
+  for (const school of [0, 1, 2]) assert.equal(upgrades.filter((s) => s.school === school).length, 3);
+  assert.deepEqual(
+    new Set(upgrades.map((s) => s.role)),
+    new Set(['Single Target', 'AoE', 'Healing', 'Mobility', 'Crowd Control']),
+  );
+  assert.equal(new Set(upgrades.map((s) => s.icon)).size, 9);
+});
+test('Glacial Lance prefers the strongest frozen foe, strikes once and adds Thin Ice', () => {
+  const f = game.foes[0];
+  game.foes.push(
+    { ...f, x: 1, hp: 450, frozen: 1 },
+    { ...f, x: 2, hp: 650, frozen: 1 },
+    { ...f, x: 11, frozen: 1 },
+  );
+  game.player.spellRanks['Glacial Lance'] = 1;
+  game.stats[25] = 1;
+  advance(30);
+  close(game.damage['Glacial Lance'], 48 * 1.85);
+  close(game.foes[2].hp, 650 - 48 * 1.85);
+  close(f.hp, 10000);
+  close(game.foes[1].hp, 450);
+  close(game.foes[3].hp, 10000);
 });
 
 test('Cinder Brand follows the highest HP enemy with exactly four fire ticks', () => {
@@ -201,18 +217,76 @@ test('Briar Snare damages and holds a group but bosses resist the root', () => {
 });
 
 for (const fps of [30, 60, 120])
-  test('Frostwheel only hits once each way at ' + fps + ' FPS', () => {
-    game.player.spellRanks.Frostwheel = 1;
-    for (let i = 0; i < fps * 1.5; i++) tick(1 / fps);
-    close(game.damage.Frostwheel, 34);
-  });
-test('Frostwheel can be steered onto another target on the return', () => {
-  game.foes.push({ ...game.foes[0], x: 3, z: -5 });
-  game.player.spellRanks.Frostwheel = 1;
-  advance(38);
-  game.player.x = 6;
-  advance(45);
-  for (const f of game.foes) close(f.max - f.hp, 17);
+  test(
+    'Spirit Bloom waits at full HP, then heals four times away from enemies at ' + fps + ' FPS',
+    () => {
+      game.foes = [];
+      game.gear.bonus[3] = 25;
+      const p = game.player;
+      p.spellRanks['Spirit Bloom'] = 1;
+      p.max = p.hp = 150;
+      tick(1 / fps);
+      assert.equal(p.cooldowns['Spirit Bloom'], 0);
+      p.hp = 70;
+      tick(1 / fps);
+      close(p.cooldowns['Spirit Bloom'], 12);
+      for (let i = 0; i < 5 * fps; i++) {
+        tick(1 / fps);
+        if (i === fps) close(p.hp, 73);
+      }
+      close(p.hp, 85);
+      close(p.healRemainder, 0);
+      assert.deepEqual(game.damage, {});
+    },
+  );
+test('max Spirit Bloom heals 14% and never overheals', () => {
+  const p = game.player;
+  game.nextStorm = Infinity;
+  p.spellRanks['Spirit Bloom'] = 4;
+  p.hp = 50;
+  advance(250);
+  close(p.hp, 64);
+  p.hp = 99;
+  advance(560);
+  close(p.hp, p.max);
+});
+test('Windstride waits for movement, stacks with Tailwind and expires while cooling down', () => {
+  const p = game.player;
+  game.foes = [];
+  game.stats[6] = 2;
+  p.spellRanks.Windstride = 1;
+  advance(60);
+  close(p.cooldowns.Windstride, 0);
+  keys.add('KeyD');
+  advance(1);
+  close(p.cooldowns.Windstride, 8);
+  const step = () => {
+    const { x, z } = p;
+    advance(1);
+    return 60 * Math.hypot(p.x - x, p.z - z);
+  };
+  close(step(), 4.35 * 1.12 * 1.35);
+  p.chillUntil = game.time + 1;
+  close(step(), 4.35 * 1.12 * 1.35 * 0.61);
+  advance(180);
+  close(step(), 4.35 * 1.12);
+  keys.clear();
+});
+test('upgrading support spells cannot retrigger active effects', () => {
+  const p = game.player;
+  keys.add('KeyW');
+  p.hp = 50;
+  for (const s of upgrades.filter((s) => !s.damaging)) learnSpell(p, s);
+  advance(30);
+  for (const s of upgrades.filter((s) => !s.damaging)) {
+    const delay = p.cooldowns[s.name];
+    learnSpell(p, s);
+    assert.ok(delay > 6);
+    close(p.cooldowns[s.name], delay);
+  }
+  advance(30);
+  assert.equal(game.spells.filter((e) => e.kind === 'wind' || e.kind === 'bloom').length, 2);
+  keys.clear();
 });
 
 test('Falling Sun hits once, with a full core, a fading rim and no damage outside the ring', () => {
@@ -231,19 +305,16 @@ test('Falling Sun hits once, with a full core, a fading rim and no damage outsid
   close(game.damage['Falling Sun'], 115);
 });
 
-test('Lunar Tide stays ready until a living target enters its radius', () => {
+test('Glacial Lance waits for a live target in range', () => {
   const p = game.player;
-  p.spellRanks['Lunar Tide'] = 1;
-  p.pulse = 0;
-  game.foes[0].z = -6;
+  p.spellRanks['Glacial Lance'] = 1;
+  game.foes[0].z = -12;
   game.foes.push({ ...game.foes[0], z: -1, hp: 0 });
-  autoAttack(0.01);
-  assert.equal(game.spells.length, 0);
-  game.foes[0].z = -3;
-  autoAttack(0.01);
-  autoAttack(0.01);
-  assert.equal(game.spells.length, 1);
-  close(game.damage['Lunar Tide'], 25.3);
+  advance(2);
+  assert.equal(p.cooldowns['Glacial Lance'], 0);
+  game.foes[0].z = -6;
+  advance(2);
+  close(game.damage['Glacial Lance'], 48);
 });
 
 test('maximum rank of each new spell matches the card and the matching school bonus', () => {
@@ -251,7 +322,7 @@ test('maximum rank of each new spell matches the card and the matching school bo
   game.gear.bonus = [10, 20, 30, 0];
   for (const [name, value] of [
     ['Cinder Brand', 47],
-    ['Frostwheel', 53],
+    ['Glacial Lance', 126],
     ['Briar Snare', 79],
   ]) {
     const s = upgrades.find((s) => s.name === name);
@@ -260,7 +331,7 @@ test('maximum rank of each new spell matches the card and the matching school bo
   }
   advance(120);
   close(game.damage['Cinder Brand'], 47 * 4 * 1.1);
-  close(game.damage.Frostwheel, 53 * 2 * 1.2);
+  close(game.damage['Glacial Lance'], 126 * 1.2);
   close(game.damage['Briar Snare'], 79 * 1.3);
   beginRun(0);
   assert.ok(Object.values(game.player.spellRanks).every((n) => n === 0));

@@ -75,14 +75,14 @@ test('all equipped attacks appear separately, including retaliation and both dam
   for (const name in game.player.spellRanks) game.player.spellRanks[name] = 1;
   game.stats.fill(1);
   const names = damageRows(game).map((r) => r.name);
-  assert.equal(new Set(names).size, 15);
+  assert.equal(new Set(names).size, 13);
+  assert.ok(!names.includes('Windstride') && !names.includes('Spirit Bloom'));
   for (const name of [
     'Ashwing',
     'Jade Tithe',
     'Rime Needle',
     'Thorn Knot',
-    'Storm Thread',
-    'Frostwheel',
+    'Glacial Lance',
     'Briar Snare',
     'Cinder Brand',
     'Ash Altar',

@@ -83,6 +83,7 @@ function movePlayer(dt) {
     (0.38 * (Number(keys.has('KeyA')) - Number(keys.has('KeyD')) - stickX) - player.lean) * dt * 10;
   let [dx, dz, v] = direction(),
     speed = v * 4.35 * (1 + 0.06 * game.stats[6]) * (player.chillUntil > game.time ? 0.61 : 1);
+  if (game.time <= player.windUntil) speed *= 1 + player.windSpeed / 100;
   if (player.dash > 0) {
     dx = player.dx;
     dz = player.dz;

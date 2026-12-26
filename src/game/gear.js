@@ -22,11 +22,9 @@ export const schools = {
   'Winter Bell': 1,
   'Rime Needle': 1,
   'Snow Dance': 1,
-  'Lunar Tide': 1,
-  Frostwheel: 1,
+  'Glacial Lance': 1,
   Veilstep: 1,
   'Jade Tithe': 2,
-  'Storm Thread': 2,
   'Briar Snare': 2,
   'Thorn Knot': 2,
 };
