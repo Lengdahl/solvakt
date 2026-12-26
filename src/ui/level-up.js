@@ -1,3 +1,4 @@
+import { meteorPower, meteorDelay, lunarPower } from '../game/balance.js';
 import { itemOf, heal } from '../game/gear.js';
 import { lootLabel } from './gear-art.js';
 import { playTone } from '../core/audio.js';
@@ -47,8 +48,12 @@ function levelUp() {
       if (i >= 10) desc = spellText(i - 10, u[i] + 1);
       if (i === 9 && u[i])
         desc =
-          'Deal ' + (50 + 25 * u[i]) + ' base damage every ' + (5 - 0.5 * u[i]) + 's in a larger area.';
-      if (i === 3 && u[i]) desc = 'Increase the radius and damage of each pulse.';
+          'Deal ' +
+          meteorPower(u[i] + 1) +
+          ' base damage every ' +
+          meteorDelay(u[i] + 1) +
+          's in a larger area.';
+      if (i === 3 && u[i]) desc = `Pulse for ${lunarPower(u[i] + 1)} damage in a larger area.`;
       return (
         '<button class="' +
         (i === 9 ? 'meteorCard' : i >= 10 ? 'school' + (i - 10) : '') +

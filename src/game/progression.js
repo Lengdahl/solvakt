@@ -1,3 +1,4 @@
+import { spellPower, spellDelay } from './balance.js';
 import { readGear, rollLoot, itemOf } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -18,13 +19,21 @@ const talents = [
   ['Tailwind', 'Move 6% faster per rank.', 2],
   ['Silk Path', 'Reduce Veilstep’s cooldown by 0.25s per rank.', 2],
   ['Long Winter', 'Reduce Winter Bell’s cooldown by 2s.', 1],
-  ['Fire Pact', 'Send a burning phoenix through a line of enemies for 32 damage every 5s.', 1],
+  [
+    'Fire Pact',
+    `Send a burning phoenix through a line of enemies for ${spellPower(0, 1)} damage every ${spellDelay(0, 1)}s.`,
+    1,
+  ],
   ['Last Ember', 'Deal 25% more damage to enemies below 30% health.', 1],
   ['Flock', 'Ashwing launches a second phoenix at a nearby target.', 1],
   ['Fourfold', 'Every fourth bolt cast fires two extra bolts.', 1],
   ['Giant Bane', 'Deal 30% more damage to bosses and heavy enemies.', 1],
   ['Ash Altar', 'Every 12s, a volcano erupts under an enemy for 5 pulses of 22 damage.', 1],
-  ['Jade Pact', 'Drain 18 health from nearby foes every 7s, healing 2 per target, up to 6.', 1],
+  [
+    'Jade Pact',
+    `Drain ${spellPower(1, 1)} health from nearby foes every ${spellDelay(1, 1)}s, healing 2 per target, up to 6.`,
+    1,
+  ],
   ['Green Tea', 'Green crystals restore 15 extra health.', 1],
   ['Root Bind', 'Jade Tithe roots normal enemies for 2s and briefly holds bosses.', 1],
   ['Thorn Knot', 'When hurt, strike all nearby enemies for 45 damage.', 1],
@@ -36,7 +45,7 @@ const talents = [
   ],
   [
     'Ice Pact',
-    'Pierce a line of foes every 4s for 25 damage and freeze them for 1.4s. Bosses thaw sooner.',
+    `Pierce a line of foes every ${spellDelay(2, 1)}s for ${spellPower(2, 1)} damage and freeze them for 1.4s. Bosses thaw sooner.`,
     1,
   ],
   ['Jade Charm', 'Attract crystals from 50% farther away.', 1],

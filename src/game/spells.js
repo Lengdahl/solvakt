@@ -1,3 +1,4 @@
+import { meteorPower, meteorDelay, spellPower, spellDelay } from './balance.js';
 import { heal } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
@@ -6,9 +7,6 @@ import { burst, hit, nearest, ripple } from './combat.js';
 import { spellColors } from './constants.js';
 
 const spellIds = [9, 15, 21];
-
-const spellPower = (school, rank) => [32, 18, 25][school] + (rank - 1) * [14, 10, 12][school];
-const spellDelay = (school, rank) => [5, 7, 4][school] - 0.5 * (rank - 1);
 
 function spellText(j, rank) {
   let power = spellPower(j, rank);
@@ -163,7 +161,7 @@ function updateMeteors(game, dt) {
           highest = score;
         }
       }
-      player.meteor = 5 - (rank - 1) * 0.5;
+      player.meteor = meteorDelay(rank);
       game.spells.push({
         kind: 'meteor',
         start: game.time,
@@ -172,7 +170,7 @@ function updateMeteors(game, dt) {
         z: target.z,
         radius,
         target,
-        damage: (50 + 25 * (rank - 1)) * (1 + 0.3 * game.stats[2]),
+        damage: meteorPower(rank) * (1 + 0.3 * game.stats[2]),
       });
       playTone(470, 90, 0.46, 0.046, 'triangle');
     }
