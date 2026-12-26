@@ -1,6 +1,26 @@
 // Base values shared by combat, the talent tree and level-up cards.
 // Keep fractional damage until the final damage report.
 export const boltDamage = 15;
+export const boltDelay = (stats) => 0.5 / (1 + 0.07 * stats[1]);
+export const lunarDelay = (rank) => 3.35 - rank * 0.14;
+export const novaDelay = (stats) => 8 - 2 * stats[8];
+export const novaPower = (level) => 22 + level * 2;
+export const dashDelay = (stats) => (3.1 - 0.25 * stats[7]) / (1 + stats[24]);
+export const dashPower = (level) => 32 + 4 * level;
+export const thornPower = 45;
+export const fields = [
+  { delay: 12, power: 22, pulses: 5 },
+  { delay: 15, power: 5, pulses: 5 },
+  { delay: 13, power: 15, pulses: 6 },
+];
+
+// Permanent damage talents apply to the individual hit, before target conditions.
+export function talentBonus(stats, name) {
+  if (name === 'Foxfire Dart') return 12 * stats[0];
+  if (name === 'Falling Sun') return 30 * stats[2];
+  if (name === 'Veilstep') return 100 * stats[24];
+  return 0;
+}
 export const lunarPower = (rank) => ((13 + 9 * rank) * 115) / 100;
 export const meteorPower = (rank) => 40 + 20 * (rank - 1);
 export const meteorDelay = (rank) => 5 - 0.5 * (rank - 1);

@@ -1,4 +1,4 @@
-import { boltDamage, lunarPower } from './balance.js';
+import { boltDamage, lunarPower, boltDelay, lunarDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -33,7 +33,7 @@ function autoAttack(dt) {
   if ((player.cd -= dt) <= 0) {
     let target = nearest(player, new Set(), 6.75);
     if (target) {
-      player.cd = 0.5 / (1 + 0.07 * game.stats[1]);
+      player.cd = boltDelay(game.stats);
       playTone(850, 210, 0.117, 0.014, 'triangle');
       player.casts++;
       for (let k = 0; k <= (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++) fire(target, k);
@@ -44,7 +44,7 @@ function autoAttack(dt) {
     const r = 2.8 + rank * 0.57;
     // Keep the pulse ready while the mage is out of range.
     if (!game.foes.some((f) => f.hp > 0 && dist(player, f) <= r)) return;
-    player.pulse = 3.35 - rank * 0.14;
+    player.pulse = lunarDelay(rank);
     game.spells.push({
       kind: 'moon',
       x: player.x,
@@ -85,8 +85,7 @@ function updateShots(dt) {
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      const damage = boltDamage * (1 + 0.12 * game.stats[0]);
-      hit(f, damage, 'Foxfire Dart');
+      hit(f, boltDamage, 'Foxfire Dart');
       b.life = 0;
       continue;
     }

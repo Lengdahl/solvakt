@@ -1,0 +1,255 @@
+import { dist } from '../core/math.js';
+import {
+  boltDamage,
+  boltDelay,
+  dashPower,
+  dashDelay,
+  novaPower,
+  novaDelay,
+  fields,
+  lunarPower,
+  lunarDelay,
+  meteorPower,
+  meteorDelay,
+  meteorMultiplier,
+  spellPower,
+  spellDelay,
+  talentBonus,
+  thornPower,
+  wildMagic,
+} from './balance.js';
+import { damageFor } from './combat.js';
+import { airTime } from './constants.js';
+import { aspects, healingFor, schools } from './gear.js';
+import { iconOf, spellIds, spellName } from './progression.js';
+import { upgrades } from './upgrades.js';
+
+export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
+
+// Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
+function runSpell(s, p, stats, rank) {
+  const name = s.name;
+  if (name === 'Falling Sun')
+    return {
+      power: meteorPower(rank),
+      delay: meteorDelay(rank),
+      remaining: () => p.meteor,
+      unit: 'at the center',
+      text: 'Drop a meteor on a group. Damage fades toward the edge.',
+    };
+  if (name === 'Lunar Tide')
+    return {
+      power: lunarPower(rank),
+      delay: lunarDelay(rank),
+      remaining: () => p.pulse,
+      unit: 'per enemy',
+      text: 'Release a pulse when enemies come close.',
+    };
+  if (s.talent != null) {
+    const j = spellIds.indexOf(s.talent);
+    return {
+      power: spellPower(j, rank),
+      delay: spellDelay(j, rank),
+      remaining: () => p.timers[j],
+      unit: ['per phoenix', 'per enemy', 'per spear'][j],
+      freezes: j === 2,
+      heals: j === 1 ? 2 : 0,
+      text: [
+        stats[11]
+          ? 'Flock sends two phoenixes through enemy lines.'
+          : 'Send a phoenix through a line of enemies.',
+        'Drain nearby foes.' + (stats[17] ? ' Root Bind also holds them in place.' : ''),
+        (stats[23] ? 'Trident fires three piercing spears.' : 'Fire a piercing spear.') +
+          ' Freeze enemies for 1.4s, briefly against bosses.',
+      ][j],
+    };
+  }
+  const values = wildMagic[name](rank);
+  const info = {
+    'Cinder Brand': {
+      unit: 'per burn',
+      hits: values.pulses,
+      text: 'Brand the foe with the most health in range. Burn it four times.',
+    },
+    'Storm Thread': {
+      unit: 'per enemy',
+      text: `Lightning jumps through up to ${values.targets} enemies, striking each once.`,
+    },
+    Frostwheel: {
+      unit: 'per pass',
+      hits: 2,
+      text: 'The blade hits on the way out and back. Move to steer its return.',
+    },
+    'Briar Snare': {
+      unit: 'per enemy',
+      text: `Root a group for ${formatValue(values.hold ?? 0)}s. Bosses break free sooner.`,
+    },
+  };
+  return { ...values, remaining: () => p.cooldowns[name] ?? 0, ...info[name] };
+}
+
+export function spellbook(run) {
+  const { player: p, stats } = run;
+  const slots = [
+    {
+      name: 'Foxfire Dart',
+      icon: 0,
+      kind: 'Auto',
+      power: boltDamage,
+      delay: boltDelay(stats),
+      remaining: () => p.cd,
+      unit: 'per bolt',
+      text:
+        'Fire at the closest enemy.' + (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
+    },
+  ];
+  for (const s of upgrades) {
+    const rank = p.spellRanks[s.name];
+    if (rank)
+      slots.push({
+        name: s.name,
+        icon: s.icon,
+        rank,
+        max: s.max,
+        kind: 'Auto',
+        ...runSpell(s, p, stats, rank),
+      });
+  }
+  for (const [j, id] of [14, 20, 26].entries()) {
+    if (!stats[id]) continue;
+    const { power, pulses, delay } = fields[j];
+    slots.push({
+      name: spellName(id),
+      icon: iconOf(id),
+      kind: 'Ultimate',
+      delay,
+      remaining: () => p.timers[j + 3],
+      power: j === 1 ? 0 : power,
+      heals: j === 1 ? power : 0,
+      freezes: j === 2,
+      unit: 'per pulse',
+      hits: pulses,
+      text: [
+        'Erupt beneath an enemy for five pulses.',
+        'Stand in the grove to heal once a second for five seconds.',
+        'Carry a blizzard that freezes foes with each of six pulses.',
+      ][j],
+    });
+  }
+  if (stats[18])
+    slots.push({
+      name: 'Thorn Knot',
+      icon: iconOf(18),
+      kind: 'Passive',
+      power: thornPower,
+      delay: 0,
+      remaining: () => 0,
+      unit: 'per enemy',
+      text: 'When hurt, strike every nearby enemy.',
+    });
+  slots.push(
+    {
+      name: 'Winter Bell',
+      control: 'nova',
+      icon: 22,
+      kind: 'Q',
+      power: novaPower(p.level),
+      delay: novaDelay(stats),
+      remaining: () => p.novaCD,
+      unit: 'per enemy',
+      freezes: true,
+      text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
+    },
+    {
+      name: 'Veilstep',
+      control: 'dash',
+      icon: 26,
+      kind: 'Shift',
+      power: dashPower(p.level),
+      delay: dashDelay(stats),
+      remaining: () => p.dashCD,
+      unit: 'per enemy',
+      text: 'Dash through enemies, hitting each once. Avoid damage for 0.4s.',
+    },
+    {
+      name: 'Jump',
+      control: 'jump',
+      kind: 'Space',
+      power: 0,
+      delay: airTime,
+      remaining: () => p.jumpTime,
+      text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
+    },
+  );
+  return slots.map((s) => ({ ...s, school: schools[s.name] ?? (s.heals ? 3 : null) }));
+}
+
+// The comparison is a preview against a named target, not a prediction of which foe an auto-cast picks.
+export function previewTarget(run) {
+  if (run.boss?.hp > 0) return run.boss;
+  let closest = null,
+    range = Infinity;
+  for (const f of run.foes) {
+    if (f.hp <= 0) continue;
+    const d = dist(f, run.player);
+    if (d < range) {
+      closest = f;
+      range = d;
+    }
+  }
+  return closest;
+}
+
+export function spellDetails(run, s, target = previewTarget(run)) {
+  const { stats, gear } = run;
+  const notes = [],
+    modifiers = [];
+  if (s.power) {
+    // These spells apply their own freeze before hit() checks Thin Ice.
+    const preview = (f) => damageFor(run, s.power, s.name, s.freezes ? { ...f, frozen: 1 } : f);
+    const normal = preview(null);
+    const amount = target ? preview(target) : normal;
+    const extra = talentBonus(stats, s.name);
+    if (gear.bonus[s.school])
+      modifiers.push('+' + gear.bonus[s.school] + '% ' + aspects[s.school] + ' gear');
+    if (extra)
+      modifiers.push(
+        '+' +
+          extra +
+          '% ' +
+          { 'Foxfire Dart': 'Kindling', 'Falling Sun': 'Sun Pyre', Veilstep: 'Two Steps' }[s.name],
+      );
+    if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
+    if (s.hits)
+      notes.push(
+        formatValue(normal * s.hits) +
+          (s.hits === 2 ? ' if both passes hit' : ' if all ' + s.hits + ' hits land'),
+      );
+    if (s.name === 'Falling Sun')
+      notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
+    const conditions = [];
+    if (stats[13]) conditions.push('+30% vs heavy foes and bosses');
+    if (stats[10]) conditions.push('+25% vs foes below 30% HP');
+    if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
+    if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
+    if (s.heals)
+      notes.push(
+        `Heal ${formatValue(healingFor(run, s.heals))} HP per foe, up to ${formatValue(healingFor(run, s.heals * 3))} HP`,
+      );
+    return {
+      normal,
+      amount,
+      notes,
+      modifiers,
+      conditions,
+      target: amount !== normal ? target.name || 'nearest foe' : null,
+    };
+  }
+  if (s.heals) {
+    const normal = healingFor(run, s.heals);
+    notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
+    if (gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
+    return { normal, amount: normal, notes, modifiers, conditions: [] };
+  }
+  return { notes, modifiers, conditions: [] };
+}

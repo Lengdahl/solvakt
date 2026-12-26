@@ -1,0 +1,318 @@
+/* Automatic spells occupy a single rail on desktop. Reserve the right thumb for controls. */
+#actionBar {
+  --slot: clamp(32px, 5vw, min(6.6vh, 58px));
+  --gap: clamp(4px, 0.53vw, 8px);
+  --safe: max(10px, env(safe-area-inset-bottom));
+  position: absolute;
+  bottom: max(22px, var(--safe));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--gap) * 3);
+  width: max-content;
+  padding: 7px;
+  border: 1px solid #c89b5c;
+  box-shadow:
+    inset 0 0 0 2px #0e1624,
+    inset 0 0 0 3px #f4c98938,
+    0 6px 24px #020717b0;
+  background: linear-gradient(#26394af2, #080e1cf5 65%);
+  border-radius: 11px;
+}
+#spellSlots,
+#abilities {
+  display: flex;
+  gap: var(--gap);
+  position: relative;
+}
+#abilities::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + var(--gap) * 1.5);
+  top: 4%;
+  height: 92%;
+  width: 1px;
+  background: linear-gradient(transparent, #f7cf8e 30% 70%, transparent);
+}
+#actionBar button {
+  position: relative;
+  width: var(--slot);
+  height: var(--slot);
+  border-radius: 6px;
+  border: 1px solid var(--tone);
+  color: #fff;
+  background: #080d1b;
+  box-shadow:
+    0 0 0 1px #030816,
+    0 0 6px #000b;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#actionBar #spellSlots button {
+  cursor: help;
+}
+#actionBar button.inspected {
+  border-color: #fff8ce;
+  box-shadow:
+    0 0 0 1px var(--tone),
+    0 0 12px var(--tone);
+}
+#actionBar button .paint {
+  border-radius: 5px;
+}
+#actionBar .sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px #030717b3,
+    inset 0 1px 4px #fff3;
+}
+#actionBar .cooling .sweep {
+  background: conic-gradient(#02091bd9 var(--cd), #09122838 var(--cd));
+}
+#actionBar button b {
+  position: absolute;
+  font: 700 clamp(13px, calc(var(--slot) * 0.36), 21px) DM;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  text-shadow:
+    0 2px 2px #000,
+    0 0 4px #000,
+    1px 0 2px #000,
+    -1px 0 2px #000;
+}
+#spellSlots button small,
+#abilities button span {
+  position: absolute;
+  right: -2px;
+  bottom: -3px;
+  border: 1px solid #a68e60;
+  background: #081424;
+  color: #fff1bf;
+  font: 700 11px/1.18 DM;
+  min-width: 15px;
+  border-radius: 4px;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+#abilities button span {
+  bottom: -10px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+}
+#actionBar #jump {
+  background: radial-gradient(at 70% 22%, #ffe39a, #c16a16 44%, #451525);
+}
+#jump svg {
+  width: 72%;
+  height: 72%;
+  filter: drop-shadow(0 1px 3px #461904);
+}
+#callouts {
+  position: absolute;
+  width: 100vw;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  --tip-width: min(320px, calc(100vw - 24px));
+}
+#hint {
+  max-width: 96vw;
+  background: #051322e3;
+  border: 1px solid #98774c;
+  padding: 7px 13px;
+  font-size: 14px;
+  border-radius: 4px;
+  text-align: center;
+}
+#spellTip {
+  justify-self: start;
+  width: var(--tip-width);
+  margin-left: clamp(
+    12px,
+    calc(var(--anchor) - var(--tip-width) / 2),
+    calc(100vw - var(--tip-width) - 12px)
+  );
+  border: 1px solid #dcba7e;
+  border-top: 2px solid var(--tone);
+  background: linear-gradient(130deg, #142c40fa, #061020fc 82%);
+  color: #e7f2fe;
+  padding: 13px 15px;
+  border-radius: 7px;
+  box-shadow:
+    0 8px 26px #0009,
+    inset 0 0 0 2px #07111f;
+  font: 14px/1.35 DM;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+#spellTip header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+#spellTip header i,
+#spellTip header svg {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--tone);
+  border-radius: 5px;
+}
+#spellTip header strong {
+  font: 700 17px/1.12 Cinzel;
+  color: #ffe4a0;
+}
+#spellTip header small {
+  display: block;
+  color: var(--tone);
+  font-size: 12px;
+}
+#spellTip header b {
+  margin-left: auto;
+  color: #f8eaca;
+  white-space: nowrap;
+}
+#spellTip .spellPower {
+  color: #fff4cd;
+}
+#spellTip .spellPower b {
+  font-size: 21px;
+  color: #ffdd85;
+}
+#spellTip .targetPower {
+  color: #ffbc83;
+  font-weight: 700;
+}
+#spellTip p {
+  margin: 6px 0 0;
+  color: #e3edff;
+  font-size: 14px;
+}
+#spellTip .spellMods {
+  color: #8ceab1;
+  border-top: 1px solid #829abc4f;
+  padding-top: 6px;
+  margin-top: 8px;
+}
+#spellTip .spellConditions,
+#spellTip .spellNote {
+  color: #c3d6e8;
+  font-size: 13px;
+  margin-top: 2px;
+}
+@media (max-width: 899px), (pointer: coarse) {
+  #actionBar {
+    --gap: 5px;
+    --slot: clamp(34px, 6.6vw, 45px);
+    flex-direction: column-reverse;
+    bottom: var(--safe);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    gap: 0;
+  }
+  #spellSlots {
+    max-width: calc(100vw - 18px);
+    padding: 5px;
+    border-radius: 8px;
+    border: 1px solid #ae925e;
+    background: #061225e6;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #abilities {
+    position: absolute;
+    left: calc(50% + 50vw - var(--edge));
+    transform: translateX(-100%);
+    bottom: calc(100% + 20px);
+    gap: 14px;
+  }
+  #abilities::before {
+    display: none;
+  }
+  #actionBar #abilities button {
+    height: 54px;
+    width: 54px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+  #actionBar #abilities .paint {
+    border-radius: 10px;
+  }
+  #abilities button span {
+    font-size: 11px;
+  }
+  #stick {
+    bottom: calc(122px + env(safe-area-inset-bottom));
+  }
+  #callouts {
+    bottom: calc(100% + 84px);
+  }
+  #hint {
+    font-size: 13px;
+  }
+  #spellTip {
+    padding: 10px 12px;
+  }
+  #spellSlots button small {
+    font-size: 10px;
+    min-width: 13px;
+  }
+}
+@media (max-width: 899px) and (max-height: 540px), (pointer: coarse) and (max-height: 540px) {
+  #actionBar {
+    --slot: clamp(26px, 4.35vw, 36px);
+    --gap: 3px;
+  }
+  #spellSlots {
+    max-width: calc(100vw - 24px);
+  }
+  #actionBar #abilities button {
+    width: 44px;
+    height: 44px;
+  }
+  #abilities {
+    bottom: calc(100% + 13px);
+  }
+  #stick {
+    bottom: 76px;
+  }
+  #callouts {
+    bottom: calc(100% + 66px);
+  }
+  #spellTip {
+    font-size: 12px;
+    line-height: 1.18;
+    padding: 7px 10px;
+    --tip-width: min(380px, calc(100vw - 24px));
+  }
+  #spellTip p,
+  #spellTip .spellConditions,
+  #spellTip .spellNote {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  #spellTip header {
+    margin-bottom: 3px;
+  }
+  #spellTip .spellMods {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+  #spellTip .spellPower b {
+    font-size: 16px;
+  }
+  #hint {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+}

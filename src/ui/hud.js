@@ -1,6 +1,6 @@
 import { $ } from '../core/dom.js';
 import { bossCount, waveCount } from '../game/constants.js';
-import { touch } from '../core/input.js';
+import { updateActionBar } from './action-bar.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
 
@@ -46,18 +46,7 @@ function updateHud() {
     hint.style.setProperty('--cast-progress', Math.min(1, cast.time / cast.zones[0].at));
   }
   hint.classList.toggle('casting', !!active);
-  let cd = Math.max(0, player.dashCD);
-  let frost = Math.max(0, player.novaCD);
-  $('nova').style.opacity = frost ? 0.65 : 1;
-  $('nova').querySelector('span').textContent = frost
-    ? frost.toFixed(1) + ' s'
-    : touch
-      ? 'Winter Bell'
-      : 'Q';
-  $('dash').style.opacity = cd ? 0.6 : 1;
-  $('dash').querySelector('span').textContent = cd ? cd.toFixed(1) + ' s' : touch ? 'Veilstep' : 'Shift';
-  $('jump').setAttribute('data-air', String(player.jumpTime > 0));
-  $('jump').querySelector('span').textContent = touch ? 'Jump' : 'Space';
+  updateActionBar(game);
 }
 
 export { clock, updateHud };

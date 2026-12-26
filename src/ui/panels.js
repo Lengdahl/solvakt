@@ -13,6 +13,7 @@ function setMode(m) {
   $('home').inert = m !== 'menu';
   $('hud').inert = m !== 'play';
   if (m !== 'play') {
+    $('spellTip').hidden = true;
     keys.clear();
     release();
   }

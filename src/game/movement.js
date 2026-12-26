@@ -1,3 +1,4 @@
+import { dashDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { direction, keys, stickX } from '../core/input.js';
 import { TAU, cos, hyp, sin } from '../core/math.js';
@@ -69,7 +70,7 @@ function dash() {
   game.spells.push(player.blink);
   player.dash = 0.2;
   player.immune = Math.max(player.immune, 0.4);
-  player.dashCD = (3.1 - 0.25 * game.stats[7]) / (1 + game.stats[24]);
+  player.dashCD = dashDelay(game.stats);
   player.touched = new Set();
   playTone(650, 65, 0.27, 0.078, 'triangle');
 }

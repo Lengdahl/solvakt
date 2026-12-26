@@ -1,3 +1,4 @@
+import { dashPower } from './balance.js';
 import { bossTurn } from './boss-attacks.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
@@ -74,7 +75,7 @@ function enemyTurn(f, dt) {
   }
   if (player.dash > 0 && d < 1.26 + f.s * 0.46 && !player.touched.has(f)) {
     player.touched.add(f);
-    hit(f, (32 + 4 * player.level) * (1 + game.stats[24]), 'Veilstep');
+    hit(f, dashPower(player.level), 'Veilstep');
   }
   if (!casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
 }

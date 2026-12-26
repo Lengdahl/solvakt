@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="src/styles/lobby.css" />
     <link rel="stylesheet" href="src/styles/report.css" />
     <link rel="stylesheet" href="src/styles/gear.css" />
+    <link rel="stylesheet" href="src/styles/action-bar.css" />
   </head>
   <body>
     <svg style="position: absolute; width: 0; height: 0" xmlns="http://www.w3.org/2000/svg">
@@ -35,7 +36,6 @@
             d="M6 3H18V8C18 18 6 18 6 8ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V19M8 21H16L13 19H11Z"
           />
         </symbol>
-        <symbol id="bolt" viewBox="0 0 24 24"><path d="m13 2-10 12h8l-1 8 11-13h-9z" /></symbol>
         <symbol id="oni" viewBox="0 0 24 24">
           <path d="m3 2 5 4h8l5-4-1 9-2 7-6 4-6-4-2-7zM7 11l3 2m4 0 3-2m-7 6 2-1 2 1" />
         </symbol>
@@ -150,26 +150,18 @@
           <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></svg>
         </button>
       </div>
-      <div id="hint"></div>
       <div id="stick"><i></i></div>
-      <div id="abilities">
-        <button id="nova" aria-label="Winter Bell" title="Winter Bell (Q)">
-          <svg viewBox="0 0 32 32">
-            <g id="crystal"><path d="M16 1v30M12 5l4 4 4-4M12 27l4-4 4 4" /></g>
-            <use href="#crystal" transform="rotate(60 16 16)" />
-            <use href="#crystal" transform="rotate(-60 16 16)" />
-            <circle cx="16" cy="16" r="4" fill="white" /></svg
-          ><span></span>
-        </button>
-        <button id="dash" title="Veilstep (Shift)" aria-label="Veilstep">
-          <svg><use href="#bolt" /></svg><span></span>
-        </button>
-        <button id="jump" title="Jump (Space)" aria-label="Jump">
-          <svg viewBox="0 0 32 32">
-            <path d="M16 3 27 16 16 11 5 16Z" fill="currentColor" />
-            <path d="M16 12v12M10 18v4m12-4v4M5 25q11 6 22 0" /></svg
-          ><span></span>
-        </button>
+      <div id="actionBar" role="group" aria-label="Current spells and abilities">
+        <div id="callouts">
+          <div id="spellTip" role="tooltip" hidden></div>
+          <div id="hint" hidden></div>
+        </div>
+        <div id="spellSlots" role="group" aria-label="Automatic spells"></div>
+        <div id="abilities" role="group" aria-label="Controls">
+          <button id="nova" aria-label="Winter Bell"></button>
+          <button id="dash" aria-label="Veilstep"></button>
+          <button id="jump" aria-label="Jump"></button>
+        </div>
       </div>
     </div>
     <div id="overlay" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>

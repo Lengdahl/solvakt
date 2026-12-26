@@ -1,5 +1,5 @@
 import { pick } from '../core/math.js';
-import { lunarPower, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
+import { lunarPower, lunarDelay, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
 import { schools } from './gear.js';
 import { iconOf, spellName, spellIds } from './progression.js';
 
@@ -26,7 +26,7 @@ export const upgrades = [
     20,
     '#acacff',
     (r) =>
-      `Pulse for ${lunarPower(r)} damage ${r > 1 ? 'in a wider area' : 'around you'} every ${(3.35 - r * 0.14).toFixed(2)}s.`,
+      `Pulse for ${lunarPower(r)} damage ${r > 1 ? 'in a wider area' : 'around you'} every ${lunarDelay(r).toFixed(2)}s.`,
     5,
   ),
   ...spellIds.map((id, j) =>

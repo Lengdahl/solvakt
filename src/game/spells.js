@@ -2,6 +2,9 @@ import {
   meteorRadius,
   meteorMultiplier,
   meteorPower,
+  novaPower,
+  novaDelay,
+  fields,
   meteorDelay,
   spellPower,
   spellDelay,
@@ -73,7 +76,7 @@ function updateSpells(dt) {
     if (!s[14 + j * 6] || (player.timers[3 + j] -= dt) > 0) continue;
     const target = j === 0 ? nearest(player, new Set(), 10) : player;
     if (!target) continue;
-    player.timers[3 + j] = [12, 15, 13][j];
+    player.timers[3 + j] = fields[j].delay;
     animateSpell('field', target, [2.6, 5.1, 3.1][j], {
       j,
       r: [3.6, 4.1, 5.4][j],
@@ -110,14 +113,14 @@ function updateSpells(dt) {
     e.pulse += e.j === 1 ? 1 : 0.5;
     if (e.j === 1) {
       if (dist(e, player) <= e.r) {
-        heal(game, 5);
+        heal(game, fields[e.j].power);
         ripple(player, 1.3, '#69ffb5');
       }
     } else
       for (let f of game.foes)
         if (f.hp > 0 && dist(e, f) < e.r) {
           if (e.j === 2) freezeFoe(f, 0.62);
-          hit(f, e.j === 0 ? 22 : 15, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
+          hit(f, fields[e.j].power, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
         }
   }
 }
@@ -125,14 +128,14 @@ function updateSpells(dt) {
 function nova() {
   if (mode !== 'play' || game.player.novaCD > 0) return;
   let player = game.player;
-  player.novaCD = 8 - 2 * game.stats[8];
+  player.novaCD = novaDelay(game.stats);
   if (game.time < 4) game.hint = 0;
   player.frostTime = game.time;
   game.spells.push({ kind: 'frost', x: player.x, z: player.z, start: game.time, duration: 1.04 });
   for (let f of game.foes)
     if (dist(player, f) <= 5.15) {
       f.frozen = f.type === 3 ? 0.65 : 2.6;
-      hit(f, 22 + player.level * 2, 'Winter Bell');
+      hit(f, novaPower(player.level), 'Winter Bell');
     }
   playTone(1200, 120, 0.5, 0.083, 'triangle');
 }
@@ -165,7 +168,7 @@ function updateMeteors(game, dt) {
         z: target.z,
         radius,
         target,
-        damage: meteorPower(rank) * (1 + 0.3 * game.stats[2]),
+        damage: meteorPower(rank),
       });
       playTone(470, 90, 0.46, 0.046, 'triangle');
     }

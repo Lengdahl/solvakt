@@ -1,3 +1,4 @@
+import { talentBonus, thornPower } from './balance.js';
 import { schools } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
@@ -25,13 +26,22 @@ function ripple(o, r, color) {
   game.fx.push({ x: o.x, z: o.z, r, color, life: 0.43, full: 0.43 });
 }
 
+// The action bar previews the same hit before overkill, without changing enemy health.
+export function damageFor(run, amount, source, target) {
+  amount *= 1 + talentBonus(run.stats, source) / 100;
+  const school = schools[source];
+  if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
+  if (target) {
+    if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
+    if (run.stats[13] && target.type >= 2) amount *= 1.3;
+    if (run.stats[25] && target.frozen > 0) amount *= 1.5;
+  }
+  return amount;
+}
+
 function hit(f, amount, source) {
   if (f.hp <= 0) return;
-  const school = schools[source];
-  if (school != null) amount *= 1 + game.gear.bonus[school] / 100;
-  if (game.stats[10] && f.hp < 0.3 * f.max) amount *= 1.25;
-  if (game.stats[13] && f.type >= 2) amount *= 1.3;
-  if (game.stats[25] && f.frozen > 0) amount *= 1.5;
+  amount = damageFor(game, amount, source, f);
   // Credit only health removed after bonuses. A finishing blow cannot inflate the report.
   const dealt = Math.min(amount, f.hp);
   game.damage[source] = (game.damage[source] ?? 0) + dealt;
@@ -57,7 +67,7 @@ function hurt(n) {
   );
   if (game.stats[18]) {
     ripple(player, 4, '#70faad');
-    for (const f of game.foes) if (dist(player, f) < 4) hit(f, 45, 'Thorn Knot');
+    for (const f of game.foes) if (dist(player, f) < 4) hit(f, thornPower, 'Thorn Knot');
   }
   if (player.hp === 0 && game.stats[19] && !player.revived) {
     player.revived = true;

@@ -30,7 +30,11 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 
 ### Learning spells
 
-Every level offers spells only. Learn a new automatic spell or increase the rank of one you know. The first draw on a fresh mage includes one spell from each school. Later draws offer both learning and upgrading whenever possible. Pause to check spell ranks. Talents and gear still improve your staff between runs.
+Every level offers spells only. Learn a new automatic spell or increase the rank of one you know. The first draw on a fresh mage includes one spell from each school. Later draws offer both learning and upgrading whenever possible. The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
+
+Damage includes gear and talents before overkill. The highlighted comparison uses the current boss or the nearest living enemy when a conditional bonus applies. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
+
+Pause to check spell ranks. Talents and gear still improve your staff between runs.
 
 | School | Spells | How to use the new spell |
 | --- | --- | --- |

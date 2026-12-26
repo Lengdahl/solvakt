@@ -117,10 +117,12 @@ export function rollLoot(gear, region, rank, random = rand) {
 }
 
 // Accumulate fractional healing so even a small bonus matters for frequent small heals.
+const healingUnits = (run, base) => base * (100 + run.gear.bonus[3]);
+export const healingFor = (run, base) => healingUnits(run, base) / 100;
 export function heal(run, base) {
   const p = run.player;
   if (p.hp <= 0 || p.hp >= p.max) return;
-  const scaled = base * (100 + run.gear.bonus[3]) + p.healRemainder;
+  const scaled = healingUnits(run, base) + p.healRemainder;
   p.hp = Math.min(p.max, p.hp + Math.floor(scaled / 100));
   p.healRemainder = p.hp === p.max ? 0 : scaled % 100;
 }
