@@ -58,18 +58,31 @@ const talents = [
     'Every 13s, summon a moving blizzard around you. Six pulses deal 15 damage each and freeze enemies.',
     1,
   ],
+  // Keep the original 27 indices stable for existing saves.
+  ['Sunforge', 'Ash Altar deals 30 damage per pulse, up from 22.', 1],
+  ['Wildfire', 'Ash Altar erupts over a 50% wider radius, reaching more enemies.', 1],
+  ['Deep Roots', 'Sacred Cedar heals 7 HP per second, up from 5. Stay inside the grove.', 1],
+  ['Wayroot', 'Sacred Cedar follows you, healing even while you move or dash.', 1],
+  ['Long Night', 'Snow Dance lasts 1 second longer, dealing 8 pulses instead of 6.', 1],
+  [
+    'Permafrost',
+    'Snow Dance gains 25% more radius and freezes for 1s per pulse. Bosses thaw sooner.',
+    1,
+  ],
 ];
 const lanes = [
-  [0, 1, 9, 2, 10, 11, 12, 13, 14],
-  [3, 4, 15, 5, 16, 17, 18, 19, 20],
-  [6, 7, 21, 8, 22, 23, 24, 25, 26],
+  [0, 1, 9, 2, 10, 11, 12, 13, 14, 27, 28],
+  [3, 4, 15, 5, 16, 17, 18, 19, 20, 29, 30],
+  [6, 7, 21, 8, 22, 23, 24, 25, 26, 31, 32],
 ];
-const links = [[], [0], [0], [1], [1, 2], [2], [3, 4], [4, 5], [6, 7]];
+const links = [[], [0], [0], [1], [1, 2], [2], [3, 4], [4, 5], [6, 7], [8], [8]];
 const branchOf = (i) => lanes.findIndex((ids) => ids.includes(i));
 const slotOf = (i) => lanes[branchOf(i)].indexOf(i);
-const iconOf = (i) => branchOf(i) * 10 + [0, 1, 3, 2, 4, 5, 6, 7, 8][slotOf(i)];
+const iconOf = (i) =>
+  i >= 27 ? 30 + (i - 27) : branchOf(i) * 10 + [0, 1, 3, 2, 4, 5, 6, 7, 8][slotOf(i)];
 const parents = (i) => links[slotOf(i)].map((n) => lanes[branchOf(i)][n]);
-const rival = (i) => ([6, 7].includes(slotOf(i)) ? lanes[branchOf(i)][13 - slotOf(i)] : -1);
+const opposite = { 6: 7, 7: 6, 9: 10, 10: 9 };
+const rival = (i) => lanes[branchOf(i)][opposite[slotOf(i)]] ?? -1;
 const rankCap = 18;
 const profile = {
   map: 0,
@@ -82,13 +95,14 @@ const profile = {
 };
 let temporary = false;
 const freePoints = () => profile.earned - profile.ranks.reduce((a, b) => a + b, 0);
-const invested = (j, r = profile.ranks) => lanes[j].reduce((n, i) => n + r[i], 0);
+const invested = (j, r = profile.ranks, end) => lanes[j].slice(0, end).reduce((n, i) => n + r[i], 0);
 
 function available(i, r = profile.ranks) {
   return (
     !r[rival(i)] &&
     (!slotOf(i) || parents(i).some((k) => r[k])) &&
-    (slotOf(i) !== 8 || invested(branchOf(i), r) - r[i] >= 5)
+    // Later rows cannot pay for their own prerequisites during a refund.
+    (slotOf(i) !== 8 || invested(branchOf(i), r, 8) >= 5)
   );
 }
 

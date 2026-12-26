@@ -472,7 +472,16 @@ function drawTalentSpell(e, t, u, p) {
           power * 0.48,
         );
       }
-    if (j === 1) {
+    if (j === 1 && e.follow) {
+      // Keep the mage visible inside a moving grove.
+      for (let k = 0; k < 5; k++) {
+        const a = (k * TAU) / 5 + t * 2;
+        const h = 0.85 + 0.48 * sin(a * 2 + t);
+        sweep(x, h, z, 1.24, a, 0.82, 0.24, c, 0.038, power);
+        spark([x + 1.24 * sin(a), h, z + 1.24 * cos(a)], 0.16, a);
+      }
+      arcRing(x, 0.12, z, r * (t % 1), c, (1 - (t % 1)) * power, 0.045);
+    } else if (j === 1) {
       const growth = 1 - (1 - Math.min(1, t / 0.83)) ** 3;
       strand(
         [

@@ -7,11 +7,36 @@ export const novaPower = (level) => 22 + level * 2;
 export const dashDelay = (stats) => (3.1 - 0.25 * stats[7]) / (1 + stats[24]);
 export const dashPower = (level) => 32 + 4 * level;
 export const thornPower = 45;
-export const fields = [
-  { delay: 12, power: 22, pulses: 5 },
-  { delay: 15, power: 5, pulses: 5 },
-  { delay: 13, power: 15, pulses: 6 },
-];
+// The action bar and each cast use the same ultimate upgrades.
+export function fieldFor(j, stats) {
+  if (j === 0)
+    return {
+      delay: 12,
+      power: stats[27] ? 30 : 22,
+      pulses: 5,
+      r: stats[28] ? 5.4 : 3.6,
+      duration: 2.6,
+    };
+  if (j === 1)
+    return {
+      delay: 15,
+      power: stats[29] ? 7 : 5,
+      pulses: 5,
+      r: 4.1,
+      duration: 5.1,
+      follow: !!stats[30],
+    };
+  const pulses = stats[31] ? 8 : 6;
+  return {
+    delay: 13,
+    power: 15,
+    pulses,
+    r: stats[32] ? 6.75 : 5.4,
+    freeze: stats[32] ? 1 : 0.62,
+    duration: pulses * 0.5 + 0.1,
+    follow: true,
+  };
+}
 
 // Permanent damage talents apply to the individual hit, before target conditions.
 export function talentBonus(stats, name) {

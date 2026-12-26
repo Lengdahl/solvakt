@@ -6,7 +6,7 @@ import {
   dashDelay,
   novaPower,
   novaDelay,
-  fields,
+  fieldFor,
   bloomPulse,
   frozenBonus,
   meteorPower,
@@ -21,7 +21,7 @@ import {
 import { damageFor, strongest, bossMultiplier } from './combat.js';
 import { airTime } from './constants.js';
 import { aspects, healingFor, schools } from './gear.js';
-import { iconOf, spellIds, spellName } from './progression.js';
+import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
 import { upgrades } from './upgrades.js';
 
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
@@ -128,7 +128,8 @@ export function spellbook(run) {
   }
   for (const [j, id] of [14, 20, 26].entries()) {
     if (!stats[id]) continue;
-    const { power, pulses, delay } = fields[j];
+    const { power, pulses, delay, r, follow, freeze } = fieldFor(j, stats);
+    const mastery = lanes[j].slice(9).find((i) => stats[i]);
     slots.push({
       name: spellName(id),
       icon: iconOf(id),
@@ -140,10 +141,13 @@ export function spellbook(run) {
       freezes: j === 2,
       unit: 'per pulse',
       hits: pulses,
+      mastery: mastery != null ? talents[mastery][0] : null,
       text: [
-        'Erupt beneath an enemy for five pulses.',
-        'Stand in the grove to heal once a second for five seconds.',
-        'Carry a blizzard that freezes foes with each of six pulses.',
+        `Erupt beneath an enemy in a ${r}m radius for five pulses.`,
+        follow
+          ? 'Carry the grove with you and heal every second for five seconds.'
+          : 'Stand in the grove to heal once a second for five seconds.',
+        `Carry a ${r}m blizzard for ${pulses} pulses. Each freezes for ${freeze}s. Bosses thaw sooner.`,
       ][j],
     });
   }
@@ -218,7 +222,7 @@ export function spellDetails(
 ) {
   const { stats, gear } = run;
   const notes = [],
-    modifiers = [];
+    modifiers = s.mastery ? [s.mastery] : [];
   if (s.power) {
     // These spells apply their own freeze before hit() checks Thin Ice.
     const preview = (f) => damageFor(run, s.power, s.name, s.freezes ? { ...f, frozen: 1 } : f);

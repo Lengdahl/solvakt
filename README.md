@@ -82,7 +82,17 @@ At 67% health or lower, each guardian can start one timed challenge after its cu
 | Dusk Moth | Stop moving and stay grounded for 1.5 seconds. | Heals 7%. |
 | Violet Empress | Kill both linked guards. Pull them away from the boss to focus your single-target spells. | Heals 5% for each living guard. |
 
+### Skill tree
+
 New characters start with one talent point. Earn another at level 4 each run, one on victory and one extra on the first clear of each island. Existing saves retain unlocked islands and talents.
+
+You can spend **18 points total** across the three branches. To unlock an ultimate, spend five points in its branch, including a specialization. Learn the ultimate for one point, then spend one more point in the sixth row to choose an upgrade. Refunds are free. You can learn all three ultimates for 18 points, or give one up to upgrade the others.
+
+| Branch | Ultimate | Left upgrade | Right upgrade |
+| --- | --- | --- | --- |
+| Arcana | Ash Altar | **Sunforge** raises damage from 22 to 30 per pulse. | **Wildfire** increases the radius by 50%. |
+| Vitality | Sacred Cedar | **Deep Roots** heals 7 HP per second inside the grove. | **Wayroot** moves the grove with you, healing 5 HP per second. |
+| Finesse | Snow Dance | **Long Night** adds a second and two pulses. | **Permafrost** increases the radius by 25% and freezes ordinary enemies for a second per pulse. |
 
 [Run locally](#run-locally) · [Controls](#controls) · [Project guide](#project-guide) · [Tests](#tests)
 

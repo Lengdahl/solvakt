@@ -28,8 +28,9 @@ test('load a 0.9 save, enforce prerequisites, and persist the first win', async 
       },
     },
   });
-  const { profile, freePoints, spend, refund, openRegion, recordRun } =
-    await import('../src/game/progression.js');
+  const { profile, freePoints, spend, refund, openRegion, recordRun } = await import(
+    '../src/game/progression.js'
+  );
   assert.equal(profile.scores[0], 800);
   assert.equal(freePoints(), 3);
   assert.equal(openRegion(1), false);
@@ -64,4 +65,67 @@ test('load a 0.9 save, enforce prerequisites, and persist the first win', async 
   const reloaded = await import('../src/game/progression.js?reload');
   assert.ok(reloaded.openRegion(2));
   assert.deepEqual(reloaded.profile.scores, [20, 0, 1800, 0]);
+});
+
+test('a full pre-expansion build survives reload, refunds and the 18-point limit', async (t) => {
+  const ranks = Array(27).fill(0);
+  for (const id of [0, 0, 1, 2, 12, 14, 3, 3, 4, 5, 18, 20, 6, 6, 7, 8, 24, 26]) ranks[id]++;
+  let save = JSON.stringify({ earned: 18, ranks });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => save,
+      setItem: (_, data) => {
+        save = data;
+      },
+    },
+  });
+  const tree = await import('../src/game/progression.js?beforeExpansion');
+  setRun({ region: 0, earned: 0 });
+  assert.deepEqual(tree.profile.ranks, [...ranks, 0, 0, 0, 0, 0, 0]);
+  assert.equal(tree.freePoints(), 0);
+  assert.equal(tree.grant(3), 0);
+  assert.equal(tree.spend(27), false);
+  assert.ok(tree.refund(26));
+  assert.ok(tree.spend(27));
+  assert.equal(tree.refund(0), false);
+  assert.equal(tree.refund(14), false);
+  assert.equal(tree.spend(29), false);
+  const loaded = await import('../src/game/progression.js?afterExpansion');
+  assert.deepEqual(loaded.profile.ranks, tree.profile.ranks);
+  assert.equal(loaded.freePoints(), 0);
+  assert.equal(loaded.profile.earned, 18);
+});
+
+test('each sixth row requires its own ultimate and allows one reversible choice', async () => {
+  const { profile, spend, refund, lanes, freePoints } = await import(
+    '../src/game/progression.js?choices'
+  );
+  profile.earned = 18;
+  for (const ids of lanes) {
+    profile.ranks.fill(0);
+    const [root, second, , third, , , spec, , ultimate, left, right] = ids;
+    for (const id of [root, root, second, third, spec]) assert.ok(spend(id));
+    assert.equal(spend(left), false);
+    assert.equal(spend(right), false);
+    assert.ok(spend(ultimate));
+    for (const [chosen, other] of [
+      [left, right],
+      [right, left],
+    ]) {
+      assert.ok(spend(chosen));
+      assert.equal(spend(chosen), false);
+      assert.equal(spend(other), false);
+      assert.equal(refund(ultimate), false);
+      assert.equal(refund(root), false);
+      assert.ok(refund(chosen));
+      assert.equal(freePoints(), 12);
+    }
+    assert.ok(refund(ultimate));
+  }
 });

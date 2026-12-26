@@ -338,3 +338,60 @@ test('maximum rank of each new spell matches the card and the matching school bo
   assert.ok(Object.values(game.player.spellRanks).every((n) => n === 0));
   assert.deepEqual(game.player.cooldowns, {});
 });
+
+test('Ash Altar trades focused damage for wider coverage', () => {
+  for (const [choice, damage, outside] of [
+    [27, 150, 0],
+    [28, 110, 110],
+  ]) {
+    beginRun(0);
+    game.stats[14] = game.stats[choice] = 1;
+    game.player.timers[3] = 0;
+    game.player.cd = game.spawn = Infinity;
+    const target = { ...game.foes[0], x: 0, z: -2, hp: 1000, max: 1000, speed: 0, type: 0 };
+    const edge = { ...target, x: 4.7 };
+    game.foes = [target, edge];
+    advance(180);
+    close(1000 - target.hp, damage);
+    close(1000 - edge.hp, outside);
+  }
+});
+
+test('Sacred Cedar offers stronger stationary healing or a mobile grove', () => {
+  for (const [choice, move, healing] of [
+    [29, false, 35],
+    [29, true, 0],
+    [30, true, 25],
+  ]) {
+    beginRun(0);
+    game.stats[20] = game.stats[choice] = 1;
+    game.foes = [];
+    game.spawn = Infinity;
+    game.player.hp = 40;
+    game.player.timers[4] = 0;
+    advance(1);
+    if (move) game.player.x = 9;
+    advance(320);
+    close(game.player.hp, 40 + healing);
+  }
+});
+
+test('Snow Dance gains two pulses or a larger area with a longer freeze', () => {
+  for (const [choice, pulses, freeze] of [
+    [31, 8, 0.62],
+    [32, 6, 1],
+  ]) {
+    beginRun(0);
+    game.stats[26] = game.stats[choice] = 1;
+    game.player.timers[5] = 0;
+    game.player.cd = game.spawn = Infinity;
+    const target = { ...game.foes[0], x: 0, z: -2, hp: 1000, max: 1000, speed: 0, type: 0 };
+    const edge = { ...target, z: -6 };
+    game.foes = [target, edge];
+    advance(11);
+    assert.ok(target.frozen > freeze - 0.05 && target.frozen <= freeze);
+    advance(260);
+    close(1000 - target.hp, 15 * pulses);
+    close(1000 - edge.hp, choice === 32 ? 90 : 0);
+  }
+});

@@ -4,7 +4,7 @@ import {
   meteorPower,
   novaPower,
   novaDelay,
-  fields,
+  fieldFor,
   meteorDelay,
   spellPower,
   spellDelay,
@@ -76,10 +76,11 @@ function updateSpells(dt) {
     if (!s[14 + j * 6] || (player.timers[3 + j] -= dt) > 0) continue;
     const target = j === 0 ? nearest(player, new Set(), 10) : player;
     if (!target) continue;
-    player.timers[3 + j] = fields[j].delay;
-    animateSpell('field', target, [2.6, 5.1, 3.1][j], {
+    const field = fieldFor(j, s);
+    player.timers[3 + j] = field.delay;
+    animateSpell('field', target, field.duration, {
       j,
-      r: [3.6, 4.1, 5.4][j],
+      ...field,
       pulse: j === 1 ? 1 : 0.15,
     });
     playTone(200, 640, 0.6, 0.05);
@@ -105,22 +106,23 @@ function updateSpells(dt) {
       }
     }
     if (e.kind !== 'field') continue;
-    if (e.j === 2) {
+    if (e.follow) {
       e.x = player.x;
       e.z = player.z;
     }
-    if (age < e.pulse) continue;
+    if (!e.pulses || age < e.pulse) continue;
+    e.pulses--;
     e.pulse += e.j === 1 ? 1 : 0.5;
     if (e.j === 1) {
       if (dist(e, player) <= e.r) {
-        heal(game, fields[e.j].power);
+        heal(game, e.power);
         ripple(player, 1.3, '#69ffb5');
       }
     } else
       for (let f of game.foes)
         if (f.hp > 0 && dist(e, f) < e.r) {
-          if (e.j === 2) freezeFoe(f, 0.62);
-          hit(f, fields[e.j].power, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
+          if (e.j === 2) freezeFoe(f, e.freeze);
+          hit(f, e.power, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
         }
   }
 }

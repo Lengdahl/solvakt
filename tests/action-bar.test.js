@@ -147,3 +147,17 @@ test('single-target, healing, and passive tooltips report the correct school and
   assert.match(tipContent(game, find('Sacred Cedar')), /35 HP over 5 pulses/);
   close(spellDetails(game, find('Thorn Knot')).normal, 49.5);
 });
+
+test('the bar shows the chosen ultimate upgrade and includes gear in its totals', () => {
+  for (const i of [14, 20, 26, 27, 29, 31]) game.stats[i] = 1;
+  game.gear.bonus.fill(20);
+  for (const [name, upgrade, total] of [
+    ['Ash Altar', 'Sunforge', '180 if all 5 hits land'],
+    ['Sacred Cedar', 'Deep Roots', '42 HP over 5 pulses'],
+    ['Snow Dance', 'Long Night', '144 if all 8 hits land'],
+  ]) {
+    const tip = tipContent(game, find(name));
+    assert.ok(tip.includes(upgrade), tip);
+    assert.ok(tip.includes(total), tip);
+  }
+});

@@ -29,17 +29,9 @@ import {
 import { menu } from './lobby.js';
 import { button, iconArt, panel, storageNote } from './panels.js';
 
-const spots = [
-  [50, 10],
-  [29, 30],
-  [71, 30],
-  [17, 50],
-  [50, 50],
-  [83, 50],
-  [29, 70],
-  [71, 70],
-  [50, 90],
-];
+const rows = [[50], [29, 71], [17, 50, 83], [29, 71], [50], [29, 71]];
+const spots = rows.flatMap((xs, row) => xs.map((x) => [x, (100 * (row + 0.5)) / rows.length]));
+const choiceLabels = [6, 9].map((k) => `<div class="or" style="top:${spots[k][1]}%">or</div>`).join('');
 
 function talentStatus(i) {
   const r = profile.ranks,
@@ -60,8 +52,10 @@ function talentStatus(i) {
     let k = dependent(i);
     if (k >= 0) return 'Required by ' + talents[k][0] + '.';
   }
-  if (s === 6 || s === 7) return 'Choose this or ' + talents[other][0] + '.';
   if (r[i] === talents[i][2]) return 'Fully learned.';
+  if (!freePoints() && profile.earned === rankCap)
+    return 'Point limit reached. Refund a talent to free up a point.';
+  if (other >= 0) return 'Choose this or ' + talents[other][0] + '.';
   return freePoints() ? 'Costs 1 skill point.' : 'Earn more points during a run.';
 }
 
@@ -106,7 +100,7 @@ function skillLane(j, selected) {
       i +
       '" class="gem ' +
       state +
-      (k === 2 ? ' spell' : k === 8 ? ' ultimate' : '') +
+      (k === 2 ? ' spell' : k === 8 ? ' ultimate' : k > 8 ? ' mastery' : '') +
       '" aria-pressed="' +
       (selected === i) +
       '" aria-label="' +
@@ -136,7 +130,8 @@ function skillLane(j, selected) {
     wires +
     '</svg>' +
     nodes +
-    '<div class="or">or</div></div></section>'
+    choiceLabels +
+    '</div></section>'
   );
 }
 
@@ -150,7 +145,16 @@ function skillMenu(i = 0, confirm = false) {
     s = slotOf(i),
     [name, desc, max] = talents[i],
     r = profile.ranks[i];
-  const type = s === 8 ? 'Ultimate' : s === 2 ? 'Starting spell' : s >= 6 ? 'Specialization' : 'Passive';
+  const type =
+    s > 8
+      ? 'Ultimate upgrade'
+      : s === 8
+        ? 'Ultimate'
+        : s === 2
+          ? 'Starting spell'
+          : s >= 6
+            ? 'Specialization'
+            : 'Passive';
   const tabs = paths
     .map(
       (path, k) =>
@@ -226,7 +230,11 @@ function skillMenu(i = 0, confirm = false) {
     actions +
     '</footer>' +
     storageNote() +
-    '<div class="notes">Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.</div>' +
+    '<div class="notes">' +
+    (profile.earned === rankCap
+      ? 'All 18 points earned. Refunds are free. Choose one upgrade per ultimate.'
+      : 'Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.') +
+    '</div>' +
     (confirm ? modal : '');
   $('overlay').scrollTop = prev;
   if (confirm) {
@@ -278,7 +286,10 @@ function mageMenu() {
   const details = spells.map(([name, icon]) => '<div>' + iconArt(icon) + name + '</div>').join('');
   const chosen = lanes
     .map((ids, j) => {
-      const spec = ids.slice(6, 8).find((i) => s[i]);
+      const choices = [ids.slice(6, 8), ids.slice(9)]
+        .flat()
+        .filter((i) => s[i])
+        .map((i) => talents[i][0]);
       return (
         '<button id="branch' +
         j +
@@ -291,7 +302,7 @@ function mageMenu() {
         ' · ' +
         invested(j) +
         '<small>' +
-        (spec ? talents[spec][0] : 'View talents') +
+        (choices.join(' · ') || 'View talents') +
         '</small></span></button>'
       );
     })
