@@ -1,9 +1,10 @@
+import { guardianPose, drawAttack } from './boss-effects.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
 import { mode } from '../core/session.js';
 import { arena } from '../game/constants.js';
 import { magePose } from './animation.js';
 import { camYaw, zoom } from './camera.js';
-import { mesh, point, ring, seg, shadowAt, terrain } from './drawing.js';
+import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
 import { props, regionId } from './environment.js';
 import { adapt, budget, gpu } from './graphics.js';
 import { creatures } from './models/enemies.js';
@@ -146,7 +147,7 @@ function danger(p, foes) {
 
 function renderScene(game) {
   const startTime = performance.now();
-  const { player: p, foes, warnings, fx, drops, time: t, shots } = game;
+  const { player: p, foes, warnings, fx, drops, time: t } = game;
   setupCamera(p, gpu, budget);
   panorama();
   const pose = magePose(game);
@@ -176,15 +177,18 @@ function renderScene(game) {
     const behind = (f.z - p.z) * ca - (f.x - p.x) * sa;
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
     if (gpu) gpu.occluder(f.x, 0.9 * f.s, f.z, 0.34 * f.s, 0.59 * f.s);
+    const body = creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
+    const bossPose = f.type === 3 ? guardianPose(f, body) : null;
     mesh(
-      creatures[regionId][f.type === 3 ? 3 + f.rank : f.type],
+      body,
       f.x,
-      0.19 + 0.1 * sin(t * 4 + f.seed),
+      bossPose ? bossPose.y : 0.19 + 0.1 * sin(t * 4 + f.seed),
       f.z,
       f.a,
       f.s,
       f.flash > 0,
       f.frozen > 0,
+      bossPose,
     );
   }
   for (let e of game.spells) if (e.kind === 'frost') iceCrown(e, t);
@@ -225,6 +229,7 @@ function renderScene(game) {
   }
   if (p.immune > 0) ring(p.x, p.z, 0.76, '#67fcff', 0.014);
   if (arena - hyp(p.x, p.z) < 9) ring(0, 0, arena, '#ffbe61d6', 0.024);
+  if (game.boss?.cast) drawAttack(game.boss);
   for (let w of warnings) {
     ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
     ring(
@@ -252,16 +257,6 @@ function renderScene(game) {
     circ(ctx, x, y - r * 0.21, r * 0.32, 'white');
   }
   drawMagic(game, pose);
-  for (let b of shots) {
-    if (!b.bad) continue;
-    let q = point(b.x, 0.87, b.z);
-    if (!q) continue;
-    let [x, v, k] = q;
-    seg(b.x, b.z, 0.87, b.x - b.vx * 0.052, b.z - b.vz * 0.052, 0.87, '#ff2056', 0.048);
-    glow(ctx, x, v, k * 0.53, '#ff2056', 0.91);
-    circ(ctx, x, v, k * 0.173, '#ff5272');
-    circ(ctx, x, v, 0.064 * k, '#fff');
-  }
   for (let f of fx) {
     ctx.globalAlpha = Math.min(1, f.life * 4);
     if (f.r) {

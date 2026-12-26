@@ -66,7 +66,7 @@ void main(){
  }
  dst=vec4(mix(c,vec3(.08,.19,.38),smoothstep(8.,39.,d)*.72),1.);
 }`;
-// GPU meshes are cached for static scenery. Only the mage's posed vertices change.
+// GPU meshes are cached for static scenery. Posed meshes reuse one dynamic buffer per model.
 
 function makeRenderer() {
   const canvas = document.createElement('canvas'),
@@ -121,7 +121,6 @@ function makeRenderer() {
   gl.enable(gl.CULL_FACE);
   const cache = new WeakMap();
   let lastRegion = -1,
-    hero,
     mask,
     cols;
   function upload(data, dynamic = false) {
@@ -296,14 +295,16 @@ function makeRenderer() {
   function draw(m, x, y, z, a, s, flash, frozen, pose) {
     let obj = cache.get(m);
     if (pose) {
-      hero = bake(
+      obj = bake(
         m,
         m.p.map((p, i) => pose.vertex(p, i)),
-        hero,
+        obj,
       );
-      obj = hero;
-      occluder(x, 1.08 + y, z, 0.33, 0.79);
-      occluder(x, 1.87 + y, z, 0.39, 0.2);
+      cache.set(m, obj);
+      if (!pose.guardian) {
+        occluder(x, 1.08 + y, z, 0.33, 0.79);
+        occluder(x, 1.87 + y, z, 0.39, 0.2);
+      }
     } else if (!obj) {
       obj = bake(m, m.p);
       cache.set(m, obj);

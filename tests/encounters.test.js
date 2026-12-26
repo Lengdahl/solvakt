@@ -32,12 +32,7 @@ for (const [id, region] of regions.entries()) {
       boss.attack = 0;
       tick(0.02);
       assert.equal(game.waveTime, elapsed);
-      assert.ok(rank === 1 ? game.shots.some((s) => s.bad) : game.warnings.length > 0);
-      if (rank === 2) {
-        boss.attack = 0;
-        tick(0.02);
-        assert.ok(game.shots.some((s) => s.bad));
-      }
+      assert.ok(boss.cast.zones.length > 0);
       game.player.hp = 50;
       game.player.xp = 3;
       hit(boss, 1e7, 'Foxfire Dart');

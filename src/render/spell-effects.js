@@ -175,7 +175,7 @@ function drawMagic(game, pose) {
     }
   }
   for (let b of shots) {
-    if (b.bad || !b.trail.length) continue;
+    if (!b.trail.length) continue;
     boltTrail(b, t);
     let q = point(...b.trail[b.trail.length - 1]);
     if (!q) continue;

@@ -15,10 +15,11 @@ function startBoss(spawn) {
   boss.speed = [1.66, 1.86, 2.04][rank] * stage.pace;
   boss.attack = 1.35;
   boss.pattern = 0;
+  boss.motion=0;
   game.boss = boss;
   game.warnings = [];
   game.spawn = 2.5;
-  hint(boss.name + ' · ' + ['Watch the ground', 'Jump the volley', 'Watch for both attacks'][rank], 2.2);
+  hint(boss.name, 1.3);
   playTone(150, 47, 1, 0.1, 'triangle');
 }
 
@@ -64,41 +65,6 @@ function islandHazard() {
   }
 }
 
-function bossAttack(boss, angle) {
-  const { player: p, region } = game;
-  const { rank } = boss;
-  const furious = boss.hp < boss.max / 2;
-  const turn = boss.pattern++;
-  boss.attack = ([2.84, 2.56, 2.9][rank] - (furious ? 0.49 : 0)) / regions[region].pace;
-  // Keep one threat readable at a time. The final guardian alternates both patterns.
-  if (rank === 0 || (rank === 2 && turn % 2 === 0)) {
-    if (region === 3) {
-      gardenBloom(p.x, p.z, turn * 0.62);
-      return;
-    }
-    mark(p.x, p.z, rank === 0 ? 2.16 : 2.68, 1.24, region === 1);
-    if (furious || region === 2) {
-      for (let i = 1; i <= (region === 2 ? 2 : 1); i++)
-        mark(p.x + sin(p.a) * 3 * i, p.z + cos(p.a) * 3 * i, 1.72, 1.25 + 0.29 * i, region === 1);
-    }
-    return;
-  }
-  const fan = rank === 1 && turn % 2 === 0;
-  const count = fan ? 5 : 8 + region + (furious ? 3 : 0);
-  const speed = (fan ? 4.8 : 3.85) * regions[region].pace;
-  for (let i = 0; i < count; i++) {
-    const a = angle + (fan ? (i - 2) * 0.28 : (i * TAU) / count);
-    game.shots.push({
-      x: boss.x,
-      z: boss.z,
-      vx: sin(a) * speed,
-      vz: cos(a) * speed,
-      bad: true,
-      life: 5,
-    });
-  }
-}
-
 function advanceWave() {
   game.wave++;
   game.waveTime = 0;
@@ -111,7 +77,6 @@ function resolveBoss() {
   if (!boss || boss.hp > 0) return false;
   game.bossesDown++;
   game.warnings = [];
-  game.shots = game.shots.filter((b) => !b.bad);
   game.boss = null;
   if (game.bossesDown === bossCount) return true;
   advanceWave();
@@ -125,4 +90,4 @@ function resolveBoss() {
   hint(boss.name + ' defeated · Wave ' + game.wave, 2.3);
   return false;
 }
-export { startBoss, islandHazard, bossAttack, advanceWave, resolveBoss };
+export { startBoss, islandHazard, advanceWave, resolveBoss };

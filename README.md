@@ -9,6 +9,17 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
 
+### Reading boss attacks
+
+The bar under the attack cue fills before the first strike. Move out of marked lanes and cones, jump low shockwaves or use Veilstep to pass through danger.
+
+| Island | First fight | Second fight | Final fight |
+| --- | --- | --- | --- |
+| Moonlit Shrine | Jump the expanding chime | Sidestep Redwing’s locked charge | Avoid the club swing and leap |
+| Frostspire | Leave the ice trail | Slip between parallel lanes | Stand in the eye, then dodge Shatter |
+| Emberfall | Dodge the bull and its delayed fire trail | Keep moving as meteors retarget | Cross the sweeping flame breath |
+| Veilgarden | Escape the root cross | Jump the closing ring | Slip between petals and turning vines |
+
 New characters start with one talent point. Earn another at level 4 each run, one on victory and one extra on the first clear of each island. Existing saves retain unlocked islands and talents.
 
 [Run locally](#run-locally) · [Controls](#controls) · [Project guide](#project-guide) · [Tests](#tests)
@@ -35,7 +46,7 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 | Change view | C or scroll to zoom | Pause menu |
 | Pause | Esc or P | Pause button |
 
-The staff targets enemies automatically. Time jumps to clear ground eruptions and low shots. You can steer, cast, and dash while airborne. Open the pause menu to switch graphics between Auto, HD, and Lite.
+The staff targets enemies automatically. Time jumps to clear ground eruptions and low shockwaves. You can steer, cast, and dash while airborne. Open the pause menu to switch graphics between Auto, HD, and Lite.
 
 ## Project guide
 

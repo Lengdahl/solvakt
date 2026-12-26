@@ -36,8 +36,16 @@ function updateHud() {
     ui('bossName', game.boss.name);
     bar('bossHP', game.boss.hp / game.boss.max);
   }
-  ui('hint', game.hintText);
-  $('hint').hidden = game.hint <= 0;
+  const cast = game.boss?.cast;
+  const active = cast && cast.time <= cast.end;
+  ui('hint', active ? cast.name + ' · ' + cast.cue : game.hintText);
+  $('hint').hidden = !active && game.hint <= 0;
+  const hint = $('hint');
+  if (active) {
+    hint.style.setProperty('--cast-color', cast.color);
+    hint.style.setProperty('--cast-progress', Math.min(1, cast.time / cast.zones[0].at));
+  }
+  hint.classList.toggle('casting', !!active);
   let cd = Math.max(0, player.dashCD);
   let frost = Math.max(0, player.novaCD);
   $('nova').style.opacity = frost ? 0.65 : 1;

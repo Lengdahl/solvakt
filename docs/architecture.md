@@ -14,7 +14,9 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Bosses and damage
 
-[encounters.js](../src/game/encounters.js) pauses wave time during each boss fight. Total run time continues. Defeating a guardian clears hostile projectiles and prepares the next pair of waves. Only the final kill returns victory.
+[encounters.js](../src/game/encounters.js) pauses wave time during each boss fight. Total run time continues. Defeating a guardian clears its active attack and prepares the next pair of waves. Only the final kill returns victory.
+
+[boss-attacks.js](../src/game/boss-attacks.js) defines the abilities by guardian name. Each cast owns its clock, recovery and damage zones. A frozen boss pauses its cast. Charge lanes lock on start, while Fire Rain snapshots a fresh location for each meteor. [boss-effects.js](../src/render/boss-effects.js) uses the same shapes and clock for the floor markings and model poses. Build each guardian in [guardians.js](../src/render/models/guardians.js) in island and encounter order.
 
 Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/combat.js). Credit the health actually removed after bonuses. Register new sources in [damage-report.js](../src/ui/damage-report.js) so unlocked attacks appear even when they do zero damage.
 

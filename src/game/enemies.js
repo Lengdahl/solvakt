@@ -1,8 +1,9 @@
+import { bossTurn } from './boss-attacks.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
 import { hit, hurt } from './combat.js';
-import { startBoss, islandHazard, bossAttack, advanceWave } from './encounters.js';
+import { startBoss, islandHazard, advanceWave } from './encounters.js';
 import { regions, waveSeconds, wavesPerBoss } from './constants.js';
 
 function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
@@ -46,7 +47,7 @@ function enemyTurn(f, dt) {
     v = 0;
     f.root -= dt;
   }
-  f.a = angle;
+  if (!f.cast) f.a = angle;
   f.flash -= dt;
   if (f.frozen > 0) {
     f.frozen -= dt;
@@ -58,9 +59,14 @@ function enemyTurn(f, dt) {
     if (game.warnings.length < 2 && !game.boss)
       game.warnings.push({ x: player.x, z: player.z, r: 1.55, life: 1.42, full: 1.42 });
   }
+  let casting = false;
   if (f.type === 3) {
     if (f.hp < f.max * 0.5) v *= 1.22;
-    if ((f.attack -= dt) <= 0) bossAttack(f, angle);
+    casting = bossTurn(f, dt, angle);
+    if (casting) {
+      v = 0;
+      d = dist(player, f);
+    }
   }
   if (d > 0.32) {
     f.x += sin(angle) * v * dt;
@@ -70,7 +76,7 @@ function enemyTurn(f, dt) {
     player.touched.add(f);
     hit(f, (32 + 4 * player.level) * (1 + game.stats[24]), 'Veilstep');
   }
-  if (f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
+  if (!casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
 }
 
 function updateWaves(dt) {
@@ -114,10 +120,14 @@ function updateEnemies(dt) {
       let d = hyp(x, z) || 0.01;
       if (d < m) {
         let r = ((m - d) / d) * Math.min(0.47, dt * 6.5);
-        f.x += x * r;
-        f.z += z * r;
-        q.x -= x * r;
-        q.z -= z * r;
+        if (!f.cast) {
+          f.x += x * r;
+          f.z += z * r;
+        }
+        if (!q.cast) {
+          q.x -= x * r;
+          q.z -= z * r;
+        }
       }
     }
   }

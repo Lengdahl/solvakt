@@ -723,3 +723,19 @@ h1 {
     left: calc(var(--edge) + 40px);
   }
 }
+
+#hint.casting {
+  border-color: var(--cast-color);
+  background: #051322ed;
+  padding-bottom: 10px;
+  overflow: hidden;
+}
+#hint.casting::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--cast-color);
+  transform-origin: left;
+  transform: scaleX(var(--cast-progress));
+}
