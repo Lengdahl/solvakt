@@ -1,7 +1,7 @@
 import { $ } from '../core/dom.js';
 import { keys, release } from '../core/input.js';
 import { changeMode } from '../core/session.js';
-import { temporary } from '../game/progression.js';
+import { adminMode, temporary } from '../game/progression.js';
 
 function setMode(m) {
   changeMode(m);
@@ -32,6 +32,7 @@ function button(text, id, second = false) {
 }
 
 function storageNote() {
+  if (adminMode) return '<p class="notice">Admin mode · Changes and results are temporary.</p>';
   return temporary
     ? '<p class="notice">Storage unavailable. Progress lasts until you close this page.</p>'
     : '';

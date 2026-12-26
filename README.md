@@ -9,6 +9,14 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
 
+### Testing Legendary gear
+
+Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
+
+You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands are available. In **Gear**, choose Mixed, Fire, Frost, Nature or Healing, or swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+
+Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
+
 ### Collecting gear
 
 Every defeated boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.

@@ -1,8 +1,18 @@
 import { $ } from '../core/dom.js';
 import { playTone } from '../core/audio.js';
 import { regions } from '../game/constants.js';
-import { aspects, dyes, gearStats, itemOf, slots, qualities, poolFor, schools } from '../game/gear.js';
-import { profile, toggleGear } from '../game/progression.js';
+import {
+  aspects,
+  dyes,
+  gearStats,
+  itemOf,
+  legendarySet,
+  slots,
+  qualities,
+  poolFor,
+  schools,
+} from '../game/gear.js';
+import { adminMode, profile, toggleGear } from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
@@ -60,9 +70,23 @@ function stats(gear) {
     .join('')}</details>`;
 }
 
+function presets(gear, sets) {
+  return `<div class="testSets" role="group" aria-label="Legendary gear presets">
+    <strong>Legendary sets</strong>
+    ${['Mixed', ...aspects]
+      .map((name, i) => {
+        const ids = sets[i];
+        const active = ids.every((id, slot) => gear.worn[slot] === id);
+        return `<button data-set="${i}" style="--dye:${dyes[i - 1] || '#ffdfa2'}" aria-pressed="${active}">${name}</button>`;
+      })
+      .join('')}
+  </div>`;
+}
+
 export function equipment(back, initial = null, returnLabel = 'Atlas') {
   setMode('gear');
   const gear = profile.gear;
+  const sets = adminMode ? [legendarySet(), ...aspects.map((_, i) => legendarySet(i))] : [];
   const angle = { value: -0.24 };
   let filter = itemOf(initial)?.slot ?? -1;
   const panel = $('panel');
@@ -82,8 +106,9 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
-    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>Star Mage · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
+    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : 'Star Mage'} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <button id="leaveGear">‹ ${returnLabel}</button></header>
+      ${adminMode ? presets(gear, sets) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
         <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
@@ -92,7 +117,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         ${stats(gear)}
       </section>
       <section class="pack"><header><h3>${selected ? slots[filter] : 'Backpack'} <small>· ${matches.length}</small></h3>
-      ${selected ? '<button data-slot="-1">All gear</button>' : '<small>Newest first</small>'}</header>
+      ${selected ? '<button data-slot="-1">All gear</button>' : adminMode ? '<small>Test gear</small>' : '<small>Newest first</small>'}</header>
       <div class="packList">
       ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(itemOf(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
       ${ordered
@@ -105,6 +130,14 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       </section></div>`;
     portrait($('portrait'), gear.worn, angle);
     $('leaveGear').onclick = back;
+    panel.querySelectorAll('[data-set]').forEach((btn) => {
+      btn.onclick = () => {
+        gear.worn = sets[Number(btn.dataset.set)].slice();
+        playTone(410, 850, 0.24, 0.055);
+        draw();
+        panel.querySelector('[data-set="' + btn.dataset.set + '"]').focus({ preventScroll: true });
+      };
+    });
     panel.querySelectorAll('[data-slot]').forEach(
       (btn) =>
         (btn.onclick = () => {

@@ -662,3 +662,45 @@
     width: 118px;
   }
 }
+
+.testSets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+}
+.testSets strong {
+  font: 16px Cinzel;
+  color: var(--gold);
+  padding: 0 12px 0 4px;
+}
+.testSets button {
+  flex: 1;
+  color: var(--dye);
+  background: #04152a99;
+  border: 1px solid #617793;
+  border-radius: 4px;
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.testSets button[aria-pressed='true'] {
+  background: var(--dye);
+  color: #0c1929;
+  border-color: #fff1b6;
+}
+@media (max-width: 739px) {
+  .testSets {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 8px;
+  }
+  .testSets strong {
+    width: 100%;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .testSets button {
+    font-size: clamp(11px, 3.3vw, 14px);
+  }
+}

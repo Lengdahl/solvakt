@@ -3,6 +3,7 @@ import { gearStats } from '../game/gear.js';
 import { $ } from '../core/dom.js';
 import { mode } from '../core/session.js';
 import {
+  adminMode,
   available,
   best,
   branchOf,
@@ -56,6 +57,7 @@ function talentStatus(i) {
   if (!freePoints() && profile.earned === rankCap)
     return 'Point limit reached. Refund a talent to free up a point.';
   if (other >= 0) return 'Choose this or ' + talents[other][0] + '.';
+  if (adminMode && !freePoints()) return 'Refund a point to change your test build.';
   return freePoints() ? 'Costs 1 skill point.' : 'Earn more points during a run.';
 }
 
@@ -231,9 +233,11 @@ function skillMenu(i = 0, confirm = false) {
     '</footer>' +
     storageNote() +
     '<div class="notes">' +
-    (profile.earned === rankCap
-      ? 'All 18 points earned. Refunds are free. Choose one upgrade per ultimate.'
-      : 'Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.') +
+    (adminMode
+      ? 'Test builds reset on reload. Refunds are free.'
+      : profile.earned === rankCap
+        ? 'All 18 points earned. Refunds are free. Choose one upgrade per ultimate.'
+        : 'Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.') +
     '</div>' +
     (confirm ? modal : '');
   $('overlay').scrollTop = prev;

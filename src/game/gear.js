@@ -86,6 +86,21 @@ export function readGear(data) {
   return { owned, worn, archived };
 }
 
+// Test gear uses real drops from the last island, including the correct boss for each slot.
+const mixedSet = [0, 1, 2, 1, 0, 3];
+export function legendarySet(aspect = null) {
+  const region = regions.length - 1;
+  return slots.map((_, slot) => {
+    const rank = regions[region].bosses.findIndex((_, i) => poolFor(region, i).includes(slot));
+    return gearId(region, rank, slot, aspect ?? mixedSet[slot], 3);
+  });
+}
+
+export function legendaryGear() {
+  const owned = aspects.flatMap((_, i) => legendarySet(i));
+  return readGear({ owned, worn: legendarySet() });
+}
+
 export function gearStats(gear) {
   const result = { hp: 0, bonus: [0, 0, 0, 0] };
   for (const id of gear.worn) {

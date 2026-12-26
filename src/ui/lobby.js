@@ -2,12 +2,19 @@ import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
 import { mode, setRun } from '../core/session.js';
 import { regions } from '../game/constants.js';
-import { freePoints, openRegion, profile, saveProgress } from '../game/progression.js';
+import { adminMode, freePoints, openRegion, profile, saveProgress } from '../game/progression.js';
 import { H, W, circ, ctx, glow } from '../render/viewport.js';
 import { button, panel, setMode } from './panels.js';
 
 // Previewing a locked destination never changes the last playable selection.
 let previewMap = profile.map;
+
+function testStatus() {
+  const count = profile.gear.worn.filter(Boolean).length;
+  return `<div class="mapStats testStatus"><div><span><small>Admin mode</small>${count} / ${profile.gear.worn.length} Legendary</span></div>
+    <button id="leaveTest">Exit Admin</button></div>`;
+}
+
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
 
 function showMap(i, remember = false) {
@@ -37,33 +44,47 @@ function showMap(i, remember = false) {
     '</h2><p>' +
     'Six waves · Three bosses. ' +
     description +
-    '</p><div class="mapStats">' +
-    '<div>' +
-    symbolFor('oni') +
-    '<span><small>Final boss</small>' +
-    r.bosses.at(-1) +
-    '</span></div>' +
-    '<div>' +
-    symbolFor('cup') +
-    '<span><small>Map best</small>' +
-    (points ? points.toLocaleString('en-US') + ' pts' : '—') +
-    '</span></div></div>';
+    '</p>' +
+    (adminMode
+      ? testStatus()
+      : '<div class="mapStats">' +
+        '<div>' +
+        symbolFor('oni') +
+        '<span><small>Final boss</small>' +
+        r.bosses.at(-1) +
+        '</span></div>' +
+        '<div>' +
+        symbolFor('cup') +
+        '<span><small>Map best</small>' +
+        (points ? points.toLocaleString('en-US') + ' pts' : '—') +
+        '</span></div></div>');
+  if (adminMode)
+    $('leaveTest').onclick = () => {
+      const url = new URL(location.href);
+      url.searchParams.delete('admin');
+      location.replace(url.href);
+    };
   $('start').disabled = locked;
   $('start').innerHTML =
     symbolFor(locked ? 'lockIcon' : 'playIcon') +
     '<span>' +
-    (locked ? 'Locked' : 'Start Run') +
+    (locked ? 'Locked' : adminMode ? 'Start Test' : 'Start Run') +
     '</span>';
   const requirement = locked ? 'Clear ' + regions[i - 1].name + ' first.' : '';
   $('requirement').textContent = requirement;
   $('requirement').hidden = !locked;
-  $('start').setAttribute('aria-label', locked ? 'Locked. ' + requirement : 'Start Run in ' + r.name);
+  $('start').setAttribute(
+    'aria-label',
+    locked ? 'Locked. ' + requirement : (adminMode ? 'Start Test in ' : 'Start Run in ') + r.name,
+  );
 }
 
 function refreshLobby() {
   updateBadge();
   const count = regions.filter((_, i) => openRegion(i)).length;
-  $('unlocked').textContent = count + ' / ' + regions.length + ' unlocked';
+  $('unlocked').textContent = adminMode
+    ? 'Test only · No progress saved'
+    : count + ' / ' + regions.length + ' unlocked';
   $('mapList').innerHTML = regions
     .map((r, i) => {
       const locked = !openRegion(i),
@@ -133,10 +154,15 @@ function menu() {
 }
 
 function showHelp() {
+  const gearHelp = adminMode
+    ? 'Admin mode gives you a temporary Legendary set. Choose a preset or swap individual pieces in Gear. Test runs skip boss loot, skill point rewards, unlocks and records. Select Exit Admin on the atlas to return to your save.'
+    : '<b>Gear</b> is saved after every boss, even on a lost run. Equip items after the round or from the atlas. Select a slot to find its bosses. Later islands and final bosses have better odds of rare gear.';
   panel(
     'help',
     'Star Mage',
-    '<div class="guide"><p>Survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. At two-thirds health each boss starts a timed challenge. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. Your staff automatically fires <b>Foxfire Dart</b> at the strongest enemy in range, even behind you. Single-target spells prioritize bosses.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Pair <b>Glacial Lance</b> with a freeze for extra damage. <b>Spirit Bloom</b> heals you even away from enemies. <b>Windstride</b> gives a burst of speed while moving. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Mix branches freely within the 18-point limit. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p><b>Gear</b> is saved after every boss, even on a lost run. Equip items after the round or from the atlas. Select a slot to find its bosses. Later islands and final bosses have better odds of rare gear.</p></div>' +
+    '<div class="guide"><p>Survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. At two-thirds health each boss starts a timed challenge. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. Your staff automatically fires <b>Foxfire Dart</b> at the strongest enemy in range, even behind you. Single-target spells prioritize bosses.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Pair <b>Glacial Lance</b> with a freeze for extra damage. <b>Spirit Bloom</b> heals you even away from enemies. <b>Windstride</b> gives a burst of speed while moving. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Mix branches freely within the 18-point limit. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
+      gearHelp +
+      '</p></div>' +
       button('Back', 'back'),
     'How to Play',
   );
@@ -144,6 +170,10 @@ function showHelp() {
 }
 
 function bindLobby() {
+  if (adminMode) {
+    document.title = 'Admin · ' + document.title;
+    $('life').querySelector('header').textContent = 'Admin test';
+  }
   if (!document.fullscreenEnabled) $('full').hidden = true;
   $('full').onclick = async () => {
     try {

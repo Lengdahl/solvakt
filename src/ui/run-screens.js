@@ -6,6 +6,7 @@ import { game, hint, mode } from '../core/session.js';
 import { damageReport } from './damage-report.js';
 import { regions, bossCount, waveCount } from '../game/constants.js';
 import {
+  adminMode,
   best,
   branchOf,
   iconOf,
@@ -81,8 +82,9 @@ function pause() {
   if (mode !== 'play') return;
   panel(
     'pause',
-    'Paused',
-    '<b>' +
+    adminMode ? 'Paused · Admin' : 'Paused',
+    (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
+      '<b>' +
       regions[game.region].name +
       '</b>' +
       summary() +
@@ -112,7 +114,7 @@ function pause() {
 
 function finish(win) {
   let n = score(win),
-    record = n > best;
+    record = !adminMode && n > best;
   if (record) {
     setBest(n);
   }

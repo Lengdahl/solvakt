@@ -1,5 +1,5 @@
 import { spellPower, spellDelay } from './balance.js';
-import { readGear, rollLoot, itemOf } from './gear.js';
+import { readGear, rollLoot, itemOf, legendaryGear } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
 import { regions } from './constants.js';
@@ -84,6 +84,8 @@ const parents = (i) => links[slotOf(i)].map((n) => lanes[branchOf(i)][n]);
 const opposite = { 6: 7, 7: 6, 9: 10, 10: 9 };
 const rival = (i) => lanes[branchOf(i)][opposite[slotOf(i)]] ?? -1;
 const rankCap = 18;
+// A fresh document owns each test session. Never persist its profile, even during save migration.
+export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
   map: 0,
   gear: readGear(),
@@ -122,7 +124,7 @@ const openRegion = (i) =>
   Number.isInteger(i) &&
   i >= 0 &&
   i < regions.length &&
-  (i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall));
+  (adminMode || i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall));
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
@@ -142,12 +144,15 @@ try {
     data.legacyEmberfall === true || (data.clears?.length === 3 && profile.clears[0]);
   if (openRegion(data.map)) profile.map = data.map;
   if (!data.scores) profile.scores[0] = Number(localStorage.solvaktBest) || 0;
-  localStorage.setItem(progressKey, JSON.stringify(profile));
+  saveProgress();
 } catch {
   temporary = true;
 }
+// Set up the test inventory even if normal storage is unavailable or malformed.
+if (adminMode) profile.gear = legendaryGear();
 
 function saveProgress() {
+  if (adminMode) return;
   try {
     localStorage.setItem(progressKey, JSON.stringify(profile));
     temporary = false;
@@ -157,6 +162,7 @@ function saveProgress() {
 }
 
 export function collectGear(rank) {
+  if (adminMode) return;
   game.loot.push(rollLoot(profile.gear, game.region, rank));
   saveProgress();
 }
@@ -170,6 +176,7 @@ export function toggleGear(id) {
 }
 
 function grant(n) {
+  if (adminMode) return 0;
   let gain = Math.min(rankCap - profile.earned, n);
   profile.earned += gain;
   game.earned += gain;
@@ -178,6 +185,7 @@ function grant(n) {
 }
 
 function recordRun(win, n) {
+  if (adminMode) return false;
   const first = win && !profile.clears[game.region];
   if (win) profile.clears[game.region] = true;
   profile.scores[game.region] = Math.max(n, profile.scores[game.region]);
@@ -198,6 +206,7 @@ try {
 } catch {}
 
 function setBest(n) {
+  if (adminMode) return;
   best = n;
   try {
     localStorage.solvaktBest = n;
