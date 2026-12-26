@@ -6,6 +6,8 @@ import {
   spellPower,
   spellDelay,
 } from './balance.js';
+import { updateWildMagic } from './wild-magic.js';
+import { spellIds, spellName } from './progression.js';
 import { heal } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
@@ -13,26 +15,11 @@ import { game, mode } from '../core/session.js';
 import { burst, hit, nearest, ripple } from './combat.js';
 import { spellColors } from './constants.js';
 
-const spellIds = [9, 15, 21];
-
-function spellText(j, rank) {
-  let power = spellPower(j, rank);
-  return (
-    [
-      'Pierce foes for ' + power + ' fire damage',
-      'Drain ' + power + ' health from nearby foes and heal up to 6 HP',
-      'Pierce foes for ' + power + ' damage and freeze them',
-    ][j] +
-    ' every ' +
-    spellDelay(j, rank) +
-    's.'
-  );
-}
+const pactNames = spellIds.map(spellName);
 
 function prepareMagic() {
   game.player.timers = [0.6, 1.3, 1, 6, 7, 8];
   game.player.casts = 0;
-  spellIds.forEach((id, j) => (game.player.upgrade[10 + j] = game.stats[id]));
 }
 
 function animateSpell(kind, o, duration, extra = {}) {
@@ -54,7 +41,7 @@ function shootLine(j, target, angle, power) {
 function castSchool(j, target) {
   const player = game.player,
     s = game.stats,
-    rank = player.upgrade[10 + j],
+    rank = player.spellRanks[pactNames[j]],
     power = spellPower(j, rank);
   if (j === 0) {
     shootLine(j, target, 0, power);
@@ -67,7 +54,7 @@ function castSchool(j, target) {
         if (count < 9) animateSpell('thread', f, 0.57, { j });
         count++;
         hit(f, power, 'Jade Tithe');
-        if (s[17]) f.root = f.type === 3 ? 0.5 : 2;
+        if (s[17]) f.root = Math.max(f.root || 0, f.type === 3 ? 0.5 : 2);
       }
     heal(game, Math.min(6, count * 2));
   } else for (const angle of s[23] ? [-0.35, 0, 0.35] : [0]) shootLine(j, target, angle, power);
@@ -79,7 +66,7 @@ function updateSpells(dt) {
   const player = game.player,
     s = game.stats;
   for (let j = 0; j < 3; j++) {
-    if (player.upgrade[j + 10] && (player.timers[j] -= dt) <= 0) {
+    if (player.spellRanks[pactNames[j]] && (player.timers[j] -= dt) <= 0) {
       const f = nearest(player, new Set(), j === 1 ? 5 : 10);
       if (f) castSchool(j, f);
     }
@@ -94,6 +81,7 @@ function updateSpells(dt) {
     });
     playTone(200, 640, 0.6, 0.05);
   }
+  updateWildMagic(dt);
   for (let e of game.spells) {
     let age = game.time - e.start;
     if (e.kind === 'pierce') {
@@ -151,7 +139,7 @@ function nova() {
 
 function updateMeteors(game, dt) {
   const player = game.player,
-    rank = player.upgrade[9];
+    rank = player.spellRanks['Falling Sun'];
   if (!rank) return;
   if ((player.meteor -= dt) <= 0) {
     const targets = game.foes.filter((f) => f.hp > 0 && dist(f, player) < 10.5);
@@ -201,4 +189,4 @@ function updateMeteors(game, dt) {
   }
 }
 
-export { nova, prepareMagic, spellIds, spellText, updateMeteors, updateSpells };
+export { nova, prepareMagic, updateMeteors, updateSpells };

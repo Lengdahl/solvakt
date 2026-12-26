@@ -17,14 +17,17 @@ export const schools = {
   'Foxfire Dart': 0,
   'Falling Sun': 0,
   Ashwing: 0,
+  'Cinder Brand': 0,
   'Ash Altar': 0,
   'Winter Bell': 1,
   'Rime Needle': 1,
   'Snow Dance': 1,
   'Lunar Tide': 1,
+  Frostwheel: 1,
   Veilstep: 1,
   'Jade Tithe': 2,
   'Storm Thread': 2,
+  'Briar Snare': 2,
   'Thorn Knot': 2,
 };
 // Each island offers all six slots, two per boss.

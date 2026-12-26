@@ -11,8 +11,7 @@ import { autoAttack, updateShots } from './projectiles.js';
 import { updateMeteors, updateSpells } from './spells.js';
 
 function collectDrops(dt) {
-  const player = game.player,
-    u = player.upgrade;
+  const player = game.player;
   for (let d of game.drops) {
     let r = dist(player, d);
     if (r < 0.61) {
@@ -25,7 +24,7 @@ function collectDrops(dt) {
       continue;
     }
     if (
-      r < 3.35 * (1 + u[7] * 0.65) * (1 + 0.5 * game.stats[22]) ||
+      r < 3.35 * (1 + 0.5 * game.stats[22]) ||
       d.pull ||
       (!game.boss && game.wave % wavesPerBoss === 0 && game.waveTime > waveSeconds - 2)
     ) {

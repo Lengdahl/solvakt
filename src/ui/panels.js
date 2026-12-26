@@ -36,6 +36,9 @@ function storageNote() {
     : '';
 }
 
+// Talent artwork is ordered fire, nature, frost. Gear uses fire, frost, nature.
+export const spellClass = (school) => 'school' + [0, 2, 1][school];
+
 const iconArt = (n) =>
   '<i aria-hidden="true" class="paint" style="background-position:' +
   (n % 5) * 25 +

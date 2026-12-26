@@ -1,5 +1,6 @@
 import { PI, TAU, sin, cos } from '../../core/math.js';
-import { block, dark, gold, model, pillar, red, section, stone, white } from '../geometry.js';
+import { tyrant } from './dragon.js';
+import { joint, block, dark, gold, model, pillar, red, section, stone, white } from '../geometry.js';
 
 const sides = [-1, 1],
   brass = '#bd7028',
@@ -12,13 +13,6 @@ const sides = [-1, 1],
   plum = '#7627a8',
   pink = '!#ffabd9';
 
-// Assign a rigid joint to new vertices only. The body is shared by every pose.
-function joint(m, id, draw) {
-  const start = m.p.length;
-  draw();
-  m.joints ??= [];
-  for (let i = start; i < m.p.length; i++) m.joints[i] = id;
-}
 function rod(m, a, b, r, c, end = r, squash = 1) {
   section(m, a, b, r, end, c, 6, squash);
 }
@@ -260,48 +254,6 @@ function kite() {
   pillar(m, 0, 0.38, 0, 0.89, 0.02, 0.38, ink, 4);
   pillar(m, 0, 1.27, 0, 0.62, 0.38, 0.015, brass, 4);
   eye(m, 0, 1.19, 0.33, 0.34, fire);
-  return m;
-}
-function tyrant() {
-  const m = model();
-  // Coiled lava wyrm, long jaw and swept obsidian spines.
-  for (let i = 0; i < 12; i++) {
-    const at = (j) => [0.65 * sin((j * TAU) / 12), 0.22 + j * 0.018, 0.58 * cos((j * TAU) / 12) - 0.27];
-    rod(m, at(i), at(i + 1), 0.23, i % 3 === 0 ? red : coal, 0.248);
-  }
-  rod(m, [0, 0.21, -0.37], [0, 1.33, -0.28], 0.462, coal, 0.33);
-  for (let i = 0; i < 5; i++)
-    pillar(
-      m,
-      0,
-      0.48 + i * 0.171,
-      -0.185,
-      0.104,
-      0.424 - i * 0.025,
-      0.381 - i * 0.025,
-      i % 2 ? brass : fire,
-    );
-  stone(m, 0, 1.46, 0.08, 0.92, 0.71, 1.09, coal);
-  block(m, 0, 1.31, 0.61, 0.64, 0.19, 0.82, '#762d2d');
-  block(m, 0, 1.24, 0.66, 0.58, 0.093, 0.78, fire);
-  block(m, 0, 1.11, 0.63, 0.647, 0.123, 0.832, coal);
-  for (const d of sides) {
-    rod(m, [d * 0.105, 1.57, 0.654], [d * 0.385, 1.71, 0.415], 0.077, fire, 0.044);
-    stone(m, d * 0.16, 1.467, 1.017, 0.106, 0.079, 0.062, ink);
-    rod(m, [d * 0.243, 1.34, 1.04], [d * 0.219, 1.084, 1.12], 0.069, white, 0.004);
-    rod(m, [d * 0.28, 1.65, 0.029], [d * 0.67, 2.15, -0.64], 0.158, gold, 0.007);
-    for (let j = 0; j < 3; j++) {
-      rod(m, [d * 0.289, 1.35, 0.95 - j * 0.19], [d * 0.323, 1.14, 0.95 - j * 0.19], 0.06, white, 0.007);
-      rod(
-        m,
-        [d * 0.29, 1.13 + j * 0.16, -0.18],
-        [d * (1.14 - 0.13 * j), 1.34 + 0.227 * j, -0.66],
-        0.18,
-        red,
-        0.005,
-      );
-    }
-  }
   return m;
 }
 function tree() {

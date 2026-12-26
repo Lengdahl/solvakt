@@ -1,14 +1,16 @@
 import { cos, sin, TAU, clamp } from '../core/math.js';
+import { dragonPose } from './dragon-pose.js';
 import { ring, seg } from './drawing.js';
 import { ctx, project, scale } from './viewport.js';
 
 function guardianPose(b, body) {
+  if (b.name === 'Ash Tyrant') return dragonPose(b, body);
   const t = b.motion,
     c = b.cast,
     first = c?.zones[0];
   const wind = c ? clamp(c.time / first.at, 0, 1) * clamp(1 - (c.time - first.at) * 5, 0, 1) : 0;
   const rushing = first?.charge && c.time >= first.at && !first.done;
-  const grounded = ['Oni King', 'Rime Stag', 'Cinder Bull', 'Rootbinder', 'Ash Tyrant'].includes(b.name);
+  const grounded = ['Oni King', 'Rime Stag', 'Cinder Bull', 'Rootbinder'].includes(b.name);
   const y = grounded ? 0.03 + (b.lift || 0) : 0.24 + 0.105 * sin(t * 4) + wind * 0.26;
   const flap = rushing ? -0.35 : 0.28 * sin(t * 6.4) + wind * 0.46;
   const stride = c ? 0 : 0.18 * sin(t * 10);
@@ -104,6 +106,7 @@ function arc(z, start, end, r) {
 }
 function drawAttack(b) {
   const c = b.cast;
+  const [mx, my, mz] = b.name === 'Ash Tyrant' ? dragonPose(b).mouth : [b.x, 1.24, b.z];
   for (const z of c.zones) {
     const t = c.time - z.at;
     if (c.time < z.trackUntil || t > (z.duration || 0) + 0.23 || (t > 0 && z.charge && z.done)) continue;
@@ -117,7 +120,23 @@ function drawAttack(b) {
       if (active) {
         for (let i = 0; i < 11; i++) {
           const a = z.angle - z.half + (2 * z.half * i) / 10;
-          seg(z.x, z.z, 1.24, z.x + sin(a) * z.r, z.z + cos(a) * z.r, 0.06, c.color, 0.1);
+          const x = z.x + sin(a) * z.r,
+            end = z.z + cos(a) * z.r;
+          if (b.name !== 'Ash Tyrant') {
+            seg(mx, mz, my, x, end, 0.06, c.color, 0.1);
+            continue;
+          }
+          // Stagger the flame fronts so the outline of the cone stays legible.
+          const f = 0.25 + 0.74 * ((t * 4.25 + i * 0.37) % 1);
+          const px = mx + (x - mx) * f,
+            pz = mz + (end - mz) * f,
+            py = my * (1 - f);
+          ctx.globalAlpha = 0.36;
+          seg(mx, mz, my, x, end, 0.06, '#ff4014', 0.32);
+          ctx.globalAlpha = 0.74;
+          seg(mx, mz, my, px, pz, py, '#ffad29', 0.17);
+          ctx.globalAlpha = 1;
+          seg(px, pz, py, px + 0.12 * sin(i), pz, py + 0.22 + 0.18 * cos(i + t * 34), '#fff692', 0.078);
         }
       }
     } else if (z.inner > 0) {

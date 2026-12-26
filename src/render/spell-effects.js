@@ -143,6 +143,51 @@ function lightning(e, u) {
   if (q) flare(q[0], q[1], q[2] * 0.3, '#58deff', 1 - u);
 }
 
+function brand(e, age, u) {
+  const r = e.target.s * 0.52,
+    h = (e.target.lift || 0) + 0.4 * e.target.s;
+  const pulse = 1 - ((age * 2) % 1);
+  const alpha = Math.min(1, (1 - u) * 7);
+  for (let i = 0; i < 3; i++) {
+    const a = age * 5 + (i * TAU) / 3;
+    sweep(e.x, h, e.z, r, a, 2.7, r * (1.6 + pulse), '#ff572a', 0.065, alpha);
+  }
+  arcRing(e.x, h + 0.12, e.z, r * (1.4 - 0.4 * pulse), '#ffb438', alpha * pulse);
+  const q = point(e.x, h + 1.65 * r, e.z);
+  if (q) flare(q[0], q[1], q[2] * r * (0.22 + 0.45 * pulse), '#ff6428', alpha, age);
+}
+function frostwheel(e, age, u) {
+  const fade = Math.min(1, 10 * (1 - u));
+  strand(e.trail, '#4eabff', 0.155, fade * 0.65, true);
+  arcRing(e.x, 0.86, e.z, 0.31, '#defaff', fade, 0.065);
+  for (let i = 0; i < 4; i++) {
+    const a = age * 14 + (i * PI) / 2;
+    const at = (d, r, h) => [e.x + sin(a + d) * r, 0.86 + h, e.z + cos(a + d) * r];
+    strand(
+      [at(0, 0.23, 0), at(0.6, 0.61, 0.17), at(-0.2, 0.86, 0), at(0.02, 0.3, -0.05)],
+      '#70eeff',
+      0.083,
+      fade,
+    );
+  }
+}
+function briars(e, u) {
+  const rise = Math.min(1, u * 5),
+    fade = Math.min(1, 2.5 * (1 - u));
+  arcRing(e.x, 0.09, e.z, e.radius * rise, '#7effad', fade, 0.046);
+  for (let i = 0; i < 10; i++) {
+    const a = (TAU * i) / 10,
+      r = e.radius * (0.77 + 0.21 * sin(i * 7)),
+      h = rise * (1.2 + 0.42 * sin(i * 3.5));
+    const at = (d, f, y) => [e.x + r * f * sin(a + d), 0.05 + h * y, e.z + r * f * cos(a + d)];
+    const tip = at(0.25, 0.7, 1);
+    strand([at(0, 0.25, 0), at(0, 1, 0), at(0.19, 1, 0.55), tip], '#42df83', 0.075, fade);
+    strand([at(0.21, 0.9, 0.57), at(0.32, 1, 0.72), at(0.22, 0.86, 0.68)], '#c0fa62', 0.061, fade);
+    const q = point(...tip);
+    if (q) flare(q[0], q[1], q[2] * 0.095, '#95ff7a', fade, a);
+  }
+}
+
 function drawMagic(game, pose) {
   const { time: t, shots, spells } = game;
   ctx.save();
@@ -188,6 +233,9 @@ function drawMagic(game, pose) {
   for (let e of spells) {
     const age = t - e.start,
       u = clamp(age / e.duration, 0, 1);
+    if (e.kind === 'brand' && e.target.hp > 0) brand(e, age, u);
+    if (e.kind === 'wheel') frostwheel(e, age, u);
+    if (e.kind === 'briars') briars(e, u);
     if (e.magic) drawTalentSpell(e, age, u, game.player);
     if (e.kind === 'meteor') drawMeteor(e, age);
     if (e.kind === 'frost') frostSpell(e, age, u);

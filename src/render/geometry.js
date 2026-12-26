@@ -6,6 +6,13 @@ function model() {
   return { p: [], f: [] };
 }
 
+// Assign a rigid joint to new vertices only. The body is shared by every pose.
+export function joint(m, id, draw) {
+  const start = m.p.length;
+  draw();
+  m.joints ??= [];
+  for (let i = start; i < m.p.length; i++) m.joints[i] = id;
+}
 function section(m, a, b, r1, r2, color, n = 6, squash = 1, phi = 0) {
   const axis = unit(diff(b, a)),
     u = unit(cross(axis, Math.abs(axis[2]) < 0.94 ? [0, 0, 1] : [0, 1, 0])),

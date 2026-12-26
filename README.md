@@ -28,7 +28,17 @@ These are Moonlit Shrine values per piece. Each item grants HP and either one sc
 
 The shape of each equipped piece follows its aspect. Epic and Legendary cloaks spread flame feathers, ice shards, leaves or golden plumes when you jump. These effects are cosmetic.
 
-### Choosing area spells
+### Learning spells
+
+Every level offers spells only. Learn a new automatic spell or increase the rank of one you know. The first draw on a fresh mage includes one spell from each school. Later draws offer both learning and upgrading whenever possible. Pause to check spell ranks. Talents and gear still improve your staff between runs.
+
+| School | Spells | How to use the new spell |
+| --- | --- | --- |
+| Fire | Ashwing, Falling Sun, Cinder Brand | Cinder Brand burns the enemy with the most health in range four times. |
+| Frost | Rime Needle, Lunar Tide, Frostwheel | Frostwheel hits once on the way out and once on the way back. Move to steer the return. |
+| Nature | Jade Tithe, Storm Thread, Briar Snare | Briar Snare roots a group around the nearest enemy. Bosses break free sooner. |
+
+Storm Thread casts its own chain lightning, independent of Foxfire Dart.
 
 Falling Sun targets groups. The bright inner circle deals full damage and the outer part fades to 25% damage at the edge. Lunar Tide waits for enemies to enter its range before releasing a full-strength pulse around you.
 

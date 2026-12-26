@@ -72,7 +72,7 @@ test('all three starting spells can trigger against a nearby foe', () => {
   beginRun(0);
   game.foes.length = 1;
   Object.assign(game.foes[0], { x: 0, z: -2, hp: 500, speed: 0 });
-  game.player.upgrade.fill(1, 10, 13);
+  for (const name of ['Ashwing', 'Jade Tithe', 'Rime Needle']) game.player.spellRanks[name] = 1;
   game.player.timers.fill(0, 0, 3);
   tick(0.01);
   const casts = game.spells.filter((e) => e.kind === 'pierce' || e.kind === 'drain');

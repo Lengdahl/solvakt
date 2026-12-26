@@ -103,7 +103,7 @@ test('gear is snapshotted per run and swaps replace a single slot', () => {
 
 test('all damage sources receive their own school bonus once, before the overkill cap', () => {
   game.stats.fill(1);
-  game.player.upgrade.fill(1);
+  for (const name in game.player.spellRanks) game.player.spellRanks[name] = 1;
   assert.deepEqual(
     damageRows(game)
       .map((row) => row.name)

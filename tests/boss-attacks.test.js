@@ -8,6 +8,7 @@ import { startBoss } from '../src/game/encounters.js';
 import { jump } from '../src/game/movement.js';
 import { tick } from '../src/game/simulation.js';
 import { creatures } from '../src/render/models/enemies.js';
+import { dragonPose } from '../src/render/dragon-pose.js';
 
 function setup(region, rank, pattern = 0) {
   changeMode('play');
@@ -142,4 +143,25 @@ test('the Empress switches from petals to rotating strips', () => {
   advance(3.2);
   assert.equal(b.cast.name, 'Thorn Waltz');
   assert.equal(new Set(b.cast.zones.map((z) => z.angle)).size, 4);
+});
+
+test('Ash Tyrant walks on four legs and aims its jaws down every breath cone in either direction', () => {
+  const body = creatures[2][5];
+  for (const part of ['sail', 'claw', 'haunch', 'tail', 'neck', 'jaw'])
+    assert.ok(body.joints.includes(part));
+  const legs = body.p.filter((p, i) => body.joints[i] === 'claw' || body.joints[i] === 'haunch');
+  assert.equal(new Set(legs.map(([x, , z]) => [Math.sign(x), Math.sign(z + 0.7)].join())).size, 4);
+  for (const pattern of [0, 1]) {
+    const b = setup(2, 2, pattern);
+    advance(0.1);
+    for (const z of b.cast.zones) {
+      b.cast.time = z.at;
+      const pose = dragonPose(b, body);
+      assert.ok(body.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+      const [x, y, depth] = pose.mouth;
+      assert.ok(y > 1);
+      assert.ok(Math.abs((x - b.x) * Math.cos(z.angle) - (depth - b.z) * Math.sin(z.angle)) < 1e-6);
+      assert.ok((x - b.x) * Math.sin(z.angle) + (depth - b.z) * Math.cos(z.angle) > 0);
+    }
+  }
 });

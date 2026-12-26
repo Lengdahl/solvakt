@@ -1,28 +1,23 @@
-import { iconOf, spellName } from '../game/progression.js';
-import { spellIds } from '../game/spells.js';
+import { iconOf } from '../game/progression.js';
+import { upgrades } from '../game/upgrades.js';
 import { iconArt } from './panels.js';
 
-// Sprite position, bar color and optional upgrade slot. Passive boosts belong to the hit they modify.
 const sources = [
   ['Foxfire Dart', 0, '#76baff'],
   ['Winter Bell', 22, '#76f1ff'],
   ['Veilstep', 26, '#d392ff'],
-  ['Falling Sun', 12, '#ffb451', 9],
-  ['Lunar Tide', 2, '#acacff', 3],
-  ['Storm Thread', 5, '#66cfff', 4],
-  ['Thorn Knot', iconOf(18), '#8ed79b', null, 18],
-  ['Ash Altar', iconOf(14), '#ff784e', null, 14],
-  ['Snow Dance', iconOf(26), '#7ce4ff', null, 26],
-  ...spellIds.map((id, i) => [spellName(id), iconOf(id), ['#ff965b', '#6decb2', '#81dbff'][i], 10 + i]),
+  ['Thorn Knot', iconOf(18), '#8ed79b', 18],
+  ['Ash Altar', iconOf(14), '#ff784e', 14],
+  ['Snow Dance', iconOf(26), '#7ce4ff', 26],
 ];
 
 function damageRows(run) {
-  return sources
-    .filter(
-      ([name, , , slot, talent]) =>
-        run.damage[name] ||
-        (slot != null ? run.player.upgrade[slot] : talent != null ? run.stats[talent] : true),
-    )
+  const active = sources.filter(
+    ([name, , , talent]) => talent == null || run.stats[talent] || run.damage[name],
+  );
+  for (const { name, icon, color } of upgrades)
+    if (run.player.spellRanks[name] || run.damage[name]) active.push([name, icon, color]);
+  return active
     .map(([name, icon, color]) => ({ name, icon, color, value: run.damage[name] || 0 }))
     .sort((a, b) => b.value - a.value);
 }

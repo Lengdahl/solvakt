@@ -5,7 +5,7 @@ import { setRun } from '../core/session.js';
 import { spawn } from './enemies.js';
 import { profile } from './progression.js';
 import { prepareMagic } from './spells.js';
-import { upgrades } from './upgrades.js';
+import { startingRanks } from './upgrades.js';
 
 function beginRun(region) {
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
@@ -63,7 +63,8 @@ function beginRun(region) {
       pulse: 2,
       dash: 0,
       dashCD: 0,
-      upgrade: Array(upgrades.length).fill(0),
+      spellRanks: startingRanks(stats),
+      cooldowns: {},
     },
   });
   prepareMagic();

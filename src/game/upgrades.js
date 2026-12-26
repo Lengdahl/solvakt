@@ -1,65 +1,100 @@
-import {
-  emberInkPercent,
-  splitScriptPercent,
-  quickBrushPercent,
-  meteorText,
-  lunarPower,
-} from './balance.js';
-import { spellName } from './progression.js';
-import { spellIds } from './spells.js';
+import { pick } from '../core/math.js';
+import { lunarPower, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
+import { schools } from './gear.js';
+import { iconOf, spellName, spellIds } from './progression.js';
 
-const upgrades = [
-  [
-    'Ember Ink',
-    `Add ${emberInkPercent}% of base damage to each bolt.`,
-    6,
-    'M12 22C2 21 3 12 8 8c0 3 2 4 2 4S9 6 14 2c-1 6 6 6 6 13 0 4-4 7-8 7Zm0 0q-5-3 1-9 5 7-1 9',
-  ],
-  [
-    'Split Script',
-    `Fire an extra bolt for ${splitScriptPercent}% damage per cast.`,
-    3,
-    'M4 19 14 9m-4 0h4v4M10 21l10-10m-4 0h4v4M2 14 12 4M8 4h4v4',
-  ],
-  [
-    'Quick Brush',
-    `Cast bolts ${quickBrushPercent}% faster.`,
-    5,
-    'M4 8a9 9 0 1 1-1 7M12 7v5l5 2M1 3h7M1 7h4',
-  ],
-  [
-    'Lunar Tide',
-    `Pulse for ${lunarPower(1)} damage to nearby enemies.`,
-    5,
-    'M9 10a4 4 0 1 0 6 4M5 6a9 9 0 1 0 13 0M12 1l2 5-2 2-2-2z',
-  ],
-  ['Storm Thread', 'Bolts jump to one more enemy.', 4, 'm14 2-11 12h8l-1 8 11-13h-9z'],
-  [
-    'Spring Water',
-    'Gain 25 max health and restore 45 health.',
-    5,
-    'M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5zM9 12h6m-3-3v6',
-  ],
-  [
-    'Crane Stride',
-    'Move 12% faster and shorten Veilstep’s cooldown.',
-    4,
-    'M2 8h11c6 0 4-8-1-5M2 12h17c5 0 4-7 0-5M5 16h10c5 0 3 8-1 5',
-  ],
-  [
-    'Spirit Lure',
-    'Increase crystal pickup range by 65%.',
-    3,
-    'M5 3v10a7 7 0 1 0 14 0V3h-5v10a2 2 0 1 1-4 0V3zM5 7h5m4 0h5',
-  ],
-  ['Paper Armor', 'Take 15% less damage.', 4, 'M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM7 12l4 4 6-7'],
-  [
-    'Falling Sun',
-    meteorText(1),
-    5,
-    'M20 3 10 5 5 9a6 6 0 1 0 10 10l4-5 2-6m-9 4 9-9M9 10l6-6M6 15a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
-  ],
+const pactEffects = [
+  (n) => `Send a phoenix through enemies for ${n} damage`,
+  (n) => `Drain nearby enemies for ${n} damage and heal up to 6 HP`,
+  (n) => `Pierce enemies for ${n} damage and freeze them`,
 ];
-for (const id of spellIds) upgrades.push([spellName(id), '', 4]);
+function spell(name, icon, color, describe, max = 4, talent = null) {
+  return { name, icon, color, describe, max, talent, school: schools[name] };
+}
+function wild(name, icon, color, text) {
+  return spell(name, icon, color, (rank) => {
+    const values = wildMagic[name](rank);
+    return `${text(values)} every ${Number(values.delay.toFixed(2))}s.`;
+  });
+}
 
-export { upgrades };
+// The same entries drive selection, the pause menu and the damage report.
+export const upgrades = [
+  spell('Falling Sun', 2, '#ffb451', meteorText, 5),
+  spell(
+    'Lunar Tide',
+    20,
+    '#acacff',
+    (r) =>
+      `Pulse for ${lunarPower(r)} damage ${r > 1 ? 'in a wider area' : 'around you'} every ${(3.35 - r * 0.14).toFixed(2)}s.`,
+    5,
+  ),
+  ...spellIds.map((id, j) =>
+    spell(
+      spellName(id),
+      iconOf(id),
+      ['#ff965b', '#6decb2', '#81dbff'][j],
+      (r) => `${pactEffects[j](spellPower(j, r))} every ${spellDelay(j, r)}s.`,
+      4,
+      id,
+    ),
+  ),
+  wild(
+    'Storm Thread',
+    15,
+    '#66cfff',
+    ({ power, targets }) => `Chain lightning through up to ${targets} foes for ${power} damage each`,
+  ),
+  wild(
+    'Cinder Brand',
+    4,
+    '#ff8156',
+    ({ power, pulses }) => `Burn the toughest foe for ${pulses} hits of ${power} damage`,
+  ),
+  wild(
+    'Frostwheel',
+    28,
+    '#78dfff',
+    ({ power }) => `Throw a returning blade for ${power} damage each way`,
+  ),
+  wild(
+    'Briar Snare',
+    16,
+    '#7df196',
+    ({ power, hold }) => `Root a group for ${Number(hold.toFixed(1))}s and deal ${power} damage`,
+  ),
+];
+
+export function startingRanks(stats) {
+  return Object.fromEntries(upgrades.map((s) => [s.name, s.talent == null ? 0 : stats[s.talent]]));
+}
+
+export function spellChoices(ranks) {
+  const pool = upgrades.filter((s) => ranks[s.name] < s.max);
+  const choices = [];
+  function take(options) {
+    if (!options.length) return;
+    const spell = pick(options);
+    choices.push(spell);
+    pool.splice(pool.indexOf(spell), 1);
+  }
+  // Start with a choice of all three schools, then offer both depth and variety.
+  if (!Object.values(ranks).some(Boolean)) {
+    for (const school of [0, 1, 2]) take(pool.filter((s) => s.school === school));
+  } else {
+    take(pool.filter((s) => ranks[s.name]));
+    take(pool.filter((s) => !ranks[s.name]));
+  }
+  while (choices.length < 3 && pool.length) take(pool);
+  return choices;
+}
+
+export function learnSpell(player, spell) {
+  const { name, talent, max } = spell;
+  if (player.spellRanks[name] >= max) return;
+  player.spellRanks[name]++;
+  if (name === 'Lunar Tide') player.pulse = 0.1;
+  else if (name === 'Falling Sun') player.meteor = 0.24;
+  else if (talent != null) player.timers[spellIds.indexOf(talent)] = 0.18;
+  else player.cooldowns[name] = 0.18;
+}

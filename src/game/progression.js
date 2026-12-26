@@ -8,6 +8,7 @@ const paths = ['Arcana', 'Vitality', 'Finesse'];
 // The first nine IDs keep the same meaning and rank limits as the original save.
 // Separate starting talents from the spells granted by those talents.
 const grantedSpells = { 9: 'Ashwing', 15: 'Jade Tithe', 21: 'Rime Needle' };
+export const spellIds = Object.keys(grantedSpells).map(Number);
 const spellName = (id) => grantedSpells[id] || talents[id][0];
 const talents = [
   ['Kindling', 'Bolts deal 12% more damage per rank.', 2],

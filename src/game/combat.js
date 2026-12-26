@@ -53,10 +53,7 @@ function hurt(n) {
   game.shake = 0.34;
   player.hp = Math.max(
     0,
-    player.hp -
-      Math.round(
-        n * (1 + 0.095 * game.region) * (1 - player.upgrade[8] * 0.15) * (1 - 0.1 * game.stats[5]),
-      ),
+    player.hp - Math.round(n * (1 + 0.095 * game.region) * (1 - 0.1 * game.stats[5])),
   );
   if (game.stats[18]) {
     ripple(player, 4, '#70faad');

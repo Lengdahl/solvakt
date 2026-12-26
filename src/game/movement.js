@@ -69,24 +69,19 @@ function dash() {
   game.spells.push(player.blink);
   player.dash = 0.2;
   player.immune = Math.max(player.immune, 0.4);
-  player.dashCD = (3.1 - 0.38 * player.upgrade[6] - 0.25 * game.stats[7]) / (1 + game.stats[24]);
+  player.dashCD = (3.1 - 0.25 * game.stats[7]) / (1 + game.stats[24]);
   player.touched = new Set();
   playTone(650, 65, 0.27, 0.078, 'triangle');
 }
 
 function movePlayer(dt) {
-  const player = game.player,
-    u = player.upgrade;
+  const player = game.player;
   follow(dt);
   turnCamera(dt * 2.35 * (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))));
   player.lean +=
     (0.38 * (Number(keys.has('KeyA')) - Number(keys.has('KeyD')) - stickX) - player.lean) * dt * 10;
   let [dx, dz, v] = direction(),
-    speed =
-      v *
-      (4.35 + 0.522 * u[6]) *
-      (1 + 0.06 * game.stats[6]) *
-      (player.chillUntil > game.time ? 0.61 : 1);
+    speed = v * 4.35 * (1 + 0.06 * game.stats[6]) * (player.chillUntil > game.time ? 0.61 : 1);
   if (player.dash > 0) {
     dx = player.dx;
     dz = player.dz;

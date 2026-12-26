@@ -683,13 +683,14 @@ h1 {
 #panel button:disabled:hover {
   filter: none;
 }
-.choices button.meteorCard {
-  background: radial-gradient(at 50% 0, #903c2d, #361b27 65%);
-  border-color: #fca450;
+.choices button {
+  background:
+    radial-gradient(ellipse at 50% 0, var(--fog), transparent 82%), linear-gradient(#192f45, #0d1d30);
+  border-color: color-mix(in srgb, var(--hue) 58%, #253752);
 }
-.choices .meteorCard svg {
-  color: #ffb453;
-  filter: drop-shadow(0 0 7px #ff712a);
+.choices small {
+  color: var(--hue);
+  font-weight: 700;
 }
 @media (max-width: 360px) {
   #overlay {

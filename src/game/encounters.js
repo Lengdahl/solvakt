@@ -88,7 +88,7 @@ function resolveBoss() {
   game.spawn = 2.25;
   heal(game, 22);
   player.immune = Math.max(player.immune, 2);
-  // A guaranteed level-up lets the player choose a power before the next pair of waves.
+  // A guaranteed level-up lets the player choose a spell before the next pair of waves.
   player.xp += player.need;
   for (const d of game.drops) d.pull = true;
   hint(boss.name + ' defeated · Wave ' + game.wave, 2.3);

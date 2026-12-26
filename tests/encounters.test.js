@@ -72,16 +72,19 @@ test('report credits bonuses, ignores overkill and resets for the next run', () 
 });
 test('all equipped attacks appear separately, including retaliation and both damaging ultimates', () => {
   setup();
-  game.player.upgrade.fill(1);
+  for (const name in game.player.spellRanks) game.player.spellRanks[name] = 1;
   game.stats.fill(1);
   const names = damageRows(game).map((r) => r.name);
-  assert.equal(new Set(names).size, 12);
+  assert.equal(new Set(names).size, 15);
   for (const name of [
     'Ashwing',
     'Jade Tithe',
     'Rime Needle',
     'Thorn Knot',
     'Storm Thread',
+    'Frostwheel',
+    'Briar Snare',
+    'Cinder Brand',
     'Ash Altar',
     'Snow Dance',
   ])

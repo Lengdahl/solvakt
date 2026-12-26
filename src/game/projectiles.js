@@ -1,4 +1,4 @@
-import { boltDamage, lunarPower, quickBrushPercent } from './balance.js';
+import { boltDamage, lunarPower } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -25,29 +25,26 @@ function fire(f, k) {
     trail: [],
     times: [],
     index: k,
-    // Snapshot the source so a level-up in flight cannot turn Fourfold into a split bolt.
-    split: k > 0 && k <= player.upgrade[1],
   });
 }
 
 function autoAttack(dt) {
-  const player = game.player,
-    u = player.upgrade;
+  const player = game.player;
   if ((player.cd -= dt) <= 0) {
     let target = nearest(player, new Set(), 6.75);
     if (target) {
-      player.cd = 0.5 / (1 + quickBrushPercent / 100) ** u[2] / (1 + 0.07 * game.stats[1]);
+      player.cd = 0.5 / (1 + 0.07 * game.stats[1]);
       playTone(850, 210, 0.117, 0.014, 'triangle');
       player.casts++;
-      for (let k = 0; k <= u[1] + (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++)
-        fire(target, k);
+      for (let k = 0; k <= (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++) fire(target, k);
     }
   }
-  if (u[3] && (player.pulse -= dt) <= 0) {
-    const r = 2.8 + u[3] * 0.57;
+  const rank = player.spellRanks['Lunar Tide'];
+  if (rank && (player.pulse -= dt) <= 0) {
+    const r = 2.8 + rank * 0.57;
     // Keep the pulse ready while the mage is out of range.
     if (!game.foes.some((f) => f.hp > 0 && dist(player, f) <= r)) return;
-    player.pulse = 3.35 - u[3] * 0.14;
+    player.pulse = 3.35 - rank * 0.14;
     game.spells.push({
       kind: 'moon',
       x: player.x,
@@ -56,14 +53,12 @@ function autoAttack(dt) {
       start: game.time,
       duration: 0.52,
     });
-    for (let f of game.foes) if (dist(player, f) <= r) hit(f, lunarPower(u[3]), 'Lunar Tide');
+    for (let f of game.foes) if (dist(player, f) <= r) hit(f, lunarPower(rank), 'Lunar Tide');
     playTone(150, 660, 0.35, 0.042);
   }
 }
 
 function updateShots(dt) {
-  const player = game.player,
-    u = player.upgrade;
   for (let b of game.shots) {
     b.life -= dt;
     if ((b.delay -= dt) > 0) continue;
@@ -90,24 +85,8 @@ function updateShots(dt) {
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      const damage = boltDamage(u[0], b.split) * (1 + 0.12 * game.stats[0]);
+      const damage = boltDamage * (1 + 0.12 * game.stats[0]);
       hit(f, damage, 'Foxfire Dart');
-      let visited = new Set([f]);
-      for (let k = 0; k < u[4]; k++) {
-        let alt = nearest(f, visited, 4.2);
-        if (!alt) break;
-        game.spells.push({
-          kind: 'arc',
-          from: [f.x, enemyHeight(f), f.z],
-          to: [alt.x, enemyHeight(alt), alt.z],
-          start: game.time,
-          duration: 0.23,
-          seed: f.seed,
-        });
-        hit(alt, damage * 0.8, 'Storm Thread');
-        visited.add(alt);
-        f = alt;
-      }
       b.life = 0;
       continue;
     }

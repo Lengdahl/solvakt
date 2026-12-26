@@ -20,11 +20,12 @@ import {
   rival,
   saveProgress,
   slotOf,
+  spellIds,
   spellName,
   spend,
   talents,
 } from '../game/progression.js';
-import { spellIds } from '../game/spells.js';
+
 import { menu } from './lobby.js';
 import { button, iconArt, panel, storageNote } from './panels.js';
 

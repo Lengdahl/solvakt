@@ -16,14 +16,14 @@ import {
   spellName,
 } from '../game/progression.js';
 import { beginRun } from '../game/run.js';
-import { spellIds } from '../game/spells.js';
+import { upgrades } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
 import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
 import { renderScene } from '../render/scene.js';
 import { clock, updateHud } from './hud.js';
 import { menu } from './lobby.js';
-import { button, iconArt, panel, setMode, storageNote } from './panels.js';
+import { button, iconArt, spellClass, panel, setMode, storageNote } from './panels.js';
 import { skillMenu } from './skill-tree.js';
 
 function score(win = false) {
@@ -43,28 +43,31 @@ function summary() {
 }
 
 function spellSummary() {
-  const spells = [];
-  for (const [j, id] of spellIds.entries()) {
-    const rank = game.player.upgrade[10 + j],
-      ult = lanes[j][8];
-    if (rank) spells.push([id, 'Rank ' + rank + ' / 4']);
-    if (game.stats[ult]) spells.push([ult, 'Ultimate']);
+  const spells = upgrades
+    .filter((s) => game.player.spellRanks[s.name])
+    .map((s) => ({
+      name: s.name,
+      icon: s.icon,
+      style: spellClass(s.school),
+      label: `Rank ${game.player.spellRanks[s.name]} / ${s.max}`,
+    }));
+  for (const lane of lanes) {
+    const ult = lane[8];
+    if (game.stats[ult])
+      spells.push({
+        name: spellName(ult),
+        icon: iconOf(ult),
+        style: 'school' + branchOf(ult),
+        label: 'Ultimate',
+      });
   }
   if (!spells.length) return '';
   return (
     '<div class="spellList">' +
     spells
       .map(
-        ([id, n]) =>
-          '<div class="school' +
-          branchOf(id) +
-          '">' +
-          iconArt(iconOf(id)) +
-          '<span>' +
-          spellName(id) +
-          '<small>' +
-          n +
-          '</small></span></div>',
+        ({ name, icon, style, label }) =>
+          `<div class="${style}">${iconArt(icon)}<span>${name}<small>${label}</small></span></div>`,
       )
       .join('') +
     '</div>'
