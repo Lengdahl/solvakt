@@ -9,6 +9,9 @@ const gearId = (region, rank, slot, aspect, tier) => [region, rank, codes[slot],
 export const qualities = ['Uncommon', 'Rare', 'Epic', 'Legendary'];
 export const aspects = ['Fire', 'Frost', 'Nature', 'Healing'];
 export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e'];
+// Each island adds one point to both stats. Quality makes the bigger jump.
+const healthByTier = [5, 8, 12, 17];
+const powerByTier = [7, 11, 16, 22];
 const prefixes = ['Ember', 'Rime', 'Grove', 'Dawn'];
 export const schools = {
   'Foxfire Dart': 0,
@@ -43,7 +46,6 @@ for (const [region, map] of regions.entries()) {
       for (let aspect = 0; aspect < 4; aspect++)
         for (let tier = 0; tier < 4; tier++) {
           const id = gearId(region, rank, slot, aspect, tier);
-          const level = region + tier;
           catalogue.set(
             id,
             Object.freeze({
@@ -55,8 +57,8 @@ for (const [region, map] of regions.entries()) {
               region,
               rank,
               name: prefixes[aspect] + ' ' + pieces[slot],
-              hp: 2 + Math.floor(level / 2),
-              power: 3 + level + (aspect === 3 ? 2 : 0),
+              hp: healthByTier[tier] + region,
+              power: powerByTier[tier] + region + (aspect === 3 ? 3 : 0),
             }),
           );
         }

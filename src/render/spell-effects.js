@@ -152,7 +152,7 @@ function drawMagic(game, pose) {
   if (q) {
     let [x, y, k] = q,
       power = pose.release + 0.45 * pose.charge + pose.frost * 0.65,
-      col = pose.blink ? '#bd61ff' : '#21beff';
+      col = pose.blink ? '#bd61ff' : pose.m.staffLight || '#21beff';
     glow(ctx, x, y, k * (0.31 + 0.25 * power + 0.023 * sin(t * 6)), col, 0.55);
     flare(x, y, k * (0.087 + 0.19 * power), col, 0.78, t * 0.83);
     if (power > 0.08)

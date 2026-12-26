@@ -45,7 +45,7 @@ function sources(slot) {
 
 function stats(gear) {
   const { hp, bonus } = gearStats(gear);
-  return `<div class="gearStats"><div>Max HP<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
+  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
   <details class="gearSchools"><summary>Which spells get bonuses?</summary>${aspects
     .map(
       (a, i) =>
@@ -74,11 +74,11 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
     const counts = slots.map((_, i) => items.filter((piece) => piece.slot === i).length);
     const selected = filter >= 0;
     const matches = items.filter((item) => !selected || item.slot === filter);
-    if (selected) matches.sort((a, b) => b.power - a.power);
+    if (selected) matches.sort((a, b) => b.tier - a.tier || b.region - a.region || b.power - a.power);
     const ordered = matches.sort((a, b) => Number(b.id === initial) - Number(a.id === initial));
     function slotButton(slot, i) {
       const item = itemOf(gear.worn[i]);
-      return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? item.name : 'Empty'} · ${counts[i]} collected">
+      return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected">
         ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);

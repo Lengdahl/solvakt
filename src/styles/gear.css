@@ -161,9 +161,54 @@
   stroke: #ffe8b1;
   filter: drop-shadow(0 2px 1px #0009);
 }
-.gearIcon path:first-child {
+.gearIcon svg > path:first-child {
   fill: color-mix(in srgb, var(--dye) 74%, #0c173c);
   stroke: #fff2ba;
+}
+.gearIcon .jewel {
+  stroke: #291a39;
+  stroke-width: 1;
+  fill: #fffce5;
+}
+.gearIcon .wings {
+  fill: var(--quality);
+  stroke: #381e55;
+  stroke-width: 0.9;
+}
+.gearIcon .rays {
+  stroke: #fff6aa;
+  stroke-width: 1.1;
+}
+.q1 .gearIcon svg > path:first-child {
+  stroke: #d7efff;
+}
+.q2 .gearIcon svg > path:first-child {
+  stroke: #edd4ff;
+}
+.q3 .gearIcon svg > path:first-child {
+  stroke: #ffd879;
+}
+:is(.q2, .q3) .gearIcon {
+  box-shadow:
+    inset 0 0 0 2px #091328,
+    inset 0 0 11px color-mix(in srgb, var(--quality) 58%, transparent),
+    0 0 9px color-mix(in srgb, var(--quality) 30%, transparent);
+}
+.q3 .gearIcon {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in srgb, var(--dye) 55%, #29142a),
+    #361923 81%
+  );
+  border: 2px solid #ffc367;
+}
+.gearSlot:is(.q1, .q2, .q3) > span:nth-child(2) {
+  color: var(--quality);
+}
+.gearStats .extraHP {
+  color: #81eba5;
+  font-size: 0.76em;
+  white-space: nowrap;
 }
 .empty .gearIcon {
   background: #081528cf;
@@ -171,7 +216,7 @@
 .empty .gearIcon svg {
   stroke: #8da5bc;
 }
-.empty .gearIcon path:first-child {
+.empty .gearIcon svg > path:first-child {
   fill: #233951;
   stroke: #b0c1d4;
 }

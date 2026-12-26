@@ -87,14 +87,14 @@ test('gear is snapshotted per run and swaps replace a single slot', () => {
   toggleGear(staff);
   assert.equal(game.player.max, 100);
   beginRun(0);
-  assert.equal(game.player.max, 107);
-  assert.equal(game.player.hp, 107);
-  assert.deepEqual(game.gear.bonus, [4, 0, 5, 5]);
+  assert.equal(game.player.max, 125);
+  assert.equal(game.player.hp, 125);
+  assert.deepEqual(game.gear.bonus, [11, 0, 16, 10]);
   const pose = magePose(game);
   assert.ok(pose.m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
   toggleGear(hood);
-  assert.deepEqual(game.gear.bonus, [4, 0, 5, 5]);
-  assert.deepEqual(gearStats(profile.gear).bonus, [0, 6, 5, 5]);
+  assert.deepEqual(game.gear.bonus, [11, 0, 16, 10]);
+  assert.deepEqual(gearStats(profile.gear).bonus, [0, 22, 16, 10]);
   toggleGear(hood);
   toggleGear('3-0-0-0-3');
   assert.equal(profile.gear.worn[1], null);
@@ -127,7 +127,7 @@ test('small healing bonuses carry across ticks and never exceed max health', () 
   beginRun(0);
   game.player.hp = 10;
   for (let n = 0; n < 10; n++) heal(game, 2);
-  assert.equal(game.player.hp, 31);
+  assert.equal(game.player.hp, 32);
   heal(game, 100);
   assert.equal(game.player.hp, game.player.max);
   assert.equal(game.player.healRemainder, 0);
@@ -183,11 +183,67 @@ test('0.12 loadouts retain each active slot, including old gloves, without retir
   assert.deepEqual(gear.worn, [staff, hat, mantle, worn[4], worn[3], worn[6]]);
   assert.equal(gear.owned.length, 6);
   assert.equal(gear.archived.length, 6);
-  assert.deepEqual(gearStats(gear), { hp: 13, bonus: [8, 3, 5, 10] });
+  assert.deepEqual(gearStats(gear), { hp: 43, bonus: [22, 7, 16, 20] });
   assert.deepEqual(readGear(JSON.parse(JSON.stringify(gear))), gear);
   profile.gear = gear;
   beginRun(0);
-  assert.equal(game.player.hp, 113);
+  assert.equal(game.player.hp, 143);
   const pose = magePose(game);
   assert.ok(pose.m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+});
+
+test('quality upgrades change the model and stats independently for each slot', () => {
+  const codes = ['0-2-10', '0-0-0', '0-1-2', '0-2-4', '0-1-3', '0-0-6'];
+  for (const [slot, prefix] of codes.entries()) {
+    let count = 0;
+    for (let tier = 0; tier < 4; tier++) {
+      const id = prefix + '-0-' + tier;
+      const worn = slots.map((_, i) => (i === slot ? id : null));
+      profile.gear = readGear({ owned: [id], worn });
+      beginRun(0);
+      assert.equal(game.player.max, 100 + [5, 8, 12, 17][tier]);
+      assert.equal(game.gear.bonus[0], [7, 11, 16, 22][tier]);
+      assert.equal(itemOf(prefix + '-3-' + tier).power, [10, 14, 19, 25][tier]);
+      assert.ok(game.mage.p.length > count, slots[slot] + ' tier ' + tier);
+      count = game.mage.p.length;
+    }
+  }
+});
+
+test('one first-island fire item makes a base bolt lethal to the first wave', () => {
+  const id = '0-0-0-0-0';
+  const victim = () => Object.assign(spawn(0, 0, 2), { speed: 0 });
+  const plain = victim();
+  game.player.cd = 0;
+  for (let i = 0; i < 20; i++) tick(1 / 60);
+  assert.equal(plain.hp, 1);
+  profile.gear = readGear({ owned: [id], worn: [null, id] });
+  beginRun(0);
+  game.foes = [];
+  const geared = victim();
+  game.player.cd = 0;
+  for (let i = 0; i < 20; i++) tick(1 / 60);
+  assert.equal(geared.hp, 0);
+  assert.equal(game.damage['Foxfire Dart'], 16);
+});
+
+test('a legendary outfit follows the moving mage and its twin crystals orbit in combat', () => {
+  const worn = ['3-2-10-0-3', '3-0-0-1-3', '3-1-2-2-3', '3-2-4-1-3', '3-1-3-0-3', '3-0-6-3-3'];
+  profile.gear = readGear({ owned: worn, worn });
+  beginRun(3);
+  assert.deepEqual(game.gear, { hp: 120, bonus: [50, 50, 25, 28] });
+  const m = game.mage;
+  const i = m.satellites;
+  const atRest = magePose(game).vertex(m.p[i], i);
+  game.time = 0.4;
+  assert.notDeepEqual(magePose(game).vertex(m.p[i], i), atRest);
+  for (const motion of [
+    { run: 1, stride: 1.9 },
+    { y: 1.45, jumpTime: 0.33 },
+    { castTime: 0.32, frostTime: 0.18 },
+  ]) {
+    Object.assign(game.player, motion);
+    const pose = magePose(game);
+    assert.ok(m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+  }
 });

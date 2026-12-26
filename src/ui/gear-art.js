@@ -24,10 +24,27 @@ const glyphs = [
     'M10 21h15M15 16l2-3 3 3-3 3Z',
   ],
 ];
+// Place each jewel on the matching piece, from the staff's tip to the glove's cuff.
+const jewels = [
+  [21, 11],
+  [17, 18],
+  [16, 16],
+  [16, 14],
+  [16, 15],
+  [17, 19],
+];
+function ornament(slot, tier) {
+  if (!tier) return '';
+  const [x, y] = jewels[slot];
+  const wings = tier >= 2 ? '<path class="wings" d="M-1 0 -7 -4 -5 0 -2 2 0 5 2 2 5 0 7 -4 1 0Z"/>' : '';
+  const rays = tier === 3 ? '<path class="rays" d="M0 -8V7M-8 0H8M-5 -5L5 5M-5 5L5 -5"/>' : '';
+  return `<g transform="translate(${x} ${y})">${wings}${rays}<path class="jewel" d="M0 -4 3 0 0 4 -3 0Z"/></g>`;
+}
+
 export function gearIcon(slot, item) {
   const [shape, trim] = glyphs[slot];
   const gem = item ? dyes[item.aspect] : '#8ba1b5';
-  return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/></svg></span>`;
+  return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }
 export function itemInfo(item) {
   return `<span class="itemInfo"><strong>${item.name}</strong><span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span></span>`;

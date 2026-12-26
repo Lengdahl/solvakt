@@ -101,7 +101,22 @@ function magePose(game) {
       return legs[k](v, i, m.legs[k]);
     }
     let [x, y, z] = v;
-    if (i >= m.staff) return body(...staff(v));
+    if (i >= m.staff) {
+      // The paired crystals orbit the focus in staff space, including during casts.
+      if (i >= m.satellites) {
+        const a = t * 2.35,
+          dx = x - 0.713,
+          dz = z + 0.39;
+        return body(
+          ...staff([
+            0.713 + dx * cos(a) - dz * sin(a),
+            y + 0.19 * dx * sin(2 * a),
+            -0.39 + dx * sin(a) + dz * cos(a),
+          ]),
+        );
+      }
+      return body(...staff(v));
+    }
     if (i >= m.right[0] && i < m.right[1]) {
       const f = clamp((-z + 0.025) / 0.41, 0, 1);
       return body(x + 0.095 * frost * f, y + lift * f, z - (0.09 * kick + 0.15 * swing) * f);

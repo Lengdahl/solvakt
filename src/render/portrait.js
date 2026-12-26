@@ -10,7 +10,7 @@ export function portrait(canvas, worn, angle) {
     pixels = new Uint32Array(img.data.buffer),
     depth = new Float32Array(w * h);
   const m = dressedMage(worn),
-    k = h / 2.95;
+    k = h / (m.regal ? 3.11 : 2.95);
   function paint() {
     const a = PI + angle.value,
       c = cos(a),

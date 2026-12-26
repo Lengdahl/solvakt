@@ -17,6 +17,15 @@ The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each boss dro
 
 Each piece adds maximum HP and a percentage bonus to fire, frost, nature or healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
 
+| Quality | Max HP | School damage | Healing | Appearance |
+| --- | ---: | ---: | ---: | --- |
+| Uncommon | +5 | +7% | +10% | Dyed fabric and bronze details |
+| Rare | +8 | +11% | +14% | Silver trim and gems |
+| Epic | +12 | +16% | +19% | Violet metal, layered armor and a crystal focus |
+| Legendary | +17 | +22% | +25% | Gold rays, a halo and orbiting staff crystals |
+
+These are Moonlit Shrine values per piece. Each item grants HP and either one school bonus or healing. Each later island adds 1 HP and one percentage point to that bonus. Existing drops use the updated stats automatically.
+
 ### Reading boss attacks
 
 The bar under the attack cue fills before the first strike. Move out of marked lanes and cones, jump low shockwaves or use Veilstep to pass through danger.

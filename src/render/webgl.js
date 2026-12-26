@@ -225,7 +225,8 @@ function makeRenderer() {
     gl.uniform2f(loc.lens, (2 * fl) / RW, (2 * fl) / RH);
     gl.uniform3fv(loc.staff, pose.tip);
     const a = 0.27 + 0.85 * pose.release + 0.44 * pose.charge + pose.frost;
-    gl.uniform3f(loc.spell, 0.06 * a, 0.55 * a, a);
+    const [red, green, blue] = pose.m.radiance || [0.06, 0.55, 1];
+    gl.uniform3f(loc.spell, red * a, green * a, blue * a);
     let e;
     for (let i = game.spells.length - 1; i >= 0; i--) {
       const s = game.spells[i];

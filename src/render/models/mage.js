@@ -1,3 +1,4 @@
+import { cloak, coronet, focus, gauntlet, pauldrons, vestments } from './regalia.js';
 import { dyes, itemOf } from '../../game/gear.js';
 import { PI, cos, sin } from '../../core/math.js';
 import { model, pillar, red, section, stone } from '../geometry.js';
@@ -8,11 +9,13 @@ const silk = '#274dc6',
   ice = '!#67faff';
 
 function wizard(worn = []) {
+  const [weapon, hat, shoulders, chest, cape, hands] = worn.map(itemOf);
   const dye = (slot, base) => (worn[slot] ? dyes[itemOf(worn[slot]).aspect] : base);
   const fabric = (slot, base) =>
     worn[slot] ? ['#b33625', '#3584ca', '#217f68', '#bf7a2c'][itemOf(worn[slot]).aspect] : base;
   const m = model(),
     hem = 0.31;
+  m.regal = hat?.tier === 3 || weapon?.tier === 3;
   m.legs = [];
   const trim = (x, y, z, h, r, c) => pillar(m, x, y, z, h, r, r, c, 12);
   const rod = (a, b, r, t, c) => section(m, a, b, r, t, c, 7);
@@ -54,12 +57,14 @@ function wizard(worn = []) {
     );
   }
   stone(m, 0, 0.69, 0.402, 0.075, 0.105, 0.06, ice);
+  if (chest) vestments(m, chest);
   for (let d of [-1, 1]) {
     let armStart = m.p.length;
     let arm = d > 0 ? -0.18 : -0.015;
     rod([d * 0.32, 1.37, 0], [d * 0.5, 1.05, arm], 0.167, 0.137, navy);
     rod([d * 0.49, 1.05, arm], [d * 0.61, d > 0 ? 1.18 : 0.85, arm - 0.19], 0.146, 0.092, silk);
     stone(m, d * 0.62, d > 0 ? 1.18 : 0.83, arm - 0.21, 0.17, 0.19, 0.2, dye(5, '#763f35'));
+    if (hands) gauntlet(m, hands, d, arm);
     m[d > 0 ? 'right' : 'left'] = [armStart, m.p.length];
     for (let i = 0; i < 2; i++) {
       let x = d * (0.42 - i * 0.046),
@@ -68,30 +73,33 @@ function wizard(worn = []) {
       pillar(m, x, y, 0, 0.035, 0.221, 0.209, edge, 8, 1.14);
     }
     stone(m, d * 0.4, 1.43, 0.167, 0.117, 0.13, 0.087, ice);
+    if (shoulders) pauldrons(m, shoulders, d);
   }
   // Scarf, collar and wind-blown ends.
   pillar(m, 0, 1.436, 0, 0.14, 0.302, 0.266, fabric(4, red), 10);
   m.scarf = m.p.length;
-  for (let d of [0, 1]) {
-    const at = (t) => [
-      -0.14 - (0.51 + d * 0.19) * t,
-      1.5 - (0.6 - 0.19 * d) * t + 0.06 * sin(5 * t),
-      0.201 + 0.67 * t,
-    ];
-    for (let i = 0; i < 8; i++) {
-      let f = i / 8;
-      section(
-        m,
-        at(f),
-        at(f + 0.125),
-        0.09 - 0.054 * f,
-        0.093 - 0.055 * (f + 0.125),
-        i === 6 ? edge : d ? dye(4, '#fa4e2d') : fabric(4, '#c91b23'),
-        7,
-        0.33,
-      );
+  if (cape) cloak(m, cape, fabric(4, red));
+  else
+    for (let d of [0, 1]) {
+      const at = (t) => [
+        -0.14 - (0.51 + d * 0.19) * t,
+        1.5 - (0.6 - 0.19 * d) * t + 0.06 * sin(5 * t),
+        0.201 + 0.67 * t,
+      ];
+      for (let i = 0; i < 8; i++) {
+        let f = i / 8;
+        section(
+          m,
+          at(f),
+          at(f + 0.125),
+          0.09 - 0.054 * f,
+          0.093 - 0.055 * (f + 0.125),
+          i === 6 ? edge : d ? dye(4, '#fa4e2d') : fabric(4, '#c91b23'),
+          7,
+          0.33,
+        );
+      }
     }
-  }
   m.head = m.p.length;
   stone(m, 0, 1.698, -0.025, 0.47, 0.48, 0.455, '#231b40');
   for (let d of [-1, 1]) stone(m, d * 0.089, 1.669, -0.236, 0.079, 0.049, 0.033, ice);
@@ -103,6 +111,7 @@ function wizard(worn = []) {
   rod([0.055, 2.275, 0.039], [-0.107, 2.51, 0.068], 0.19, 0.084, fabric(1, silk));
   rod([-0.107, 2.51, 0.068], [-0.32, 2.485, 0.084], 0.09, 0.004, edge);
   stone(m, 0, 1.956, 0.321, 0.122, 0.153, 0.095, ice, 5);
+  if (hat) coronet(m, hat);
   // Crescent staff with a hovering crystal.
   m.staff = m.p.length;
   let h = 0,
@@ -117,6 +126,7 @@ function wizard(worn = []) {
   }
   pillar(m, x, 1.907 + h, -0.39, 0.18, 0.004, 0.105, worn[0] ? '!' + dye(0, ice) : '!#299eff', 5);
   pillar(m, x, 2.087 + h, -0.39, 0.192, 0.105, 0.004, worn[0] ? dye(0, ice) : ice, 5);
+  if (weapon) focus(m, weapon, x);
   return m;
 }
 const idleMage = wizard();
