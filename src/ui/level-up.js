@@ -1,4 +1,4 @@
-import { meteorPower, meteorDelay, lunarPower } from '../game/balance.js';
+import { meteorText, lunarPower } from '../game/balance.js';
 import { itemOf, heal } from '../game/gear.js';
 import { lootLabel } from './gear-art.js';
 import { playTone } from '../core/audio.js';
@@ -46,13 +46,7 @@ function levelUp() {
     .map((i, k) => {
       let [name, desc, max, icon] = upgrades[i];
       if (i >= 10) desc = spellText(i - 10, u[i] + 1);
-      if (i === 9 && u[i])
-        desc =
-          'Deal ' +
-          meteorPower(u[i] + 1) +
-          ' base damage every ' +
-          meteorDelay(u[i] + 1) +
-          's in a larger area.';
+      if (i === 9 && u[i]) desc = meteorText(u[i] + 1);
       if (i === 3 && u[i]) desc = `Pulse for ${lunarPower(u[i] + 1)} damage in a larger area.`;
       return (
         '<button class="' +

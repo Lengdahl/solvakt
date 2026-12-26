@@ -10,7 +10,7 @@ export function portrait(canvas, worn, angle) {
     pixels = new Uint32Array(img.data.buffer),
     depth = new Float32Array(w * h);
   const m = dressedMage(worn),
-    k = h / (m.regal ? 3.11 : 2.95);
+    k = h / (m.wings ? 3.46 : m.regal ? 3.11 : 2.95);
   function paint() {
     const a = PI + angle.value,
       c = cos(a),
@@ -19,7 +19,11 @@ export function portrait(canvas, worn, angle) {
     pixels.fill(0);
     const points = m.p.map(([x, y, z]) => {
       const front = z * c - x * s;
-      return [w / 2 + k * (x * c + z * s), h * 0.935 - k * (y - 0.055 * front), 3 + front + 0.055 * y];
+      return [
+        w / 2 + k * (x * c + z * s),
+        h * (m.wings ? 0.886 : 0.935) - k * (y - 0.055 * front),
+        3 + front + 0.055 * y,
+      ];
     });
     for (const f of m.f) {
       const [x, y, z] = f.normal;

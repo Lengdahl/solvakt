@@ -19,12 +19,18 @@ Each piece adds maximum HP and a percentage bonus to fire, frost, nature or heal
 
 | Quality | Max HP | School damage | Healing | Appearance |
 | --- | ---: | ---: | ---: | --- |
-| Uncommon | +5 | +7% | +10% | Dyed fabric and bronze details |
-| Rare | +8 | +11% | +14% | Silver trim and gems |
-| Epic | +12 | +16% | +19% | Violet metal, layered armor and a crystal focus |
-| Legendary | +17 | +22% | +25% | Gold rays, a halo and orbiting staff crystals |
+| Uncommon | +5 | +7% | +10% | A plumed hat, bronze details and a gem clasp |
+| Rare | +8 | +11% | +14% | Silver trim, shoulder crests and gems |
+| Epic | +12 | +16% | +19% | An armored hood, winged cloak and crystal focus |
+| Legendary | +17 | +22% | +25% | Gold armor, a crown halo, full wings and orbiting crystals |
 
 These are Moonlit Shrine values per piece. Each item grants HP and either one school bonus or healing. Each later island adds 1 HP and one percentage point to that bonus. Existing drops use the updated stats automatically.
+
+The shape of each equipped piece follows its aspect. Epic and Legendary cloaks spread flame feathers, ice shards, leaves or golden plumes when you jump. These effects are cosmetic.
+
+### Choosing area spells
+
+Falling Sun targets groups. The bright inner circle deals full damage and the outer part fades to 25% damage at the edge. Lunar Tide waits for enemies to enter its range before releasing a full-strength pulse around you.
 
 ### Reading boss attacks
 

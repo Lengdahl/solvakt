@@ -1,4 +1,5 @@
-import { PI, TAU, sin, cos } from '../../core/math.js';
+import { mantleWings, crest, staffBlades, hatPin, wristFins } from './aspects.js';
+import { PI, sin, cos } from '../../core/math.js';
 import { dyes } from '../../game/gear.js';
 import { pillar, section } from '../geometry.js';
 
@@ -41,12 +42,18 @@ export function vestments(m, { tier, aspect }) {
       gem(m, d * 0.376, 0.62, 0.23, 0.052, light[aspect]);
       gem(m, d * 0.376, 0.62, -0.23, 0.052, light[aspect]);
     }
+    for (const d of [-1, 1]) {
+      inlay(m, [0, 0.568, -0.402], [0.121 * d, 0.73, -0.388], 0.012, rim);
+      inlay(m, [0, 0.848, -0.361], [0.121 * d, 0.73, -0.388], 0.012, rim);
+      section(m, [0.166 * d, 0.349, -0.401], [0.195 * d, 0.866, -0.263], 0.044, 0.023, rim, 4);
+    }
     gem(m, 0, 1.225, -0.345, 0.081, light[aspect]);
     pillar(m, 0, 0.305, 0.035, 0.035, 0.497, 0.49, gold, 20, 0.87);
   }
 }
 
 export function gauntlet(m, { tier, aspect }, d, arm) {
+  wristFins(m, { tier, aspect }, d, arm);
   const y = d > 0 ? 1.18 : 0.85;
   const at = (t) => [d * (0.49 + 0.12 * t), 1.05 + (y - 1.05) * t, arm - 0.19 * t];
   section(m, at(0.35), at(0.94), 0.158, 0.105, shade[aspect], 7);
@@ -65,13 +72,13 @@ export function gauntlet(m, { tier, aspect }, d, arm) {
 
 export function pauldrons(m, { tier, aspect }, d) {
   if (!tier) return;
+  crest(m, { tier, aspect }, d);
   const rim = metal[tier],
     x = d * 0.45;
   pillar(m, x, 1.33, 0, 0.145, 0.25, 0.14, shade[aspect], 8, 1.08);
   pillar(m, x, 1.31, 0, 0.046, 0.263, 0.245, rim, 8, 1.08);
   for (const side of [-1, 1]) gem(m, x, 1.372, side * 0.233, 0.063, light[aspect]);
   if (tier >= 2) {
-    section(m, [x, 1.41, 0], [d * 0.75, 1.65, 0], 0.115, 0, rim, 5, 1.1);
     section(m, [x, 1.4, 0], [d * 0.582, 1.28, 0], 0.13, 0.174, shade[aspect], 6, 1.37);
     pillar(m, d * 0.569, 1.246, 0, 0.05, 0.19, 0.178, rim, 6, 1.39);
   }
@@ -109,7 +116,7 @@ export function cloak(m, { tier, aspect }, cloth) {
     inlay(m, point(d, 0), point(d, 1), 0.021, rim);
     if (tier === 3) inlay(m, point(d * 0.75, 0), point(d * 0.75, 1), 0.012, gold);
     if (tier >= 2) {
-      const tip = [d * 0.729, 0.395, 0.843];
+      const tip = [d * 0.632, 0.364, 0.779];
       section(m, tip, [d * 0.208, 1.4, 0.26], 0.06, 0.13, shade[aspect], 4, 0.36);
       gem(m, ...tip, 0.064, rim);
       for (let j = 0; j < 2; j++)
@@ -125,6 +132,7 @@ export function cloak(m, { tier, aspect }, cloth) {
         );
     }
   }
+  if (!tier) gem(m, 0, 1.192, 0.5, 0.067, light[aspect]);
   if (tier >= 1) {
     gem(m, 0, 0.87, 0.616, 0.149, rim);
     gem(m, 0, 0.87, 0.678, 0.098, light[aspect]);
@@ -145,40 +153,26 @@ export function cloak(m, { tier, aspect }, cloth) {
     }
     gem(m, 0, 0.425, 0.776, 0.057, light[aspect]);
   }
+  mantleWings(m, { aspect, tier });
 }
 
 export function coronet(m, { tier, aspect }) {
+  hatPin(m, { tier, aspect });
   if (!tier) return;
   const rim = metal[tier];
   pillar(m, 0, 1.984, 0, 0.038, 0.321, 0.31, rim, 12);
   for (const d of [-1, 1]) {
     gem(m, 0, 1.983, d * 0.34, 0.113, rim);
     gem(m, 0, 1.983, d * 0.387, 0.074, light[aspect]);
-    if (tier >= 2) {
-      section(m, [d * 0.21, 1.954, 0], [d * 0.463, 2.184, 0], 0.103, 0.055, rim, 5);
-      section(m, [d * 0.46, 2.17, 0], [d * 0.5, 2.38, 0], 0.061, 0, rim, 5);
-      gem(m, d * 0.369, 2.063, 0, 0.066, light[aspect]);
-    }
-    if (tier === 3) {
-      section(m, [d * 0.245, 1.92, 0], [d * 0.594, 2.06, 0], 0.071, 0, gold, 4);
-      section(m, [d * 0.33, 2.051, 0], [d * 0.594, 2.22, 0], 0.062, 0, light[aspect], 4);
-    }
-  }
-  if (tier === 3) {
-    const at = (i) => [
-      0.34 * cos((i * TAU) / 12),
-      2.613 + 0.089 * sin((i * TAU) / 12),
-      0.34 * sin((i * TAU) / 12),
-    ];
-    for (let i = 0; i < 12; i++) inlay(m, at(i), at(i + 1), 0.015, '!#ffe49c');
-    for (let i = 0; i < 12; i += 3) gem(m, ...at(i), 0.044, light[aspect]);
   }
 }
 
 export function focus(m, { tier, aspect }, x) {
+  staffBlades(m, { aspect, tier }, x);
   m.staffLight = dyes[aspect];
   const rgb = parseInt(m.staffLight.slice(1), 16);
   m.radiance = [rgb >> 16, (rgb >> 8) & 255, rgb & 255].map((n) => (n / 255) ** 2);
+  section(m, [0.673, 1.184, -0.39], [0.709, 1.526, -0.39], 0.057, 0.051, light[aspect], 6);
   if (!tier) return;
   const rim = metal[tier],
     z = -0.39;
@@ -189,11 +183,13 @@ export function focus(m, { tier, aspect }, x) {
     gem(m, x + d * 0.155, 2.164, z, 0.054, light[aspect]);
   }
   if (tier >= 2) {
-    for (let i = 0; i < 8; i++) inlay(m, at(i, 0.218), at(i + 1, 0.218), 0.019, rim);
-    gem(m, x, 2.378, z, 0.067, light[aspect]);
+    for (let i = 0; i < 8; i++)
+      if (aspect === 3 || (i >= 2 && i <= 5)) inlay(m, at(i, 0.218), at(i + 1, 0.218), 0.019, rim);
+    if (aspect !== 1) gem(m, x, 2.378, z, 0.067, light[aspect]);
   }
   if (tier === 3) {
-    for (let i = 1; i < 8; i += 2) section(m, at(i, 0.192), at(i, 0.336), 0.047, 0, gold, 4);
+    if (aspect === 3)
+      for (let i = 0; i < 8; i++) section(m, at(i, 0.188), at(i, 0.343), 0.046, 0, gold, 4);
     m.satellites = m.p.length;
     for (let d of [-1, 1]) gem(m, x + d * 0.31, 2.087, z, 0.051, light[aspect]);
   }

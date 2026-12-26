@@ -5,7 +5,7 @@ import { beginRun } from '../src/game/run.js';
 import { autoAttack } from '../src/game/projectiles.js';
 import { tick } from '../src/game/simulation.js';
 import { talents } from '../src/game/progression.js';
-import { spellText } from '../src/game/spells.js';
+import { updateMeteors, spellText } from '../src/game/spells.js';
 import { upgrades } from '../src/game/upgrades.js';
 
 beforeEach(() => {
@@ -96,7 +96,38 @@ test('level-up cards advertise the current bolt and meteor values', () => {
     [0, '35%'],
     [1, '65%'],
     [2, '18%'],
-    [9, '40 area damage'],
+    [9, '40 damage at the center'],
   ])
     assert.ok(upgrades[slot][1].includes(value));
+});
+
+test('Falling Sun hits once, with a full core, a fading rim and no damage outside the ring', () => {
+  game.player.upgrade[9] = 1;
+  const target = game.foes[0];
+  updateMeteors(game, 0);
+  const meteor = game.spells[0];
+  close(meteor.radius, 2.45);
+  const offsets = [0, 0.45, 0.725, 1, 1.001];
+  game.foes = offsets.map((f) => ({ ...target, x: f * meteor.radius }));
+  game.time = 0.6;
+  updateMeteors(game, 0.6);
+  updateMeteors(game, 0.01);
+  const expected = [40, 40, 25, 10, 0];
+  game.foes.forEach((f, i) => close(f.max - f.hp, expected[i]));
+  close(game.damage['Falling Sun'], 115);
+});
+
+test('Lunar Tide stays ready until a living target enters its radius', () => {
+  const p = game.player;
+  p.upgrade[3] = 1;
+  p.pulse = 0;
+  game.foes[0].z = -6;
+  game.foes.push({ ...game.foes[0], z: -1, hp: 0 });
+  autoAttack(0.01);
+  assert.equal(game.spells.length, 0);
+  game.foes[0].z = -3;
+  autoAttack(0.01);
+  autoAttack(0.01);
+  assert.equal(game.spells.length, 1);
+  close(game.damage['Lunar Tide'], 25.3);
 });

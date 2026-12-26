@@ -1,4 +1,11 @@
-import { meteorPower, meteorDelay, spellPower, spellDelay } from './balance.js';
+import {
+  meteorRadius,
+  meteorMultiplier,
+  meteorPower,
+  meteorDelay,
+  spellPower,
+  spellDelay,
+} from './balance.js';
 import { heal } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
@@ -150,7 +157,7 @@ function updateMeteors(game, dt) {
     const targets = game.foes.filter((f) => f.hp > 0 && dist(f, player) < 10.5);
     if (targets.length) {
       // Favor clusters and the boss, even if they are behind the mage.
-      const radius = 2.65 + 0.25 * (rank - 1);
+      const radius = meteorRadius(rank);
       let target = null,
         highest = -Infinity;
       for (let f of targets) {
@@ -184,7 +191,11 @@ function updateMeteors(game, dt) {
     }
     if (age < 0.58) continue;
     e.landed = true;
-    for (let f of game.foes) if (dist(f, e) <= e.radius + 0.3 * f.s) hit(f, e.damage, 'Falling Sun');
+    for (const f of game.foes) {
+      if (f.hp <= 0) continue;
+      const scale = meteorMultiplier(dist(f, e), e.radius);
+      if (scale) hit(f, e.damage * scale, 'Falling Sun');
+    }
     burst(e.x, e.z, '#ffb84c', 16);
     playTone(135, 36, 0.43, 0.105, 'triangle');
   }

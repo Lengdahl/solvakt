@@ -130,6 +130,17 @@ function magePose(game) {
         dy * sin(a) + z * cos(a),
       );
     }
+    if (i >= m.wings && i < m.wingEnd) {
+      // Sweep back in a sprint and spread during jumps and spell release.
+      const reach = Math.max(0, Math.abs(x) - 0.25);
+      const sweep = 0.28 * run + 0.19 * blink - 0.18 * air - 0.12 * frost;
+      const beat = 0.065 * sin(t * 3 - 1.6 * reach) + 0.13 * release + 0.065 * run * sin(phase * 2);
+      return body(
+        x - Math.sign(x) * reach * (0.24 + sweep * 0.4 - 0.1 * release),
+        y + reach * (beat + 0.16 * air),
+        z + reach * sweep,
+      );
+    }
     if (i >= m.scarf && i < m.head) {
       const f = clamp((z - 0.2) / 0.67, 0, 1),
         wave = sin(phase * 2 - 5 * f);

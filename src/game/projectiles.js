@@ -44,8 +44,10 @@ function autoAttack(dt) {
     }
   }
   if (u[3] && (player.pulse -= dt) <= 0) {
+    const r = 2.8 + u[3] * 0.57;
+    // Keep the pulse ready while the mage is out of range.
+    if (!game.foes.some((f) => f.hp > 0 && dist(player, f) <= r)) return;
     player.pulse = 3.35 - u[3] * 0.14;
-    let r = 2.8 + u[3] * 0.57;
     game.spells.push({
       kind: 'moon',
       x: player.x,

@@ -247,3 +247,25 @@ test('a legendary outfit follows the moving mage and its twin crystals orbit in 
     assert.ok(m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
   }
 });
+
+test('Epic and Legendary cloak wings move independently and match the equipped aspect', () => {
+  for (const tier of [2, 3]) {
+    const silhouettes = new Set();
+    for (let aspect = 0; aspect < 4; aspect++) {
+      const id = '0-1-3-' + aspect + '-' + tier;
+      profile.gear = readGear({ owned: [id], worn: [null, null, null, null, id, null] });
+      beginRun(0);
+      const m = game.mage;
+      assert.ok(m.wings > m.scarf && m.wingEnd <= m.head);
+      const wing = m.p.slice(m.wings, m.wingEnd);
+      silhouettes.add(JSON.stringify(wing));
+      const i = m.wings + 9;
+      const rest = magePose(game).vertex(m.p[i], i);
+      game.player.y = 1.46;
+      const extended = magePose(game).vertex(m.p[i], i);
+      assert.ok(Math.abs(extended[0]) > Math.abs(rest[0]));
+      assert.ok(m.f.every((f) => f.normal.every(Number.isFinite)));
+    }
+    assert.equal(silhouettes.size, 4);
+  }
+});

@@ -24,6 +24,16 @@ const glyphs = [
     'M10 21h15M15 16l2-3 3 3-3 3Z',
   ],
 ];
+const ornate = {
+  1: [
+    'M5 15 3 4 11 11 16 6 21 11 29 4 27 15 25 25 20 28 20 19 16 21 12 19 12 28 7 25Z',
+    'M6 13 16 18 26 13M10 15 16 10 22 15',
+  ],
+  4: [
+    'M12 7 16 5 20 7 20 12 30 5 27 14 30 13 24 20 26 25 16 29 6 25 8 20 2 13 5 14 2 5 12 12Z',
+    'M5 9 16 19 27 9M12 18 10 24 16 26 22 24 20 18',
+  ],
+};
 // Place each jewel on the matching piece, from the staff's tip to the glove's cuff.
 const jewels = [
   [21, 11],
@@ -42,7 +52,7 @@ function ornament(slot, tier) {
 }
 
 export function gearIcon(slot, item) {
-  const [shape, trim] = glyphs[slot];
+  const [shape, trim] = item?.tier >= 2 && ornate[slot] ? ornate[slot] : glyphs[slot];
   const gem = item ? dyes[item.aspect] : '#8ba1b5';
   return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }

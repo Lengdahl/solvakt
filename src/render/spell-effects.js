@@ -1,3 +1,4 @@
+import { meteorCore } from '../game/balance.js';
 import { PI, TAU, clamp, cos, hyp, sin } from '../core/math.js';
 import { spellColors } from '../game/constants.js';
 import { mesh, point } from './drawing.js';
@@ -383,7 +384,8 @@ function drawMeteor(e, age) {
   if (age < 0.58) {
     const u = age / 0.58,
       trail = [];
-    arcRing(e.x, 0.055, e.z, e.radius, '#ffab38', 0.7, 0.035);
+    arcRing(e.x, 0.055, e.z, e.radius, '#ff8b38', 0.52, 0.028);
+    arcRing(e.x, 0.058, e.z, e.radius * meteorCore, '#ffdb72', 0.88, 0.045);
     for (let i = 0; i <= 12; i++) {
       let h = 8.5 * (1 - Math.pow(Math.max(0, u - (12 - i) * 0.024), 1.48));
       trail.push([e.x + 0.31 * h, 0.22 + h, e.z - 0.13 * h]);

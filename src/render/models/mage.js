@@ -1,3 +1,4 @@
+import { headdress } from './aspects.js';
 import { cloak, coronet, focus, gauntlet, pauldrons, vestments } from './regalia.js';
 import { dyes, itemOf } from '../../game/gear.js';
 import { PI, cos, sin } from '../../core/math.js';
@@ -12,10 +13,14 @@ function wizard(worn = []) {
   const [weapon, hat, shoulders, chest, cape, hands] = worn.map(itemOf);
   const dye = (slot, base) => (worn[slot] ? dyes[itemOf(worn[slot]).aspect] : base);
   const fabric = (slot, base) =>
-    worn[slot] ? ['#b33625', '#3584ca', '#217f68', '#bf7a2c'][itemOf(worn[slot]).aspect] : base;
+    !worn[slot]
+      ? base
+      : (itemOf(worn[slot]).tier >= 2
+          ? ['#8d1733', '#203da2', '#165049', '#873047']
+          : ['#b33625', '#3584ca', '#217f68', '#bf7a2c'])[itemOf(worn[slot]).aspect];
   const m = model(),
     hem = 0.31;
-  m.regal = hat?.tier === 3 || weapon?.tier === 3;
+  m.regal = hat?.tier === 3 || weapon?.tier >= 2 || cape?.tier === 3;
   m.legs = [];
   const trim = (x, y, z, h, r, c) => pillar(m, x, y, z, h, r, r, c, 12);
   const rod = (a, b, r, t, c) => section(m, a, b, r, t, c, 7);
@@ -62,7 +67,13 @@ function wizard(worn = []) {
     let armStart = m.p.length;
     let arm = d > 0 ? -0.18 : -0.015;
     rod([d * 0.32, 1.37, 0], [d * 0.5, 1.05, arm], 0.167, 0.137, navy);
-    rod([d * 0.49, 1.05, arm], [d * 0.61, d > 0 ? 1.18 : 0.85, arm - 0.19], 0.146, 0.092, silk);
+    rod(
+      [d * 0.49, 1.05, arm],
+      [d * 0.61, d > 0 ? 1.18 : 0.85, arm - 0.19],
+      0.146,
+      0.092,
+      fabric(5, silk),
+    );
     stone(m, d * 0.62, d > 0 ? 1.18 : 0.83, arm - 0.21, 0.17, 0.19, 0.2, dye(5, '#763f35'));
     if (hands) gauntlet(m, hands, d, arm);
     m[d > 0 ? 'right' : 'left'] = [armStart, m.p.length];
@@ -102,16 +113,29 @@ function wizard(worn = []) {
     }
   m.head = m.p.length;
   stone(m, 0, 1.698, -0.025, 0.47, 0.48, 0.455, '#231b40');
-  for (let d of [-1, 1]) stone(m, d * 0.089, 1.669, -0.236, 0.079, 0.049, 0.033, ice);
-  pillar(m, 0, 1.764, 0, 0.048, 0.61, 0.618, edge, 28);
-  pillar(m, 0, 1.809, 0, 0.088, 0.62, 0.34, fabric(1, silk), 28);
-  pillar(m, 0, 1.882, 0, 0.152, 0.35, 0.29, navy, 12);
-  pillar(m, 0, 1.896, 0, 0.057, 0.355, 0.331, dye(1, edge), 12);
-  rod([0, 2, 0], [0.055, 2.287, 0.039], 0.3, 0.185, fabric(1, silk));
-  rod([0.055, 2.275, 0.039], [-0.107, 2.51, 0.068], 0.19, 0.084, fabric(1, silk));
-  rod([-0.107, 2.51, 0.068], [-0.32, 2.485, 0.084], 0.09, 0.004, edge);
-  stone(m, 0, 1.956, 0.321, 0.122, 0.153, 0.095, ice, 5);
-  if (hat) coronet(m, hat);
+  for (let d of [-1, 1])
+    stone(
+      m,
+      d * 0.089,
+      1.669,
+      -0.236,
+      0.079,
+      0.049,
+      0.033,
+      hat?.tier >= 2 ? '!' + dyes[hat.aspect] : ice,
+    );
+  if (hat?.tier >= 2) headdress(m, hat);
+  else {
+    pillar(m, 0, 1.764, 0, 0.048, 0.61, 0.618, edge, 28);
+    pillar(m, 0, 1.809, 0, 0.088, 0.62, 0.34, fabric(1, silk), 28);
+    pillar(m, 0, 1.882, 0, 0.152, 0.35, 0.29, navy, 12);
+    pillar(m, 0, 1.896, 0, 0.057, 0.355, 0.331, dye(1, edge), 12);
+    rod([0, 2, 0], [0.055, 2.287, 0.039], 0.3, 0.185, fabric(1, silk));
+    rod([0.055, 2.275, 0.039], [-0.107, 2.51, 0.068], 0.19, 0.084, fabric(1, silk));
+    rod([-0.107, 2.51, 0.068], [-0.32, 2.485, 0.084], 0.09, 0.004, edge);
+    stone(m, 0, 1.956, 0.321, 0.122, 0.153, 0.095, ice, 5);
+    if (hat) coronet(m, hat);
+  }
   // Crescent staff with a hovering crystal.
   m.staff = m.p.length;
   let h = 0,

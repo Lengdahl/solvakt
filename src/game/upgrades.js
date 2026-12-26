@@ -2,8 +2,7 @@ import {
   emberInkPercent,
   splitScriptPercent,
   quickBrushPercent,
-  meteorPower,
-  meteorDelay,
+  meteorText,
   lunarPower,
 } from './balance.js';
 import { spellName } from './progression.js';
@@ -56,7 +55,7 @@ const upgrades = [
   ['Paper Armor', 'Take 15% less damage.', 4, 'M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM7 12l4 4 6-7'],
   [
     'Falling Sun',
-    `Drop a burning sun every ${meteorDelay(1)}s for ${meteorPower(1)} area damage.`,
+    meteorText(1),
     5,
     'M20 3 10 5 5 9a6 6 0 1 0 10 10l4-5 2-6m-9 4 9-9M9 10l6-6M6 15a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
   ],
