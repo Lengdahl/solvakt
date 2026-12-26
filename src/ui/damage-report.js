@@ -1,9 +1,9 @@
+import { dyes, staffSpell } from '../game/gear.js';
 import { iconOf } from '../game/progression.js';
 import { upgrades } from '../game/upgrades.js';
 import { iconArt } from './panels.js';
 
 const sources = [
-  ['Foxfire Dart', 0, '#76baff'],
   ['Winter Bell', 22, '#76f1ff'],
   ['Veilstep', 26, '#d392ff'],
   ['Thorn Knot', iconOf(18), '#8ed79b', 18],
@@ -15,10 +15,16 @@ function damageRows(run) {
   const active = sources.filter(
     ([name, , , talent]) => talent == null || run.stats[talent] || run.damage[name],
   );
+  active.unshift([staffSpell, run.staff.icon, dyes[run.staff.school]]);
   for (const { name, icon, color, damaging } of upgrades)
     if (damaging && (run.player.spellRanks[name] || run.damage[name])) active.push([name, icon, color]);
   return active
-    .map(([name, icon, color]) => ({ name, icon, color, value: run.damage[name] || 0 }))
+    .map(([name, icon, color]) => ({
+      name: name === staffSpell ? run.staff.label : name,
+      icon,
+      color,
+      value: run.damage[name] || 0,
+    }))
     .sort((a, b) => b.value - a.value);
 }
 

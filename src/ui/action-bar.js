@@ -32,7 +32,7 @@ export function tipContent(run, s) {
     .join(' · ');
   const metric = s.power ? 'damage' : 'HP';
   const lines = [
-    `<header>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.name}</strong><small>${title}</small></div>
+    `<header>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.label ?? s.name}</strong><small>${title}</small></div>
     <b>${s.delay ? fmt(s.delay) + 's' : 'On hit'}</b></header>`,
     normal != null ? `<div class="spellPower"><b>${fmt(normal)}</b> ${metric} ${s.unit}</div>` : '',
     target ? `<div class="targetPower">${fmt(amount)} ${metric} vs ${target}</div>` : '',
@@ -86,7 +86,10 @@ function refreshTip(slot) {
 function bind(run, spell, button) {
   button.style.setProperty('--tone', color(spell));
   button.innerHTML = artwork(spell);
-  button.setAttribute('aria-label', spell.name + (spell.rank ? ', rank ' + spell.rank : ''));
+  button.setAttribute(
+    'aria-label',
+    (spell.label ?? spell.name) + (spell.rank ? ', rank ' + spell.rank : ''),
+  );
   if (spell.control) {
     const label = document.createElement('span');
     label.textContent = touch ? spell.name : spell.kind;

@@ -275,7 +275,15 @@ function briars(e, u) {
   }
 }
 
+// Gear order is Fire, Frost, Nature. Use the same palette from launch through impact.
+const boltColors = [
+  { halo: '#fa2714', core: '#ffad28', edge: '#fff38a' },
+  { halo: '#353bff', core: '#16cfff', edge: '#bafdff' },
+  { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
+];
+
 function drawMagic(game, pose) {
+  const bolt = boltColors[game.staff.school];
   const { time: t, shots, spells } = game;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -309,12 +317,12 @@ function drawMagic(game, pose) {
   }
   for (let b of shots) {
     if (!b.trail.length) continue;
-    boltTrail(b, t);
+    boltTrail(b, t, bolt);
     let q = point(...b.trail[b.trail.length - 1]);
     if (!q) continue;
     let [x, y, k] = q;
-    glow(ctx, x, y, k * 0.4, '#16bfff', 0.78);
-    flare(x, y, k * 0.164, '#64f8ff', 1, t * 8);
+    glow(ctx, x, y, k * 0.4, bolt.core, 0.78);
+    flare(x, y, k * 0.164, bolt.edge, 1, t * 8);
     circ(ctx, x, y, k * 0.056, '#f4ffff');
   }
   for (let e of spells) {
@@ -330,12 +338,12 @@ function drawMagic(game, pose) {
     if (e.kind === 'blink') blinkSpell(e, age, u);
     if (e.kind === 'lance') lance(e, u);
     if (e.kind === 'impact') {
-      aura(e.hitPoint, 0.74, '#4936ff', 1 - u);
-      shatter(e.hitPoint, u, '#7151ff', '#18faff', 0.68);
-      fragments(e.hitPoint, u, '#80eaff', quality === 'Lite' ? 4 : 9, 0.58);
-      strand(e.trail, '#338fff', 0.055, Math.max(0, 1 - 3 * u), true);
+      aura(e.hitPoint, 0.74, bolt.halo, 1 - u);
+      shatter(e.hitPoint, u, bolt.halo, bolt.core, 0.68);
+      fragments(e.hitPoint, u, bolt.edge, quality === 'Lite' ? 4 : 9, 0.58);
+      strand(e.trail, bolt.core, 0.055, Math.max(0, 1 - 3 * u), true);
       let q = point(...e.hitPoint);
-      if (q) flare(q[0], q[1], q[2] * (0.25 + 0.27 * u), '#48cbff', 1 - u, u + 0.18);
+      if (q) flare(q[0], q[1], q[2] * (0.25 + 0.27 * u), bolt.core, 1 - u, u + 0.18);
     }
   }
   ctx.restore();

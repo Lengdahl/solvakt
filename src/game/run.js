@@ -1,5 +1,5 @@
 import { dressedMage } from '../render/models/mage.js';
-import { gearStats } from './gear.js';
+import { gearStats, staffAttack } from './gear.js';
 import { PI, rand } from '../core/math.js';
 import { setRun } from '../core/session.js';
 import { spawn } from './enemies.js';
@@ -26,6 +26,7 @@ function beginRun(region) {
     bossesDown: 0,
     damage: {},
     gear,
+    staff: staffAttack(profile.gear),
     mage: dressedMage(profile.gear.worn),
     loot: [],
     spawn: 1.1,

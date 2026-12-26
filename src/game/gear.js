@@ -13,8 +13,10 @@ export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e'];
 const healthByTier = [5, 8, 12, 17];
 const powerByTier = [7, 11, 16, 22];
 const prefixes = ['Ember', 'Rime', 'Grove', 'Dawn'];
+// One damage source keeps Kindling, Fourfold and the report consistent across all staves.
+export const staffSpell = 'Foxfire Dart';
 export const schools = {
-  'Foxfire Dart': 0,
+  [staffSpell]: 0,
   'Falling Sun': 0,
   Ashwing: 0,
   'Cinder Brand': 0,
@@ -67,6 +69,15 @@ for (const [region, map] of regions.entries()) {
   }
 }
 export const itemOf = (id) => catalogue.get(id);
+
+// The default attack and the healing staff use Fire. Only the weapon selects the element.
+export function staffAttack(gear) {
+  const aspect = itemOf(gear.worn[0])?.aspect;
+  const school = aspect === 1 || aspect === 2 ? aspect : schools[staffSpell];
+  return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };
+}
+
+export const damageSchool = (source, staff) => (source === staffSpell ? staff.school : schools[source]);
 
 export function readGear(data) {
   const owned = [

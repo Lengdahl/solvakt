@@ -1,3 +1,5 @@
+import { staffSpell } from './gear.js';
+
 // Base values shared by combat, the talent tree and level-up cards.
 // Keep fractional damage until the final damage report.
 export const boltDamage = 15;
@@ -40,7 +42,7 @@ export function fieldFor(j, stats) {
 
 // Permanent damage talents apply to the individual hit, before target conditions.
 export function talentBonus(stats, name) {
-  if (name === 'Foxfire Dart') return 12 * stats[0];
+  if (name === staffSpell) return 12 * stats[0];
   if (name === 'Falling Sun') return 30 * stats[2];
   if (name === 'Veilstep') return 100 * stats[24];
   return 0;

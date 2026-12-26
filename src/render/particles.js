@@ -173,10 +173,10 @@ function shatter([x, y, z], u, color, highlight, extent) {
   }
 }
 
-function boltTrail(b, t) {
+function boltTrail(b, t, colors) {
   const tail = b.trail;
-  strand(tail, '#6a23ff', 0.17, 0.55, true);
-  strand(tail, '#00cbff', 0.084, 1, true);
+  strand(tail, colors.halo, 0.17, 0.55, true);
+  strand(tail, colors.core, 0.084, 1, true);
   if (tail.length < 3 || quality === 'Lite') return;
   for (const side of [-1, 1]) {
     const edge = tail.map((pt, i) => {
@@ -184,7 +184,7 @@ function boltTrail(b, t) {
         r = side * 0.15 * sin((i / (tail.length - 1)) * PI);
       return [pt[0] + r * cos(a) * ca, pt[1] + r * sin(a), pt[2] + r * cos(a) * sa];
     });
-    strand(edge, side < 0 ? '#ff61d9' : '#46fffb', 0.033, 0.85, true);
+    strand(edge, side < 0 ? colors.core : colors.edge, 0.033, 0.85, true);
   }
 }
 

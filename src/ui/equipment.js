@@ -4,7 +4,10 @@ import { regions } from '../game/constants.js';
 import {
   aspects,
   dyes,
+  damageSchool,
   gearStats,
+  staffAttack,
+  staffSpell,
   itemOf,
   legendarySet,
   slots,
@@ -55,15 +58,18 @@ function sources(slot) {
 
 function stats(gear) {
   const { hp, bonus } = gearStats(gear);
+  const staff = staffAttack(gear);
   return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
-  <details class="gearSchools"><summary>Which spells get bonuses?</summary>${aspects
+  <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your staff sets the damage type of your bolts. A Healing staff or an empty weapon slot keeps them Fire.</p>${aspects
     .map(
       (a, i) =>
         `<p><b>${a}</b> · ${
           i === 3
             ? 'Healing spells, crystals, Spring Water, boss and level rewards'
             : Object.keys(schools)
-                .filter((k) => schools[k] === i)
+                .filter((k) => damageSchool(k, staff) === i)
+                .map((k) => (k === staffSpell ? staff.label : k))
                 .join(', ')
         }</p>`,
     )

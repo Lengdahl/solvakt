@@ -23,6 +23,8 @@ Every defeated boss drops one item, even if you lose the round. Open an item on 
 
 The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 
+Your weapon sets the element of every basic attack, including extra bolts from Fourfold. Ember Staff fires Foxfire Dart, Rime Staff fires Frost Dart and Grove Staff fires Nature Dart. Bolts use the total matching damage bonus from all equipped pieces. A Dawn Staff or empty weapon slot keeps Foxfire Dart. Healing bonuses only improve healing. Other spells keep their own elements.
+
 Each piece adds maximum HP and a percentage bonus to fire, frost, nature or healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
 
 | Quality | Max HP | School damage | Healing | Appearance |
@@ -44,7 +46,7 @@ A fresh mage sees one spell from each school. While slots remain, the draw offer
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
 
-Damage includes gear and talents before overkill. Foxfire Dart, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
+Damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 
 Pause to check spell ranks. Talents and gear still improve your staff between runs.
 

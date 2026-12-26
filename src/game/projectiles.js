@@ -1,3 +1,4 @@
+import { staffSpell } from './gear.js';
 import { boltDamage, boltDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
@@ -68,7 +69,7 @@ function updateShots(dt) {
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      hit(f, boltDamage, 'Foxfire Dart');
+      hit(f, boltDamage, staffSpell);
       b.life = 0;
       continue;
     }

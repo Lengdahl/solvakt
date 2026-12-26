@@ -33,7 +33,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 | Data | Lifetime |
 | --- | --- |
 | `game.player` | Position, health, cooldowns, and upgrades for this run |
-| `game.gear`, `game.mage` | Equipment bonuses and model fixed at the start of the run |
+| `game.gear`, `game.staff`, `game.mage` | Equipment bonuses, bolt element and mage model fixed at the start of the run |
 | `game.loot` | Boss drops listed in the result screen |
 | `game.stats` | Snapshot of permanent talent ranks when the run started |
 | `game.shots`, `game.spells`, `game.fx` | Projectiles, timed spell effects, and short-lived particles |

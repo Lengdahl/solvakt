@@ -302,6 +302,11 @@
   font-size: 18px;
   margin-top: 3px;
 }
+.staffBonus {
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
 .gearSchools {
   text-align: left;
   font-size: 13px;

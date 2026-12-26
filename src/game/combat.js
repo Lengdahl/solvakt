@@ -1,5 +1,5 @@
 import { frozenBonus, talentBonus, thornPower } from './balance.js';
-import { schools } from './gear.js';
+import { damageSchool } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
@@ -36,7 +36,7 @@ export function bossMultiplier(f) {
 // The action bar previews the same hit before overkill, without changing enemy health.
 export function damageFor(run, amount, source, target) {
   amount *= 1 + talentBonus(run.stats, source) / 100;
-  const school = schools[source];
+  const school = damageSchool(source, run.staff);
   if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
   if (target) {
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;

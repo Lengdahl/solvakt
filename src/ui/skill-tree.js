@@ -1,5 +1,5 @@
 import { enableAudio, playTone } from '../core/audio.js';
-import { gearStats } from '../game/gear.js';
+import { gearStats, staffAttack } from '../game/gear.js';
 import { $ } from '../core/dom.js';
 import { mode } from '../core/session.js';
 import {
@@ -278,8 +278,9 @@ function skillMenu(i = 0, confirm = false) {
 
 function mageMenu() {
   const s = profile.ranks;
+  const staff = staffAttack(profile.gear);
   const spells = [
-    ['Foxfire Dart', 0],
+    [staff.label, staff.icon],
     ['Winter Bell', 22],
     ['Veilstep', 26],
   ];

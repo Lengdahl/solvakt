@@ -20,7 +20,7 @@ import {
 } from './balance.js';
 import { damageFor, strongest, bossMultiplier } from './combat.js';
 import { airTime } from './constants.js';
-import { aspects, healingFor, schools } from './gear.js';
+import { aspects, healingFor, schools, staffSpell } from './gear.js';
 import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
 import { upgrades } from './upgrades.js';
 
@@ -100,8 +100,8 @@ export function spellbook(run) {
   const { player: p, stats } = run;
   const slots = [
     {
-      name: 'Foxfire Dart',
-      icon: 0,
+      name: staffSpell,
+      ...run.staff,
       kind: 'Auto',
       power: boltDamage,
       range: 6.75,
@@ -109,7 +109,9 @@ export function spellbook(run) {
       remaining: () => p.cd,
       unit: 'per bolt',
       text:
-        'Fire at the strongest foe in range. Bosses take priority.' +
+        'Shoot a ' +
+        aspects[run.staff.school] +
+        ' bolt at the strongest foe in range. Bosses take priority.' +
         (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
     },
   ];
@@ -236,7 +238,7 @@ export function spellDetails(
         '+' +
           extra +
           '% ' +
-          { 'Foxfire Dart': 'Kindling', 'Falling Sun': 'Sun Pyre', Veilstep: 'Two Steps' }[s.name],
+          { [staffSpell]: 'Kindling', 'Falling Sun': 'Sun Pyre', Veilstep: 'Two Steps' }[s.name],
       );
     if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
     if (s.hits) notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
