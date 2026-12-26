@@ -1,34 +1,11 @@
 import { regions } from './constants.js';
 import { rand } from '../core/math.js';
 
-export const slots = [
-  'Head',
-  'Neck',
-  'Shoulders',
-  'Back',
-  'Chest',
-  'Wrists',
-  'Hands',
-  'Waist',
-  'Legs',
-  'Feet',
-  'Weapon',
-  'Off-hand',
-];
-const pieces = [
-  'Cowl',
-  'Pendant',
-  'Mantle',
-  'Cloak',
-  'Robes',
-  'Bracers',
-  'Gloves',
-  'Sash',
-  'Leggings',
-  'Boots',
-  'Staff',
-  'Tome',
-];
+export const slots = ['Weapon', 'Head', 'Shoulders', 'Chest', 'Cloak', 'Hands'];
+const pieces = ['Staff', 'Cowl', 'Mantle', 'Robes', 'Cloak', 'Gloves'];
+// Stable item codes from 0.12. Display order is independent of the save format.
+const codes = [10, 0, 2, 4, 3, 6];
+const gearId = (region, rank, slot, aspect, tier) => [region, rank, codes[slot], aspect, tier].join('-');
 export const qualities = ['Uncommon', 'Rare', 'Epic', 'Legendary'];
 export const aspects = ['Fire', 'Frost', 'Nature', 'Healing'];
 export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e'];
@@ -47,11 +24,11 @@ export const schools = {
   'Storm Thread': 2,
   'Thorn Knot': 2,
 };
-// Each island offers all slots. A given boss always has four possible pieces.
+// Each island offers all six slots, two per boss.
 const pools = [
-  [0, 5, 7, 9],
-  [2, 3, 6, 8],
-  [1, 4, 10, 11],
+  [1, 5],
+  [2, 4],
+  [0, 3],
 ];
 export const poolFor = (region, rank) => pools[(region + rank) % pools.length];
 
@@ -59,10 +36,13 @@ export const poolFor = (region, rank) => pools[(region + rank) % pools.length];
 const catalogue = new Map();
 for (const [region, map] of regions.entries()) {
   for (const [rank, boss] of map.bosses.entries()) {
-    for (const slot of poolFor(region, rank)) {
+    const pool = poolFor(region, rank);
+    // Previous drops of gloves remain wearable even though their boss pool moved.
+    const supported = pool === pools[1] ? [...pool, 5] : pool;
+    for (const slot of supported) {
       for (let aspect = 0; aspect < 4; aspect++)
         for (let tier = 0; tier < 4; tier++) {
-          const id = [region, rank, slot, aspect, tier].join('-');
+          const id = gearId(region, rank, slot, aspect, tier);
           const level = region + tier;
           catalogue.set(
             id,
@@ -89,11 +69,18 @@ export function readGear(data) {
   const owned = [
     ...new Set(Array.isArray(data?.owned) ? data.owned.filter((id) => catalogue.has(id)) : []),
   ];
+  const legacy = data?.worn?.length === 12;
   const worn = slots.map((_, slot) => {
-    const id = data?.worn?.[slot];
+    const id = data?.worn?.[legacy ? codes[slot] : slot];
     return owned.includes(id) && itemOf(id).slot === slot ? id : null;
   });
-  return { owned, worn };
+  // Retired collectibles remain in the save but are excluded from stats, loot and the backpack.
+  const retired = (ids) =>
+    Array.isArray(ids)
+      ? ids.filter((id) => typeof id === 'string' && /^[0-3]-[0-2]-(1|5|7|8|9|11)-[0-3]-[0-3]$/.test(id))
+      : [];
+  const archived = [...new Set([...retired(data?.archived), ...retired(data?.owned)])];
+  return { owned, worn, archived };
 }
 
 export function gearStats(gear) {
@@ -117,7 +104,7 @@ export function rollLoot(gear, region, rank, random = rand) {
     luck = region + rank;
   const tier =
     roll < 0.015 + 0.012 * luck ? 3 : roll < 0.11 + 0.045 * luck ? 2 : roll < 0.42 + 0.06 * luck ? 1 : 0;
-  const options = aspects.map((_, i) => [region, rank, slot, i, tier].join('-'));
+  const options = aspects.map((_, i) => gearId(region, rank, slot, i, tier));
   const fresh = options.filter((id) => !gear.owned.includes(id));
   const id = select(fresh.length ? fresh : options);
   if (fresh.length) gear.owned.push(id);

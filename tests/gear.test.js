@@ -15,7 +15,7 @@ import { damageRows } from '../src/ui/damage-report.js';
 const hat = '0-0-0-0-1',
   hood = '0-0-0-1-3',
   mantle = '0-1-2-2-2',
-  tome = '0-2-11-3-0';
+  staff = '0-2-10-3-0';
 beforeEach(() => {
   profile.gear = readGear();
   changeMode('play');
@@ -24,10 +24,10 @@ beforeEach(() => {
   game.foes = [];
 });
 
-test('each island covers all twelve slots and prioritizes missing pieces', () => {
+test('each island covers all six slots and prioritizes missing pieces', () => {
   for (const [region, map] of regions.entries()) {
     const gear = readGear();
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 2; n++) {
       for (let rank = 0; rank < 3; rank++) {
         const drop = rollLoot(gear, region, rank, () => 0.4);
         const piece = itemOf(drop.id);
@@ -35,18 +35,18 @@ test('each island covers all twelve slots and prioritizes missing pieces', () =>
         assert.equal(drop.duplicate, false);
       }
     }
-    assert.equal(new Set(gear.owned.map((id) => itemOf(id).slot)).size, 12);
+    assert.equal(new Set(gear.owned.map((id) => itemOf(id).slot)).size, 6);
     assert.ok(gear.worn.every((id) => id === null));
   }
-  assert.equal(slots.length, 12);
+  assert.deepEqual(slots, ['Weapon', 'Head', 'Shoulders', 'Chest', 'Cloak', 'Hands']);
   assert.ok(!slots.some((name) => /ring|trinket/i.test(name)));
 });
 
 test('later islands and rare tiers improve stats, identical items do not stack', () => {
   const gear = readGear();
-  for (let i = 0; i < 7; i++) assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, false);
+  for (let i = 0; i < 5; i++) assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, false);
   assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, true);
-  assert.equal(gear.owned.length, 7);
+  assert.equal(gear.owned.length, 5);
   const a = itemOf('0-0-0-0-0'),
     b = itemOf('0-0-0-0-3'),
     c = itemOf('3-0-0-0-3');
@@ -81,10 +81,10 @@ test('simultaneous deaths award the item without resurrecting the mage', () => {
 });
 
 test('gear is snapshotted per run and swaps replace a single slot', () => {
-  profile.gear = readGear({ owned: [hat, hood, mantle, tome] });
+  profile.gear = readGear({ owned: [hat, hood, mantle, staff] });
   toggleGear(hat);
   toggleGear(mantle);
-  toggleGear(tome);
+  toggleGear(staff);
   assert.equal(game.player.max, 100);
   beginRun(0);
   assert.equal(game.player.max, 107);
@@ -97,7 +97,7 @@ test('gear is snapshotted per run and swaps replace a single slot', () => {
   assert.deepEqual(gearStats(profile.gear).bonus, [0, 6, 5, 5]);
   toggleGear(hood);
   toggleGear('3-0-0-0-3');
-  assert.equal(profile.gear.worn[0], null);
+  assert.equal(profile.gear.worn[1], null);
   assert.equal(profile.gear.owned.length, 4);
 });
 
@@ -122,8 +122,8 @@ test('all damage sources receive their own school bonus once, before the overkil
 });
 
 test('small healing bonuses carry across ticks and never exceed max health', () => {
-  profile.gear = readGear({ owned: [tome] });
-  toggleGear(tome);
+  profile.gear = readGear({ owned: [staff] });
+  toggleGear(staff);
   beginRun(0);
   game.player.hp = 10;
   for (let n = 0; n < 10; n++) heal(game, 2);
@@ -153,7 +153,7 @@ test('gear survives a reload and stored data cannot equip invalid or unowned pie
   assert.deepEqual(old.profile.gear, readGear());
   old.profile.gear.owned.push(hat, hat, 'bad');
   old.toggleGear(hat);
-  old.profile.gear.worn[1] = hat;
+  old.profile.gear.worn[0] = hat;
   old.profile.gear.worn[2] = mantle;
   old.saveProgress();
   const saved = (await import('../src/game/progression.js?afterGear')).profile;
@@ -162,4 +162,32 @@ test('gear survives a reload and stored data cannot equip invalid or unowned pie
   assert.equal(saved.scores[0], 850);
   assert.equal(saved.ranks[0], 1);
   assert.equal(saved.map, 1);
+});
+
+test('0.12 loadouts retain each active slot, including old gloves, without retired bonuses', () => {
+  const worn = [
+    hat,
+    '0-2-1-0-0',
+    mantle,
+    '0-1-3-0-1',
+    '0-2-4-1-0',
+    '0-0-5-2-1',
+    '0-1-6-3-0',
+    '0-0-7-2-1',
+    '0-1-8-0-3',
+    '0-0-9-3-2',
+    staff,
+    '0-2-11-3-0',
+  ];
+  const gear = readGear({ owned: worn, worn });
+  assert.deepEqual(gear.worn, [staff, hat, mantle, worn[4], worn[3], worn[6]]);
+  assert.equal(gear.owned.length, 6);
+  assert.equal(gear.archived.length, 6);
+  assert.deepEqual(gearStats(gear), { hp: 13, bonus: [8, 3, 5, 10] });
+  assert.deepEqual(readGear(JSON.parse(JSON.stringify(gear))), gear);
+  profile.gear = gear;
+  beginRun(0);
+  assert.equal(game.player.hp, 113);
+  const pose = magePose(game);
+  assert.ok(pose.m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
 });

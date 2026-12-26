@@ -35,7 +35,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 
 [progression.js](../src/game/progression.js) reads and writes `solvakt.progress.v1` in browser storage. Save data belongs to the current browser and site address. A different host or port has a separate save.
 
-[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, aspect and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Existing saves start with an empty collection.
+[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, aspect and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Version 0.13 maps the old 12-slot array to six positions and retains the original item codes. Retired IDs are archived separately and grant no bonuses. Previously collected gloves stay usable after their drop pool changed.
 
 `resolveBoss` records loot once on the kill. The results view can be reopened without running `recordRun` again. Apply school bonuses only in `hit` and route recovery through `heal` so small ticks accumulate fractional bonuses.
 

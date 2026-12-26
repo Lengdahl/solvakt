@@ -79,16 +79,16 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
     function slotButton(slot, i) {
       const item = itemOf(gear.worn[i]);
       return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? item.name : 'Empty'} · ${counts[i]} collected">
-        ${gearIcon(i, item)}<span>${slot}</span>${!item && counts[i] ? '<i></i>' : ''}</button>`;
+        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>Star Mage · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <button id="leaveGear">‹ ${returnLabel}</button></header>
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
-        <div class="fitting"><div class="rail">${rail.slice(0, 6).join('')}</div>
+        <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
         <div class="doll"><div class="halo"></div><canvas width="440" height="580" id="portrait" tabindex="0" aria-label="Rotate mage with left and right arrows or drag"></canvas><small>↔ Drag to rotate</small></div>
-        <div class="rail">${rail.slice(6).join('')}</div></div>
+        <div class="rail">${rail.slice(3).join('')}</div></div>
         ${stats(gear)}
       </section>
       <section class="pack"><header><h3>${selected ? slots[filter] : 'Backpack'} <small>· ${matches.length}</small></h3>
@@ -99,7 +99,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map(gearRow)
         .join('')}
-      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(4)}<h3>Your backpack is empty</h3><p>Each boss drops one item. Keep it even if you fall later in the run.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>Each boss drops one item. Keep it even if you fall later in the run.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;

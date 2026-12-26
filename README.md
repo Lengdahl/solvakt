@@ -13,7 +13,7 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 Every defeated boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
 
-Each island covers all 12 slots across its three bosses. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
+The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 
 Each piece adds maximum HP and a percentage bonus to fire, frost, nature or healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
 

@@ -12,7 +12,7 @@
   --line: #bb965e73;
   --muted: #aec3d6;
   --body: clamp(370px, 53vh, 488px);
-  --icon: clamp(38px, 5.8vh, 52px);
+  --icon: clamp(48px, 7vh, 62px);
 }
 .gearHead,
 .pack header,
@@ -85,12 +85,14 @@
 }
 .rail {
   display: grid;
-  grid-template-rows: repeat(6, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
   padding: 6px;
   gap: 3px;
   z-index: 1;
 }
 .gearSlot {
+  padding: 7px 0;
   position: relative;
   flex-direction: column;
   justify-content: center;
@@ -103,6 +105,10 @@
   line-height: 1.12;
   text-shadow: 0 1px 5px #000;
 }
+.gearSlot small {
+  font-size: 11px;
+  white-space: nowrap;
+}
 .gearSlot i {
   position: absolute;
   width: 9px;
@@ -111,8 +117,8 @@
   box-shadow: 0 0 8px #f99212;
   border: 1px solid #ffefbf;
   border-radius: 50%;
-  top: 3px;
-  right: 13%;
+  top: 4px;
+  right: calc(50% - var(--icon) / 2 - 3px);
 }
 .gearSlot[aria-pressed='true'] {
   background: #eebd6924;
@@ -495,8 +501,8 @@
 @media (max-width: 739px) {
   #panel.armory {
     width: min(490px, 100%);
-    --body: 355px;
-    --icon: 36px;
+    --body: 330px;
+    --icon: 43px;
     padding: 13px 10px;
   }
   .gearBook {
@@ -518,9 +524,12 @@
   .rail {
     padding: 3px;
   }
+  .gearSlot small {
+    font-size: 9px;
+  }
   .gearSlot {
     font-size: 11px;
-    width: 56px;
+    width: 61px;
   }
   .doll #portrait {
     max-width: 112%;
