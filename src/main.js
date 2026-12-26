@@ -1,3 +1,4 @@
+import { equipment } from './ui/equipment.js';
 import { bindSound } from './core/audio.js';
 import { $ } from './core/dom.js';
 import { bindInput } from './core/input.js';
@@ -31,6 +32,7 @@ function startGame() {
   $('start').onclick = () => {
     if (mode === 'menu' && openRegion(previewMap)) startRun(previewMap);
   };
+  $('gear').onclick = () => equipment(menu);
   $('mage').onclick = mageMenu;
   $('skills').onclick = () => skillMenu();
   requestAnimationFrame(frame);

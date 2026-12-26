@@ -305,7 +305,7 @@
 }
 #journal nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr 1.27fr 1fr;
   width: 108%;
   align-items: center;
 }
@@ -402,7 +402,7 @@
   background: linear-gradient(#1b2b47, #071324);
   border: 1px solid #e6bd77;
   font:
-    clamp(15px, 1.42vw, 31px)/1.15 Cinzel,
+    clamp(15px, 1.42vw, 31px) / 1.15 Cinzel,
     serif;
   letter-spacing: 0.02em;
   white-space: nowrap;

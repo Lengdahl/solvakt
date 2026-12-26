@@ -1,3 +1,4 @@
+import { equipment, runLoot } from './equipment.js';
 import { enableAudio, muted, playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
@@ -131,36 +132,50 @@ function finish(win) {
     : first && id === regions.length - 1
       ? '<p><b>Veilgarden conquered!</b></p>'
       : '';
-  panel(
-    'end',
-    win ? 'Dawn Breaks' : 'Night Falls',
-    summary() +
-      '<p><b>' +
-      n +
-      ' points</b>' +
-      (record ? ' &nbsp; · &nbsp; New high score!' : '') +
-      '</p>' +
-      reward +
-      unlock +
-      damageReport(game) +
-      storageNote() +
-      '<div class="reportActions">' +
-      button(win ? 'Atlas' : 'Play Again', 'retry') +
-      button('Skill Tree', 'treeEnd', true) +
-      (win ? '' : button('Atlas', 'exit', true)) +
-      '</div>',
-    region.name +
+  // Opening the backpack and returning must not grant rewards a second time.
+  function showResult() {
+    const progress =
+      region.name +
       ' · ' +
       game.bossesDown +
       ' / ' +
       bossCount +
       ' bosses' +
-      (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount),
-  );
-  $('panel').classList.add('report');
-  $('retry').onclick = win ? menu : () => startRun(id);
-  $('treeEnd').onclick = () => skillMenu();
-  if (!win) $('exit').onclick = menu;
+      (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount);
+    panel(
+      'end',
+      win ? 'Victory' : 'Defeat',
+      '<div class="over">' +
+        progress +
+        '</div>' +
+        summary() +
+        '<p><b>' +
+        n +
+        ' points</b>' +
+        (record ? ' &nbsp; · &nbsp; New high score!' : '') +
+        '</p>' +
+        reward +
+        unlock +
+        runLoot(game.loot) +
+        damageReport(game) +
+        storageNote() +
+        '<div class="reportActions">' +
+        button(win ? 'Atlas' : 'Play Again', 'retry') +
+        button('Gear', 'gearEnd', true) +
+        button('Skill Tree', 'treeEnd', true) +
+        (win ? '' : button('Atlas', 'exit', true)) +
+        '</div>',
+    );
+    $('panel').classList.add('report', win ? 'victory' : 'defeat');
+    $('retry').onclick = win ? menu : () => startRun(id);
+    $('gearEnd').onclick = () => equipment(showResult, null, 'Results');
+    $('panel')
+      .querySelectorAll('[data-loot]')
+      .forEach((btn) => (btn.onclick = () => equipment(showResult, btn.dataset.loot, 'Results')));
+    $('treeEnd').onclick = () => skillMenu();
+    if (!win) $('exit').onclick = menu;
+  }
+  showResult();
 }
 
 function startRun(region = 0) {

@@ -1,3 +1,4 @@
+import { schools } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
@@ -26,6 +27,8 @@ function ripple(o, r, color) {
 
 function hit(f, amount, source) {
   if (f.hp <= 0) return;
+  const school = schools[source];
+  if (school != null) amount *= 1 + game.gear.bonus[school] / 100;
   if (game.stats[10] && f.hp < 0.3 * f.max) amount *= 1.25;
   if (game.stats[13] && f.type >= 2) amount *= 1.3;
   if (game.stats[25] && f.frozen > 0) amount *= 1.5;

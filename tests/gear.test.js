@@ -1,0 +1,165 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { game, changeMode } from '../src/core/session.js';
+import { beginRun } from '../src/game/run.js';
+import { profile, toggleGear, recordRun } from '../src/game/progression.js';
+import { gearStats, heal, itemOf, readGear, rollLoot, schools, slots } from '../src/game/gear.js';
+import { regions } from '../src/game/constants.js';
+import { hit } from '../src/game/combat.js';
+import { spawn } from '../src/game/enemies.js';
+import { startBoss } from '../src/game/encounters.js';
+import { tick } from '../src/game/simulation.js';
+import { magePose } from '../src/render/animation.js';
+import { damageRows } from '../src/ui/damage-report.js';
+
+const hat = '0-0-0-0-1',
+  hood = '0-0-0-1-3',
+  mantle = '0-1-2-2-2',
+  tome = '0-2-11-3-0';
+beforeEach(() => {
+  profile.gear = readGear();
+  changeMode('play');
+  beginRun(0);
+  game.spawn = Infinity;
+  game.foes = [];
+});
+
+test('each island covers all twelve slots and prioritizes missing pieces', () => {
+  for (const [region, map] of regions.entries()) {
+    const gear = readGear();
+    for (let n = 0; n < 4; n++) {
+      for (let rank = 0; rank < 3; rank++) {
+        const drop = rollLoot(gear, region, rank, () => 0.4);
+        const piece = itemOf(drop.id);
+        assert.equal(piece.boss, map.bosses[rank]);
+        assert.equal(drop.duplicate, false);
+      }
+    }
+    assert.equal(new Set(gear.owned.map((id) => itemOf(id).slot)).size, 12);
+    assert.ok(gear.worn.every((id) => id === null));
+  }
+  assert.equal(slots.length, 12);
+  assert.ok(!slots.some((name) => /ring|trinket/i.test(name)));
+});
+
+test('later islands and rare tiers improve stats, identical items do not stack', () => {
+  const gear = readGear();
+  for (let i = 0; i < 7; i++) assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, false);
+  assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, true);
+  assert.equal(gear.owned.length, 7);
+  const a = itemOf('0-0-0-0-0'),
+    b = itemOf('0-0-0-0-3'),
+    c = itemOf('3-0-0-0-3');
+  assert.ok(a.hp < b.hp && b.hp < c.hp && a.power < b.power && b.power < c.power);
+});
+
+test('a boss awards one item immediately even when the run ends in defeat', () => {
+  startBoss(spawn);
+  hit(game.boss, 1e6, 'Foxfire Dart');
+  assert.equal(tick(0.01), 'level');
+  assert.equal(game.loot.length, 1);
+  const id = game.loot[0].id;
+  assert.ok(profile.gear.owned.includes(id));
+  assert.equal(game.gear.hp, 0);
+  game.player.hp = 0;
+  assert.equal(tick(0.01), 'defeat');
+  recordRun(false, 50);
+  assert.deepEqual(profile.gear.owned, [id]);
+  assert.equal(game.loot.length, 1);
+  beginRun(0);
+  assert.deepEqual(game.loot, []);
+  assert.deepEqual(profile.gear.owned, [id]);
+});
+
+test('simultaneous deaths award the item without resurrecting the mage', () => {
+  startBoss(spawn);
+  hit(game.boss, 1e6, 'Winter Bell');
+  game.player.hp = 0;
+  assert.equal(tick(0.01), 'defeat');
+  assert.equal(game.player.hp, 0);
+  assert.equal(game.loot.length, 1);
+});
+
+test('gear is snapshotted per run and swaps replace a single slot', () => {
+  profile.gear = readGear({ owned: [hat, hood, mantle, tome] });
+  toggleGear(hat);
+  toggleGear(mantle);
+  toggleGear(tome);
+  assert.equal(game.player.max, 100);
+  beginRun(0);
+  assert.equal(game.player.max, 107);
+  assert.equal(game.player.hp, 107);
+  assert.deepEqual(game.gear.bonus, [4, 0, 5, 5]);
+  const pose = magePose(game);
+  assert.ok(pose.m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+  toggleGear(hood);
+  assert.deepEqual(game.gear.bonus, [4, 0, 5, 5]);
+  assert.deepEqual(gearStats(profile.gear).bonus, [0, 6, 5, 5]);
+  toggleGear(hood);
+  toggleGear('3-0-0-0-3');
+  assert.equal(profile.gear.worn[0], null);
+  assert.equal(profile.gear.owned.length, 4);
+});
+
+test('all damage sources receive their own school bonus once, before the overkill cap', () => {
+  game.stats.fill(1);
+  game.player.upgrade.fill(1);
+  assert.deepEqual(
+    damageRows(game)
+      .map((row) => row.name)
+      .sort(),
+    Object.keys(schools).sort(),
+  );
+  game.stats.fill(0);
+  game.gear.bonus = [4, 6, 9, 10];
+  for (const [name, school] of Object.entries(schools)) {
+    const target = { hp: 500, max: 500, type: 1, x: 2, z: 0 };
+    hit(target, 100, name);
+    assert.ok(Math.abs(game.damage[name] - 100 - game.gear.bonus[school]) < 1e-8);
+    hit(target, 1000, name);
+    assert.equal(game.damage[name], 500);
+  }
+});
+
+test('small healing bonuses carry across ticks and never exceed max health', () => {
+  profile.gear = readGear({ owned: [tome] });
+  toggleGear(tome);
+  beginRun(0);
+  game.player.hp = 10;
+  for (let n = 0; n < 10; n++) heal(game, 2);
+  assert.equal(game.player.hp, 31);
+  heal(game, 100);
+  assert.equal(game.player.hp, game.player.max);
+  assert.equal(game.player.healRemainder, 0);
+});
+
+test('gear survives a reload and stored data cannot equip invalid or unowned pieces', async (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  let data = JSON.stringify({ earned: 7, ranks: [1], map: 1, clears: [true], scores: [850] });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => data,
+      setItem: (k, v) => {
+        data = v;
+      },
+    },
+  });
+  const old = await import('../src/game/progression.js?beforeGear');
+  assert.deepEqual(old.profile.gear, readGear());
+  old.profile.gear.owned.push(hat, hat, 'bad');
+  old.toggleGear(hat);
+  old.profile.gear.worn[1] = hat;
+  old.profile.gear.worn[2] = mantle;
+  old.saveProgress();
+  const saved = (await import('../src/game/progression.js?afterGear')).profile;
+  assert.deepEqual(saved.gear.owned, [hat]);
+  assert.deepEqual(saved.gear.worn.filter(Boolean), [hat]);
+  assert.equal(saved.scores[0], 850);
+  assert.equal(saved.ranks[0], 1);
+  assert.equal(saved.map, 1);
+});

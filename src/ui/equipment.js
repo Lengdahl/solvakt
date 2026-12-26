@@ -1,0 +1,148 @@
+import { $ } from '../core/dom.js';
+import { playTone } from '../core/audio.js';
+import { regions } from '../game/constants.js';
+import { aspects, dyes, gearStats, itemOf, slots, qualities, poolFor, schools } from '../game/gear.js';
+import { profile, toggleGear } from '../game/progression.js';
+import { portrait } from '../render/portrait.js';
+import { gearIcon, itemInfo } from './gear-art.js';
+import { setMode, storageNote } from './panels.js';
+
+function changes(item, old) {
+  if (!old || item === old) return '';
+  const net = [
+    item.hp - old.hp,
+    ...aspects.map((_, i) => (i === item.aspect ? item.power : 0) - (i === old.aspect ? old.power : 0)),
+  ];
+  const diff = net
+    .map((v, i) =>
+      !v
+        ? ''
+        : `<span class="${v > 0 ? 'gain' : 'loss'}">${v > 0 ? '+' : ''}${v}${i ? '% ' + aspects[i - 1] : ' HP'}</span>`,
+    )
+    .join('');
+  return '<small class="gearDiff">' + (diff || 'Same bonuses') + '</small>';
+}
+
+function gearRow(item) {
+  const old = itemOf(profile.gear.worn[item.slot]);
+  const equipped = old === item;
+  const action = equipped ? 'Unequip' : old ? 'Swap' : 'Equip';
+  return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
+    ${gearIcon(item.slot, item)}
+    <div><small>${qualities[item.tier]} · ${slots[item.slot]} · ${item.boss}</small>
+    ${itemInfo(item)}${changes(item, old)}</div>
+    <button data-item="${item.id}" aria-label="${action} ${item.name} from ${item.boss}">${action}</button></div>`;
+}
+
+function sources(slot) {
+  return `<div class="dropGuide"><h4>Where to find ${slots[slot].toLowerCase()} gear</h4>${regions
+    .map((map, i) => {
+      const boss = map.bosses.find((_, rank) => poolFor(i, rank).includes(slot));
+      return `<div><span>${boss}</span><small>${map.name}</small></div>`;
+    })
+    .join('')}</div>`;
+}
+
+function stats(gear) {
+  const { hp, bonus } = gearStats(gear);
+  return `<div class="gearStats"><div>Max HP<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary>${aspects
+    .map(
+      (a, i) =>
+        `<p><b>${a}</b> · ${
+          i === 3
+            ? 'Healing spells, crystals, Spring Water, boss and level rewards'
+            : Object.keys(schools)
+                .filter((k) => schools[k] === i)
+                .join(', ')
+        }</p>`,
+    )
+    .join('')}</details>`;
+}
+
+export function equipment(back, initial = null, returnLabel = 'Atlas') {
+  setMode('gear');
+  const gear = profile.gear;
+  const angle = { value: -0.24 };
+  let filter = itemOf(initial)?.slot ?? -1;
+  const panel = $('panel');
+  panel.className = 'armory';
+  $('overlay').scrollTop = 0;
+
+  function draw() {
+    const items = gear.owned.map(itemOf).reverse();
+    const counts = slots.map((_, i) => items.filter((piece) => piece.slot === i).length);
+    const selected = filter >= 0;
+    const matches = items.filter((item) => !selected || item.slot === filter);
+    if (selected) matches.sort((a, b) => b.power - a.power);
+    const ordered = matches.sort((a, b) => Number(b.id === initial) - Number(a.id === initial));
+    function slotButton(slot, i) {
+      const item = itemOf(gear.worn[i]);
+      return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? item.name : 'Empty'} · ${counts[i]} collected">
+        ${gearIcon(i, item)}<span>${slot}</span>${!item && counts[i] ? '<i></i>' : ''}</button>`;
+    }
+    const rail = slots.map(slotButton);
+    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>Star Mage · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
+      <button id="leaveGear">‹ ${returnLabel}</button></header>
+      <div class="gearBook">
+      <section class="outfit" aria-label="Equipped gear">
+        <div class="fitting"><div class="rail">${rail.slice(0, 6).join('')}</div>
+        <div class="doll"><div class="halo"></div><canvas width="440" height="580" id="portrait" tabindex="0" aria-label="Rotate mage with left and right arrows or drag"></canvas><small>↔ Drag to rotate</small></div>
+        <div class="rail">${rail.slice(6).join('')}</div></div>
+        ${stats(gear)}
+      </section>
+      <section class="pack"><header><h3>${selected ? slots[filter] : 'Backpack'} <small>· ${matches.length}</small></h3>
+      ${selected ? '<button data-slot="-1">All gear</button>' : '<small>Newest first</small>'}</header>
+      <div class="packList">
+      ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(itemOf(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
+      ${ordered
+        .filter((item) => !selected || gear.worn[filter] !== item.id)
+        .map(gearRow)
+        .join('')}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(4)}<h3>Your backpack is empty</h3><p>Each boss drops one item. Keep it even if you fall later in the run.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      </div>
+      <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
+      </section></div>`;
+    portrait($('portrait'), gear.worn, angle);
+    $('leaveGear').onclick = back;
+    panel.querySelectorAll('[data-slot]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          const i = Number(btn.dataset.slot);
+          filter = filter === i ? -1 : i;
+          initial = null;
+          draw();
+          if (filter >= 0)
+            panel.querySelector('[data-slot="' + filter + '"]').focus({ preventScroll: true });
+          if (innerWidth < 740) panel.querySelector('.pack').scrollIntoView({ block: 'nearest' });
+        }),
+    );
+    panel.querySelectorAll('[data-item]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          const scroll = selected ? 0 : panel.querySelector('.packList').scrollTop;
+          const top = $('overlay').scrollTop;
+          toggleGear(btn.dataset.item);
+          playTone(410, 850, 0.24, 0.055);
+          draw();
+          panel.querySelector('.packList').scrollTop = scroll;
+          $('overlay').scrollTop = top;
+          panel.querySelector('[data-item="' + btn.dataset.item + '"]')?.focus({ preventScroll: true });
+        }),
+    );
+  }
+  draw();
+}
+
+export function runLoot(loot) {
+  if (!loot.length) return '';
+  return `<section class="runLoot"><header><h3>Boss loot</h3><small>Choose an item to manage</small></header>
+  ${loot
+    .map(({ id, duplicate }) => {
+      const item = itemOf(id);
+      return `<button class="lootRow q${item.tier}" data-loot="${id}">${gearIcon(item.slot, item)}
+    <div><small>${item.boss} · ${qualities[item.tier]}</small>${itemInfo(item)}</div>
+    <span>${profile.gear.worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
+    })
+    .join('')}</section>`;
+}

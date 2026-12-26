@@ -1,3 +1,4 @@
+import { heal } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
 import { game, mode } from '../core/session.js';
@@ -63,7 +64,7 @@ function castSchool(j, target) {
         hit(f, power, 'Jade Tithe');
         if (s[17]) f.root = f.type === 3 ? 0.5 : 2;
       }
-    player.hp = Math.min(player.max, player.hp + Math.min(6, count * 2));
+    heal(game, Math.min(6, count * 2));
   } else for (const angle of s[23] ? [-0.35, 0, 0.35] : [0]) shootLine(j, target, angle, power);
   player.timers[j] = spellDelay(j, rank);
   playTone([320, 410, 1420][j], [76, 970, 520][j], 0.35, 0.034, j === 0 ? 'triangle' : 'sine');
@@ -116,7 +117,7 @@ function updateSpells(dt) {
     e.pulse += e.j === 1 ? 1 : 0.5;
     if (e.j === 1) {
       if (dist(e, player) <= e.r) {
-        player.hp = Math.min(player.max, player.hp + 5);
+        heal(game, 5);
         ripple(player, 1.3, '#69ffb5');
       }
     } else

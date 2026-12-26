@@ -1,3 +1,5 @@
+import { dressedMage } from '../render/models/mage.js';
+import { gearStats } from './gear.js';
 import { PI, rand } from '../core/math.js';
 import { setRun } from '../core/session.js';
 import { spawn } from './enemies.js';
@@ -8,7 +10,8 @@ import { upgrades } from './upgrades.js';
 function beginRun(region) {
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const stats = profile.ranks.slice(),
-    health = 100 + 15 * stats[3];
+    gear = gearStats(profile.gear),
+    health = 100 + 15 * stats[3] + gear.hp;
   setRun({
     region,
     hintText: '',
@@ -22,6 +25,9 @@ function beginRun(region) {
     waveTime: 0,
     bossesDown: 0,
     damage: {},
+    gear,
+    mage: dressedMage(profile.gear.worn),
+    loot: [],
     spawn: 1.1,
     foes: [],
     shots: [],
@@ -46,6 +52,7 @@ function beginRun(region) {
       forward: 1,
       novaCD: 0,
       hp: health,
+      healRemainder: 0,
       max: health,
       meteor: 0,
       immune: 0,

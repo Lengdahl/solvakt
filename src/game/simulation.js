@@ -1,3 +1,4 @@
+import { heal } from './gear.js';
 import { resolveBoss } from './encounters.js';
 import { waveSeconds, wavesPerBoss } from './constants.js';
 import { playTone } from '../core/audio.js';
@@ -16,7 +17,7 @@ function collectDrops(dt) {
     let r = dist(player, d);
     if (r < 0.61) {
       if (d.heal) {
-        player.hp = Math.min(player.max, player.hp + 20 + 15 * game.stats[16]);
+        heal(game, 20 + 15 * game.stats[16]);
         ripple(player, 1.5, '#83ff7d');
       } else player.xp += d.value;
       d.done = true;
@@ -76,8 +77,8 @@ function tick(dt) {
   resolveWarnings(dt);
   collectDrops(dt);
   cleanup(dt);
-  if (player.hp <= 0) return 'defeat';
   if (resolveBoss()) return 'victory';
+  if (player.hp <= 0) return 'defeat';
   if (player.xp >= player.need) return 'level';
 }
 

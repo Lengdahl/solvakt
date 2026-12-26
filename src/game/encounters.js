@@ -1,3 +1,5 @@
+import { collectGear } from './progression.js';
+import { heal } from './gear.js';
 import { game, hint } from '../core/session.js';
 import { playTone } from '../core/audio.js';
 import { sin, cos, TAU } from '../core/math.js';
@@ -15,7 +17,7 @@ function startBoss(spawn) {
   boss.speed = [1.66, 1.86, 2.04][rank] * stage.pace;
   boss.attack = 1.35;
   boss.pattern = 0;
-  boss.motion=0;
+  boss.motion = 0;
   game.boss = boss;
   game.warnings = [];
   game.spawn = 2.5;
@@ -75,14 +77,16 @@ function advanceWave() {
 function resolveBoss() {
   const { boss, player } = game;
   if (!boss || boss.hp > 0) return false;
+  collectGear(boss.rank);
   game.bossesDown++;
   game.warnings = [];
   game.boss = null;
+  if (player.hp <= 0) return false;
   if (game.bossesDown === bossCount) return true;
   advanceWave();
   game.nextStorm = game.time + 8;
   game.spawn = 2.25;
-  player.hp = Math.min(player.max, player.hp + 22);
+  heal(game, 22);
   player.immune = Math.max(player.immune, 2);
   // A guaranteed level-up lets the player choose a power before the next pair of waves.
   player.xp += player.need;

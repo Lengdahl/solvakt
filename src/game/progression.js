@@ -1,3 +1,4 @@
+import { readGear, rollLoot, itemOf } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
 import { regions } from './constants.js';
@@ -62,6 +63,7 @@ const rival = (i) => ([6, 7].includes(slotOf(i)) ? lanes[branchOf(i)][13 - slotO
 const rankCap = 18;
 const profile = {
   map: 0,
+  gear: readGear(),
   earned: 1,
   ranks: talents.map(() => 0),
   clears: regions.map(() => false),
@@ -100,6 +102,7 @@ const openRegion = (i) =>
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
+  profile.gear = readGear(data?.gear);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const i of lanes.flat()) {
     const n = data.ranks?.[i];
@@ -127,6 +130,19 @@ function saveProgress() {
   } catch {
     temporary = true;
   }
+}
+
+export function collectGear(rank) {
+  game.loot.push(rollLoot(profile.gear, game.region, rank));
+  saveProgress();
+}
+
+export function toggleGear(id) {
+  if (!profile.gear.owned.includes(id)) return;
+  const { slot } = itemOf(id);
+  const worn = profile.gear.worn;
+  worn[slot] = worn[slot] === id ? null : id;
+  saveProgress();
 }
 
 function grant(n) {

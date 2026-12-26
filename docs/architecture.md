@@ -27,11 +27,17 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 | Data | Lifetime |
 | --- | --- |
 | `game.player` | Position, health, cooldowns, and upgrades for this run |
+| `game.gear`, `game.mage` | Equipment bonuses and model fixed at the start of the run |
+| `game.loot` | Boss drops listed in the result screen |
 | `game.stats` | Snapshot of permanent talent ranks when the run started |
 | `game.shots`, `game.spells`, `game.fx` | Projectiles, timed spell effects, and short-lived particles |
-| `profile` | Earned points, talent ranks, selected map, clears, and scores across runs |
+| `profile` | Earned points, talent ranks, selected map, clears, scores and gear across runs |
 
 [progression.js](../src/game/progression.js) reads and writes `solvakt.progress.v1` in browser storage. Save data belongs to the current browser and site address. A different host or port has a separate save.
+
+[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, aspect and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Existing saves start with an empty collection.
+
+`resolveBoss` records loot once on the kill. The results view can be reopened without running `recordRun` again. Apply school bonuses only in `hit` and route recovery through `heal` so small ticks accumulate fractional bonuses.
 
 Talent IDs are array indices in existing saves. Append new talents and use the lane definitions to change their visual order. If IDs must change, migrate old saves and add a compatibility test. Run upgrades have their own indices in [upgrades.js](../src/game/upgrades.js).
 

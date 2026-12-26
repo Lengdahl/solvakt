@@ -1,3 +1,5 @@
+import { itemOf, heal } from '../game/gear.js';
+import { lootLabel } from './gear-art.js';
 import { playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { pick, rand } from '../core/math.js';
@@ -14,7 +16,7 @@ function levelUp() {
   player.xp -= player.need;
   player.need += 5;
   player.level++;
-  player.hp = Math.min(player.max, player.hp + 4 + 5 * game.stats[4]);
+  heal(game, 4 + 5 * game.stats[4]);
   let earned = player.level === 4 && grant(1);
   playTone(410, 1350, 0.53, 0.059);
   let pool = upgrades.map((_, i) => i).filter((i) => u[i] < upgrades[i][2]),
@@ -68,10 +70,12 @@ function levelUp() {
       );
     })
     .join('');
+  const loot = game.loot.find((drop) => !drop.shown);
+  if (loot) loot.shown = true;
   panel(
     'level',
     player.level === 3 ? 'Choose a Spell' : 'Choose a Power',
-    '<div class="choices">' + html + '</div>',
+    (loot ? lootLabel(itemOf(loot.id), loot.duplicate) : '') + '<div class="choices">' + html + '</div>',
     'Level ' + player.level + (earned ? ' · +1 skill point' : ''),
   );
   choices.forEach(
@@ -80,7 +84,7 @@ function levelUp() {
         u[i]++;
         if (i === 5) {
           player.max += 25;
-          player.hp = Math.min(player.max, player.hp + 45);
+          heal(game, 45);
         }
         if (i === 3) player.pulse = 0.1;
         if (i === 9) player.meteor = 0.24;

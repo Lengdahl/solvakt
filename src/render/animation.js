@@ -52,7 +52,7 @@ function legPose(d, p, bob, air) {
 
 function magePose(game) {
   const { player: p, time: t } = game,
-    m = idleMage,
+    m = game.mage || idleMage,
     phase = p.stride,
     air = p.y / jumpHeight,
     run = p.run * (1 - air),

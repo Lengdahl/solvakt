@@ -114,7 +114,8 @@ function bindInput({ jump, dash, nova, menu, pause, switchView, redraw }) {
     let code = e.code;
     if (code === 'Escape' || code === 'KeyP') {
       if (!e.repeat) {
-        if (['help', 'skills', 'mage'].includes(mode)) menu();
+        if (mode === 'gear') $('leaveGear').click();
+        else if (['help', 'skills', 'mage'].includes(mode)) menu();
         else pause();
       }
       return;

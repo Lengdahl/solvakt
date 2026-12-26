@@ -1,4 +1,5 @@
 import { enableAudio, playTone } from '../core/audio.js';
+import { gearStats } from '../game/gear.js';
 import { $ } from '../core/dom.js';
 import { mode } from '../core/session.js';
 import {
@@ -298,7 +299,7 @@ function mageMenu() {
     'mage',
     'Star Mage',
     '<div class="mageStats"><div>Max health<b>' +
-      (100 + 15 * s[3]) +
+      (100 + 15 * s[3] + gearStats(profile.gear).hp) +
       '</b></div><div>Skill points left<b>' +
       freePoints() +
       '</b></div><div>Best score<b>' +

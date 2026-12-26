@@ -1,6 +1,6 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore up to 22 HP. The final boss unlocks the next island. Both victories and defeats show damage by spell.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show damage by spell.
 
 | Island | First boss | Second boss | Final boss |
 | --- | --- | --- | --- |
@@ -8,6 +8,14 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Frostspire | Rime Stag | Snow Harrier | Glacier Warden |
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
+
+### Collecting gear
+
+Every defeated boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
+
+Each island covers all 12 slots across its three bosses. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
+
+Each piece adds maximum HP and a percentage bonus to fire, frost, nature or healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
 
 ### Reading boss attacks
 
@@ -70,7 +78,8 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 | Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |
 | Tune a spell or its visuals | [Spell rules](src/game/spells.js), [projectiles](src/game/projectiles.js), and [spell effects](src/render/spell-effects.js) |
 | Change the mage's appearance | [Mage model](src/render/models/mage.js) and [animation](src/render/animation.js) |
-| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js), [boss patterns](src/game/encounters.js) and [damage rules](src/game/combat.js) |
+| Change boss loot or item stats | [Gear rules](src/game/gear.js) and [equipment screen](src/ui/equipment.js) |
+| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js), [boss patterns](src/game/boss-attacks.js) and [damage rules](src/game/combat.js) |
 | Edit a talent or upgrade | [Permanent talents](src/game/progression.js), [run upgrades](src/game/upgrades.js), and [level-up choices](src/ui/level-up.js) |
 
 See the [architecture guide](docs/architecture.md) for how a frame runs, how saves work, and what to check when adding a map.

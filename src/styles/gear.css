@@ -1,0 +1,610 @@
+/* Equipment, item comparisons and boss rewards */
+#overlay:has(.armory),
+#overlay:has(.report) {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+}
+#panel.armory {
+  width: min(994px, 100%);
+  padding: clamp(14px, 2.4vw, 25px);
+  background: linear-gradient(125deg, #152f46, #081426 57%, #0d2236);
+  --line: #bb965e73;
+  --muted: #aec3d6;
+  --body: clamp(370px, 53vh, 488px);
+  --icon: clamp(38px, 5.8vh, 52px);
+}
+.gearHead,
+.pack header,
+.gearSlot,
+.gearRow,
+.lootRow,
+.runLoot header,
+.lootLabel,
+.dropGuide div {
+  display: flex;
+  align-items: center;
+}
+.gearHead,
+.pack header,
+.runLoot header,
+.dropGuide div {
+  justify-content: space-between;
+}
+.gearHead {
+  text-align: left;
+  padding: 0 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+#panel .gearHead h2 {
+  margin: 0 0 5px;
+  font-size: clamp(25px, 3.8vh, 36px);
+  letter-spacing: 0.04em;
+}
+.gearHead span {
+  font-size: 14px;
+  color: var(--gold);
+}
+.gearHead button,
+.pack header button,
+.gearRow button {
+  background: linear-gradient(#263f56, #102236);
+  color: #ffe2ae;
+  border: 1px solid #d5ac6d99;
+  font-size: 14px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 4px;
+}
+.gearHead button {
+  font-size: 16px;
+  min-width: 100px;
+}
+.gearBook {
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  gap: 18px;
+  margin-top: 16px;
+}
+.outfit,
+.pack {
+  min-width: 0;
+}
+.fitting {
+  height: var(--body);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  isolation: isolate;
+  position: relative;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(#09192c6b, #08172e97 60%, #061228ee),
+    url(../../assets/images/sky.webp) 50% 40% / auto 115%;
+  box-shadow: inset 0 0 55px #031022;
+}
+.rail {
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  padding: 6px;
+  gap: 3px;
+  z-index: 1;
+}
+.gearSlot {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  width: clamp(72px, 7vw, 87px);
+  color: #e7edf5;
+  font-size: 12px;
+  line-height: 1.12;
+  text-shadow: 0 1px 5px #000;
+}
+.gearSlot i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #ffca60;
+  box-shadow: 0 0 8px #f99212;
+  border: 1px solid #ffefbf;
+  border-radius: 50%;
+  top: 3px;
+  right: 13%;
+}
+.gearSlot[aria-pressed='true'] {
+  background: #eebd6924;
+  border-color: #ffc45a;
+  color: #fff4b6;
+}
+.q0 {
+  --quality: #77e99f;
+}
+.q1 {
+  --quality: #6cbcff;
+}
+.q2 {
+  --quality: #d19aff;
+}
+.q3 {
+  --quality: #ffb447;
+}
+.gearIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon, 42px);
+  aspect-ratio: 1;
+  border: 1px solid var(--quality, #8193a6);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #030816a8,
+    0 2px 6px #0008;
+  background: radial-gradient(
+    ellipse at 60% 70%,
+    color-mix(in srgb, var(--dye) 46%, #08162c),
+    #07101f 90%
+  );
+}
+.gearIcon svg {
+  width: 83%;
+  height: 83%;
+  stroke-width: 1.45;
+  stroke: #ffe8b1;
+  filter: drop-shadow(0 2px 1px #0009);
+}
+.gearIcon path:first-child {
+  fill: color-mix(in srgb, var(--dye) 74%, #0c173c);
+  stroke: #fff2ba;
+}
+.empty .gearIcon {
+  background: #081528cf;
+}
+.empty .gearIcon svg {
+  stroke: #8da5bc;
+}
+.empty .gearIcon path:first-child {
+  fill: #233951;
+  stroke: #b0c1d4;
+}
+.doll {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.doll #portrait {
+  position: absolute;
+  inset: auto;
+  cursor: grab;
+  height: 88%;
+  width: auto;
+  max-width: 118%;
+  object-fit: contain;
+  touch-action: pan-y;
+  filter: drop-shadow(0 3px 4px #041126) drop-shadow(0 0 15px #8bdfff5c);
+}
+#portrait:active {
+  cursor: grabbing;
+}
+.doll small {
+  position: absolute;
+  bottom: 2.5%;
+  color: #e4ebf9;
+  font-size: 12px;
+  text-shadow: 0 1px 3px #000;
+}
+.halo,
+.halo:after,
+.halo:before,
+.doll:before {
+  position: absolute;
+  content: '';
+  border: 1px solid #edc37075;
+}
+.halo {
+  width: 103%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid #edc37040;
+  outline-offset: 6px;
+  background: radial-gradient(#5bceff48, transparent 71%);
+}
+.halo:after,
+.halo:before {
+  inset: 14.5%;
+  transform: rotate(45deg);
+  border-color: #edc3704f;
+}
+.halo:after {
+  transform: rotate(15deg);
+}
+.doll:before {
+  width: 87%;
+  height: 7%;
+  border-radius: 50%;
+  bottom: 8%;
+  background: radial-gradient(#a7ecff99, #56aef845 50%, transparent 72%);
+  box-shadow:
+    0 0 15px #7fdaff55,
+    inset 0 0 6px #ffd97d;
+}
+.gearStats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #071526;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.gearStats > div {
+  font-size: 13px;
+  color: var(--muted);
+}
+.gearStats > div + div {
+  border-left: 1px solid #c8def429;
+}
+#panel .gearStats b {
+  display: block;
+  color: var(--dye, #fff0c2);
+  font-size: 18px;
+  margin-top: 3px;
+}
+.gearSchools {
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px 0 0;
+}
+.gearSchools summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+#panel .gearSchools p {
+  margin: 6px 0;
+}
+.pack {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  height: calc(var(--body) + 101px);
+  text-align: left;
+  background: #06122194;
+  border: 1px solid var(--line);
+  padding: 0 12px;
+}
+.pack header {
+  min-height: 57px;
+  border-bottom: 1px solid var(--line);
+  color: var(--gold);
+}
+.pack h3 {
+  font-size: 21px;
+}
+.pack header small {
+  font: 13px DM;
+  color: var(--muted);
+}
+.packList {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ad905c #091627;
+  touch-action: pan-y;
+  padding: 3px 1px;
+}
+.packList h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #e3c88b;
+  margin: 14px 0 6px;
+  font-weight: 500;
+}
+.gearRow,
+.lootRow {
+  gap: 11px;
+  width: 100%;
+  border: 1px solid #4f678477;
+  padding: 10px 9px;
+  margin: 7px 0;
+  background: linear-gradient(105deg, #142c40, #0c1e31);
+  border-radius: 4px;
+  text-align: left;
+}
+.gearRow {
+  --icon: 42px;
+}
+.gearRow > div,
+.lootRow > div {
+  flex: 1;
+  min-width: 0;
+}
+.gearRow.equipped {
+  border-color: #d8aa5f99;
+  background: linear-gradient(110deg, #3b3330, #15243a);
+}
+.gearRow:not(.equipped) button {
+  background: linear-gradient(#a54927, #762718);
+  border-color: #edac66;
+  color: #fff1d2;
+}
+.gearRow button {
+  padding: 7px 10px;
+  min-width: 65px;
+}
+.gearRow small,
+.lootRow small,
+.runLoot header small {
+  display: block;
+  font-size: 12px;
+  color: #b5c8dc;
+}
+.itemInfo strong,
+.itemInfo span {
+  display: block;
+}
+.itemInfo strong {
+  color: var(--quality);
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 3px 0;
+}
+.itemInfo span {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #f2eee4;
+}
+.gearRow .gearDiff {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.gain {
+  color: #81eba5;
+}
+.loss {
+  color: #ff9797;
+}
+.packFoot {
+  font-size: 13px;
+  padding: 13px 0;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.noGear {
+  text-align: center;
+  max-width: 284px;
+  margin: auto;
+  padding-top: clamp(42px, 10vh, 125px);
+  font-size: 15px;
+}
+.noGear .gearIcon {
+  --icon: 60px;
+  margin-bottom: 20px;
+  transform: rotate(-8deg);
+}
+.noGear h3 {
+  color: var(--gold);
+  line-height: 1.25;
+}
+.noGear p {
+  margin: 10px 0;
+}
+.dropGuide {
+  padding-top: 12px;
+}
+.dropGuide div {
+  font-size: 14px;
+  border-bottom: 1px solid #758ba72e;
+  padding: 12px 0;
+  color: #e5e9f8;
+}
+.dropGuide small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.armory button:hover,
+.lootRow:hover {
+  filter: brightness(1.25);
+}
+.runLoot {
+  border-top: 1px solid #bca57670;
+  padding-top: 12px;
+  margin-top: 15px;
+}
+.runLoot header {
+  margin-bottom: 9px;
+  gap: 6px;
+}
+.runLoot h3 {
+  color: #f4d396;
+  font-size: 17px;
+}
+.lootRow {
+  padding: 7px 10px;
+  margin-bottom: 0;
+}
+.lootRow > span:last-child {
+  color: var(--gold);
+  font-size: 14px;
+}
+.lootLabel {
+  gap: 10px;
+  justify-content: center;
+  color: var(--quality);
+  margin: 0 auto 10px;
+  font: 16px DM;
+}
+.lootLabel small {
+  display: block;
+  color: #ceddeb;
+  font-size: 13px;
+}
+#panel.report h2 {
+  font-size: clamp(40px, 6.6vh, 62px);
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#panel.report h2:before,
+#panel.report h2:after {
+  content: '';
+  width: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+#panel.report h2:after {
+  transform: rotate(180deg);
+}
+#panel.report.defeat {
+  background:
+    radial-gradient(ellipse at 50% -18%, #642339, transparent 52%),
+    linear-gradient(150deg, #122236, #091421);
+}
+#panel.report.defeat h2 {
+  color: #ff5252;
+  text-shadow: 0 0 22px #ed272954;
+}
+#panel.report.victory h2 {
+  color: #ffda80;
+  text-shadow: 0 0 22px #ffae4859;
+}
+@media (max-width: 900px) {
+  .gearBook {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .pack {
+    padding: 0 8px;
+  }
+  .gearRow {
+    gap: 7px;
+    padding: 9px 6px;
+    --icon: 36px;
+  }
+  .gearSlot {
+    width: 65px;
+  }
+}
+@media (max-width: 739px) {
+  #panel.armory {
+    width: min(490px, 100%);
+    --body: 355px;
+    --icon: 36px;
+    padding: 13px 10px;
+  }
+  .gearBook {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .gearHead {
+    padding-bottom: 10px;
+  }
+  .gearHead span {
+    font-size: 12px;
+  }
+  .gearHead button {
+    min-width: 82px;
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  .rail {
+    padding: 3px;
+  }
+  .gearSlot {
+    font-size: 11px;
+    width: 56px;
+  }
+  .doll #portrait {
+    max-width: 112%;
+  }
+  .doll small {
+    font-size: 11px;
+  }
+  .gearStats {
+    padding: 8px 0;
+  }
+  .gearStats > div {
+    font-size: 11px;
+  }
+  #panel .gearStats b {
+    font-size: 16px;
+  }
+  .pack {
+    height: auto;
+    max-height: 58vh;
+    min-height: 180px;
+  }
+  .pack header {
+    min-height: 48px;
+  }
+  .pack h3 {
+    font-size: 17px;
+  }
+  .packFoot {
+    font-size: 12px;
+    padding: 9px 0;
+  }
+  .noGear {
+    padding: 12px 5px;
+    font-size: 14px;
+  }
+  .noGear .gearIcon {
+    display: none;
+  }
+  .gearRow small,
+  .lootRow small,
+  .runLoot header small {
+    font-size: 11px;
+  }
+  .itemInfo strong {
+    font-size: 14px;
+  }
+  .itemInfo span {
+    font-size: 12px;
+  }
+  .gearRow button {
+    padding: 5px 7px;
+    font-size: 13px;
+    min-width: 50px;
+  }
+  .gearRow {
+    --icon: 32px;
+  }
+  .lootRow {
+    gap: 8px;
+    --icon: 34px;
+  }
+  .lootRow > span:last-child {
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) and (min-width: 740px) {
+  #panel.armory {
+    --body: 326px;
+    --icon: 32px;
+  }
+  .gearSlot {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  #panel.report h2 {
+    font-size: clamp(34px, 12vw, 48px);
+    gap: 8px;
+  }
+  #panel.report .reportActions {
+    gap: 5px 10px;
+  }
+  #panel.report .primary {
+    width: 118px;
+  }
+}
