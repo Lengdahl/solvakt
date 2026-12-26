@@ -4,7 +4,18 @@ import { spellColors } from '../game/constants.js';
 import { mesh, point } from './drawing.js';
 import { model, section } from './geometry.js';
 import { quality } from './graphics.js';
-import { arcRing, boltTrail, flare, fragments, ripplingHalo, strand, sweep } from './particles.js';
+import {
+  aura,
+  facet,
+  shatter,
+  arcRing,
+  boltTrail,
+  flare,
+  fragments,
+  ripplingHalo,
+  strand,
+  sweep,
+} from './particles.js';
 import { RW, circ, ctx, glow, project } from './viewport.js';
 
 // Spell poses and effects share the combat clock so they pause with the game.
@@ -35,6 +46,7 @@ function frostSpell(e, age, u) {
   const a = clamp(age / 0.36, 0, 1),
     r = 5.15 * (1 - (1 - a) ** 2),
     fade = (1 - u) ** 1.25;
+  shatter([e.x, 0.3, e.z], u, '#3281ff', '#92fcff', 4.4);
   arcRing(e.x, 0.12, e.z, r, '#48dcff', fade, 0.069);
   arcRing(e.x, 0.04, e.z, 0.92 * r, '#77afff', fade, 0.031);
   for (let i = 0; i < 3; i++)
@@ -124,6 +136,8 @@ function lance(e, u) {
   const angle = Math.atan2(x - e.from[0], z - e.from[2]);
   const dx = cos(angle),
     dz = -sin(angle);
+  aura(e.to, 1.55, '#135dff', 0.82 * fade);
+  shatter(e.to, u, '#3f68ff', '#47ffff', 1.8);
   const mid = e.from.map((v, k) => v * 0.28 + e.to[k] * 0.72);
   for (let i = 0; i < 4; i++) {
     const a = (i * PI) / 2 + u * 2;
@@ -133,7 +147,23 @@ function lance(e, u) {
       mid[1] + spread * sin(a),
       mid[2] + dz * spread * cos(a),
     ];
+    facet(e.from, ridge, e.to, i % 2 ? '#005bff' : '#02ffff', 0.69 * fade);
     strand([e.from, ridge, e.to], i % 2 ? '#65b6ff' : '#beffff', 0.052, fade);
+  }
+  // Two counter-rotating helices trace the path as the ice fractures.
+  for (const side of [-1, 1]) {
+    const path = [];
+    for (let i = 0; i <= 18; i++) {
+      const v = i / 18,
+        a = v * TAU * 1.6 - u * 6,
+        r = side * sin(PI * v) * (0.28 + u * 0.22);
+      path.push([
+        e.from[0] + v * (x - e.from[0]) + dx * r * cos(a),
+        e.from[1] + v * (y - e.from[1]) + r * sin(a),
+        e.from[2] + v * (z - e.from[2]) + dz * r * cos(a),
+      ]);
+    }
+    strand(path, side === 1 ? '#5081ff' : '#3ffff6', 0.047, fade, true);
   }
   strand([e.from, e.to], '#74dcff', 0.118, fade, true);
   fragments(e.to, u, '#94ecff', 9, 0.75);
@@ -157,7 +187,14 @@ function tailwind(p, age, u) {
         p.z - sin(p.a) * offset - cos(p.a) * back,
       ]);
     }
-    strand(path, '#7cdaff', 0.049, 0.78 * fade, true);
+    const edge = path.map(([x, y, z], i) => [x, y + 0.14 * sin((i * PI) / 10), z]);
+    for (let i = 1; i < path.length; i++) {
+      facet(path[i - 1], edge[i - 1], path[i], '#4c45ff', 0.65 * fade);
+      facet(path[i], edge[i - 1], edge[i], '#14cdff', 0.72 * fade);
+    }
+    strand(edge, '#9141ff', 0.045, fade, true);
+    strand(path, '#32edff', 0.061, 0.86 * fade, true);
+    aura(path[3], 0.46, '#127aff', 0.65 * fade);
     sweep(p.x, p.y + 0.11, p.z, 0.54, age * 5 + (side * PI) / 2, 2.1, 0.35, '#b4ffff', 0.034, fade);
   }
 }
@@ -170,6 +207,19 @@ function bloom(p, age, u) {
     const petal = (offset, r, h) => [p.x + sin(a + offset) * r, p.y + h, p.z + cos(a + offset) * r];
     const tip = petal(0, 0.73 + 0.15 * sin(beat * PI), 0.38 + 0.14 * sin(beat * PI));
     const stem = petal(0, 0.15, 0.08);
+    facet(stem, petal(-0.3, 0.57, 0.13), tip, '#08d987', fade * 0.88);
+    facet(stem, petal(0.3, 0.57, 0.13), tip, '#b9ff33', fade * 0.76);
+    aura(tip, 0.41, '#05f986', fade * 0.48);
+    if (i === 0)
+      arcRing(
+        p.x,
+        p.y + 0.1 + beat * 1.6,
+        p.z,
+        0.56 + sin(beat * PI) * 0.18,
+        '#56ffbf',
+        fade * (1 - beat),
+        0.05,
+      );
     strand(
       [stem, petal(-0.3, 0.57, 0.13), tip, petal(0.3, 0.57, 0.13), stem],
       '#67ffaf',
@@ -185,6 +235,17 @@ function brand(e, age, u) {
     h = (e.target.lift || 0) + 0.4 * e.target.s;
   const pulse = 1 - ((age * 2) % 1);
   const alpha = Math.min(1, (1 - u) * 7);
+  const origin = [e.x, h + r, e.z];
+  aura(origin, 2 * r, '#ff3105', alpha * (0.28 + pulse * 0.36));
+  shatter(origin, 1 - pulse, '#ff3524', '#ffcb29', r * 1.75);
+  for (let i = 0; i < 7; i++) {
+    const a = (TAU * i) / 7 + age * 1.9;
+    const at = (w, y, k) => [e.x + r * k * sin(a + w), h + y * r, e.z + r * k * cos(a + w)];
+    const base = at(0, 0.2, 1.16),
+      tip = at(0.36, 1.1 + pulse * 0.85 + 0.29 * sin(i * 7 + age * 12), 0.9);
+    facet(base, at(-0.2, 0.6, 1.22), tip, '#ff2921', alpha * 0.84);
+    facet(base, at(0.14, 0.54, 1.24), tip, '#ff960e', alpha * 0.87);
+  }
   for (let i = 0; i < 3; i++) {
     const a = age * 5 + (i * TAU) / 3;
     sweep(e.x, h, e.z, r, a, 2.7, r * (1.6 + pulse), '#ff572a', 0.065, alpha);
@@ -203,6 +264,10 @@ function briars(e, u) {
       h = rise * (1.2 + 0.42 * sin(i * 3.5));
     const at = (d, f, y) => [e.x + r * f * sin(a + d), 0.05 + h * y, e.z + r * f * cos(a + d)];
     const tip = at(0.25, 0.7, 1);
+    facet(at(0, 1, 0), at(0.19, 1, 0.55), tip, '#00b576', fade * 0.83);
+    facet(at(0.15, 1, 0.5), at(0.36, 1.1, 0.67), tip, '#c3ff40', fade * 0.88);
+    aura(tip, 0.54, '#2eff7a', 0.48 * fade);
+    if (i % 2 === 0) shatter(tip, u, '#ff418e', '#ffbd4f', 0.52);
     strand([at(0, 0.25, 0), at(0, 1, 0), at(0.19, 1, 0.55), tip], '#42df83', 0.075, fade);
     strand([at(0.21, 0.9, 0.57), at(0.32, 1, 0.72), at(0.22, 0.86, 0.68)], '#c0fa62', 0.061, fade);
     const q = point(...tip);
@@ -265,6 +330,8 @@ function drawMagic(game, pose) {
     if (e.kind === 'blink') blinkSpell(e, age, u);
     if (e.kind === 'lance') lance(e, u);
     if (e.kind === 'impact') {
+      aura(e.hitPoint, 0.74, '#4936ff', 1 - u);
+      shatter(e.hitPoint, u, '#7151ff', '#18faff', 0.68);
       fragments(e.hitPoint, u, '#80eaff', quality === 'Lite' ? 4 : 9, 0.58);
       strand(e.trail, '#338fff', 0.055, Math.max(0, 1 - 3 * u), true);
       let q = point(...e.hitPoint);
@@ -303,6 +370,9 @@ function drawTalentSpell(e, t, u, p) {
             side * (f + 0.07),
             tip[1] - 1.12 + 0.09 * sin(beat - 2 * f),
           );
+          facet(feather, tip, wing(f - 0.18), i % 2 ? '#ff4800' : '#ffb000', opacity * 0.96);
+          facet(feather, wing(f - 0.18), pos(d - 0.7, side * 0.13, body), '#ff2209', opacity * 0.72);
+          aura(tip, 0.34, '#ff4103', 0.46 * opacity);
           strand(
             [feather, tip, wing(f - 0.16)],
             i % 2 ? '#ff6020' : '#ffb32a',
@@ -324,11 +394,38 @@ function drawTalentSpell(e, t, u, p) {
           true,
         );
       }
-      spark(pos(d, 0, body), 0.29, beat);
+      for (let i = -1; i <= 1; i++) {
+        const end = pos(d - 3.1 + 0.5 * Math.abs(i), i * 0.61, 0.31 * cos(beat + i));
+        facet(
+          end,
+          pos(d - 0.46, i * 0.22 - 0.13, body),
+          pos(d - 0.46, i * 0.22 + 0.13, body),
+          '#ff5600',
+          opacity * 0.91,
+        );
+        strand(
+          [end, pos(d - 1.6, i * 0.32, 0.28 * sin(beat + i)), pos(d, 0, body)],
+          '#ffb81e',
+          0.064,
+          opacity,
+          true,
+        );
+      }
+      aura(pos(d - 0.4, 0, body), 0.91, '#ff5300', opacity * 0.78);
+      spark(pos(d, 0, body), 0.33, beat);
     } else {
       // Spinning facets around the piercing ice core.
       for (let k = 0; k < 4; k++) {
         let a = (k * PI) / 2 + t * 13;
+        const ridge = pos(d - 0.92, 0.3 * cos(a), 0.3 * sin(a));
+        facet(pos(d - 2), ridge, pos(d), k % 2 ? '#1774ff' : '#28edff', opacity * 0.87);
+        strand(
+          [pos(d - 2.2, 0.41 * cos(a), 0.41 * sin(a)), ridge, pos(d)],
+          '#486fff',
+          0.056,
+          opacity * 0.87,
+          true,
+        );
         strand(
           [pos(d - 1.55), pos(d - 0.92, 0.21 * cos(a), 0.21 * sin(a)), pos(d)],
           k % 2 ? c : '#c2fcff',
@@ -336,7 +433,8 @@ function drawTalentSpell(e, t, u, p) {
           opacity * 0.87,
         );
       }
-      spark(pos(d), 0.21, t * 6);
+      aura(pos(d - 0.42), 0.76, '#00ceff', opacity * 0.72);
+      spark(pos(d), 0.28, t * 6);
     }
     strand([pos(d - 2.45), pos(d)], c, 0.116, opacity, true);
   } else if (e.kind === 'thread') {
@@ -352,15 +450,28 @@ function drawTalentSpell(e, t, u, p) {
         z + (p.z - z) * v + 0.49 * h * sin(a),
       ]);
     }
-    strand(path, c, 0.048, opacity, true);
+    aura(path[9], 0.56, '#31ff44', opacity * 0.62);
+    strand(path, '#00da93', 0.135, opacity * 0.44, true);
+    strand(path, c, 0.052, opacity, true);
     spark(path[9], 0.135, u * 9);
   } else if (e.kind === 'drain') {
+    shatter([p.x, p.y + 0.87, p.z], clamp((u - 0.45) * 2, 0, 1), '#05ff88', '#b4ff44', 1.1);
     arcRing(x, 0.15, z, r * (1 - u), c, opacity, 0.038);
     for (let k = 0; k < 4; k++)
       sweep(x, 0.11 + u * 0.88, z, r * (1 - u), u * 5 + (k * PI) / 2, 1.12, 0.34, c, 0.038, opacity);
   } else if (e.kind === 'field') {
     const power = Math.min(1, t * 5, opacity);
-    arcRing(x, 0.1, z, r, c, 0.46 * power, 0.029);
+    arcRing(x, 0.1, z, r, c, 0.59 * power, 0.039);
+    if (quality !== 'Lite')
+      for (let i = 0; i < 6; i++) {
+        const a = (i * TAU) / 6 + t * (j === 2 ? 1.67 : 0.65);
+        aura(
+          [x + r * 0.84 * sin(a), 0.34 + 0.22 * cos(4 * t + i), z + r * 0.84 * cos(a)],
+          0.72,
+          c,
+          power * 0.48,
+        );
+      }
     if (j === 1) {
       const growth = 1 - (1 - Math.min(1, t / 0.83)) ** 3;
       strand(
@@ -458,6 +569,13 @@ function drawMeteor(e, age) {
       });
       strand(ribbon, '#ffae43', 0.069, 0.78, true);
     }
+    aura(trail[12], 1.28, '#ff4905', 0.85);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6 + age * 5;
+      const [x, y, z] = trail[12];
+      const tip = [x + 0.56 * sin(a), y + 0.35, z + 0.56 * cos(a)];
+      facet(trail[0], tip, trail[12], i % 2 ? '#ff3500' : '#ff9800', 0.68);
+    }
     const q = point(...trail[12]);
     if (q) {
       const [x, y, k] = q;
@@ -469,6 +587,8 @@ function drawMeteor(e, age) {
     let u = (age - 0.58) / 0.57,
       r = e.radius * (1 - (1 - u) ** 3);
     arcRing(e.x, 0.08, e.z, r, '#ff7925', 1 - u, 0.114);
+    aura([e.x, 0.43, e.z], 1.8, '#ff6300', 0.83 * (1 - u));
+    shatter([e.x, 0.14, e.z], u, '#ff2b0b', '#ffb924', e.radius);
     fragments([e.x, 0.13, e.z], u, '#ff9b39', 24, e.radius * 0.8);
     ripplingHalo(e, u, '#ff752e');
     for (let i = 0; i < 16; i++) {

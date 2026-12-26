@@ -26,6 +26,13 @@ function ripple(o, r, color) {
   game.fx.push({ x: o.x, z: o.z, r, color, life: 0.43, full: 0.43 });
 }
 
+// Channeling bosses are guarded except for the bull's damage challenge.
+export function bossMultiplier(f) {
+  if (f?.exposed > 0) return 1.35;
+  if (f?.trial && f.trial.kind !== 'rage') return 0.35;
+  return 1;
+}
+
 // The action bar previews the same hit before overkill, without changing enemy health.
 export function damageFor(run, amount, source, target) {
   amount *= 1 + talentBonus(run.stats, source) / 100;
@@ -36,7 +43,7 @@ export function damageFor(run, amount, source, target) {
     if (run.stats[13] && target.type >= 2) amount *= 1.3;
     if (target.frozen > 0) amount *= 1 + frozenBonus(source, run.stats) / 100;
   }
-  return amount;
+  return amount * bossMultiplier(target);
 }
 
 function hit(f, amount, source) {
@@ -78,6 +85,23 @@ function hurt(n) {
   }
   playTone(140, 46, 0.26, 0.08, 'triangle');
   burst(player.x, player.z, '#ff4245', 9);
+}
+
+// Single-target spells favor a living boss, then current health, then distance.
+export function strongest(run, origin, range) {
+  let best = null,
+    nearestDistance = Infinity;
+  for (const f of run.foes) {
+    if (f.hp <= 0) continue;
+    const d = dist(origin, f);
+    if (d >= range) continue;
+    if (f.type === 3) return f;
+    if (!best || f.hp > best.hp || (f.hp === best.hp && d < nearestDistance)) {
+      best = f;
+      nearestDistance = d;
+    }
+  }
+  return best;
 }
 
 function nearest(o, skip, r) {

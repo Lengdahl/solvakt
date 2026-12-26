@@ -116,13 +116,16 @@ test('Winter Bell triggers Thin Ice on the same hit and a boss preview updates a
   close(before.normal, 24 * 1.2 * 1.5);
   nova();
   close(game.damage[s.name], before.normal);
-  const boss = { x: 7, z: 1, name: 'Oni King', type: 3, max: 1000, hp: 900, frozen: 1 };
+  const boss = { x: 5, z: 1, name: 'Oni King', type: 3, max: 1000, hp: 900, frozen: 1 };
   game.boss = boss;
+  game.foes.push(boss);
   assert.equal(previewTarget(game), boss);
   const bolt = find('Foxfire Dart');
   close(spellDetails(game, bolt).amount, 22.5);
   boss.frozen = 0;
   close(spellDetails(game, bolt).amount, 15);
+  boss.x = 8;
+  close(spellDetails(game, bolt).amount, 22.5);
   boss.hp = 0;
   assert.equal(previewTarget(game), f);
 });

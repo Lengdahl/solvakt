@@ -13,8 +13,8 @@ function guardianPose(b, body) {
   const grounded = ['Oni King', 'Rime Stag', 'Cinder Bull', 'Rootbinder'].includes(b.name);
   const y = grounded ? 0.03 + (b.lift || 0) : 0.24 + 0.105 * sin(t * 4) + wind * 0.26;
   const flap = rushing ? -0.35 : 0.28 * sin(t * 6.4) + wind * 0.46;
-  const stride = c ? 0 : 0.18 * sin(t * 10);
-  const tilt = rushing ? 0.46 : wind * (b.name === 'Cinder Bull' ? 0.33 : -0.13);
+  const stride = c || b.trial || b.exposed ? 0 : 0.18 * sin(t * 10);
+  const tilt = b.exposed ? 0.28 : rushing ? 0.46 : wind * (b.name === 'Cinder Bull' ? 0.33 : -0.13);
   const clapper = sin(t * 6.5) * (0.13 + 0.33 * wind);
   const club = c ? -0.7 * wind + 1.35 * clamp((c.time - first.at + 0.14) * 6, 0, 1) : 0;
   return {

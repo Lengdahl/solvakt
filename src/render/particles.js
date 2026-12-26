@@ -126,18 +126,66 @@ function fragments(pos, u, color, count, extent) {
   ctx.globalAlpha = 1;
 }
 
+// Tinted facets keep a saturated edge even against bright sky and snow.
+// All three corners are world points, so the blade foreshortens with the camera.
+function facet(a, b, c, color, alpha) {
+  const u = point(...a),
+    v = point(...b),
+    w = point(...c);
+  if (!u || !v || !w || alpha <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(u[0], u[1]);
+  ctx.lineTo(v[0], v[1]);
+  ctx.lineTo(w[0], w[1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function aura(pos, size, color, opacity) {
+  const q = point(...pos);
+  if (q && opacity > 0) glow(ctx, q[0], q[1], Math.min(190, size * q[2]), color, opacity);
+}
+
+// A fan of tapered shards thrown from the point of impact.
+function shatter([x, y, z], u, color, highlight, extent) {
+  if (u < 0 || u >= 1) return;
+  const count = quality === 'Lite' ? 5 : 10;
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.4 + 0.2,
+      reach = extent * (0.66 + 0.32 * cos(i * 7));
+    const r = reach * (1 - (1 - u) ** 3);
+    const at = (d, k) => [
+      x + d * sin(angle) * r + k * cos(angle),
+      y + reach * d * (0.1 + sin(i * 4.2) * 0.46 + sin(u * PI) * 0.63),
+      z + d * cos(angle) * r - k * sin(angle),
+    ];
+    const base = at(0.56, 0),
+      tip = at(1, 0);
+    const width = 0.075 * extent * (1 - u);
+    facet(base, tip, at(0.69, width), color, 1 - u);
+    facet(base, tip, at(0.69, -width), highlight, 1 - u);
+    if (i % 2 === 0) strand([base, tip], highlight, 0.023, 1 - u, true);
+  }
+}
+
 function boltTrail(b, t) {
   const tail = b.trail;
-  strand(tail, '#147fee', 0.085, 0.84, true);
+  strand(tail, '#6a23ff', 0.17, 0.55, true);
+  strand(tail, '#00cbff', 0.084, 1, true);
   if (tail.length < 3 || quality === 'Lite') return;
-  const edge = [];
-  for (let i = 0; i < tail.length; i++) {
-    let a = t * 24 - i * 0.52 + b.index,
-      pt = tail[i],
-      r = 0.105 * sin((i / (tail.length - 1)) * PI);
-    edge.push([pt[0] + r * cos(a) * ca, pt[1] + r * sin(a), pt[2] + r * cos(a) * sa]);
+  for (const side of [-1, 1]) {
+    const edge = tail.map((pt, i) => {
+      const a = t * 24 - i * 0.52 + b.index,
+        r = side * 0.15 * sin((i / (tail.length - 1)) * PI);
+      return [pt[0] + r * cos(a) * ca, pt[1] + r * sin(a), pt[2] + r * cos(a) * sa];
+    });
+    strand(edge, side < 0 ? '#ff61d9' : '#46fffb', 0.033, 0.85, true);
   }
-  strand(edge, '#68eaff', 0.018, 0.72, true);
 }
 
 function ripplingHalo(e, u, color) {
@@ -157,4 +205,4 @@ function ripplingHalo(e, u, color) {
     );
 }
 
-export { arcRing, boltTrail, flare, fragments, ripplingHalo, strand, sweep };
+export { facet, aura, shatter, arcRing, boltTrail, flare, fragments, ripplingHalo, strand, sweep };

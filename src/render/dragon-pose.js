@@ -15,7 +15,7 @@ export function dragonPose(b, body) {
     open = ready * recover;
   }
   const flap = 0.17 * sin(3.9 * t) + open * 0.24;
-  const stride = c || b.root > 0 ? 0 : 0.23 * sin(7 * t);
+  const stride = c || b.trial || b.exposed || b.root > 0 ? 0 : 0.23 * sin(7 * t);
   const nod = 0.031 * sin(3.9 * t) + 0.085 * open;
   function deform([x, h, z], i) {
     switch (body.joints[i]) {

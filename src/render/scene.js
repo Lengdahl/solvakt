@@ -1,3 +1,4 @@
+import { drawMarkers, drawObjective } from './objective-effects.js';
 import { guardianPose, drawAttack } from './boss-effects.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
 import { mode } from '../core/session.js';
@@ -7,7 +8,7 @@ import { camYaw, zoom } from './camera.js';
 import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
 import { props, regionId } from './environment.js';
 import { adapt, budget, gpu } from './graphics.js';
-import { creatures } from './models/enemies.js';
+import { creatures, hatchling } from './models/enemies.js';
 import { sweep } from './particles.js';
 import { drawMagic, iceCrown } from './spell-effects.js';
 import {
@@ -97,8 +98,27 @@ function radar(game) {
       k * (dx * ca + dz * sa),
       k * (dz * ca - dx * sa),
       f.type == null ? 1.55 : f.type === 3 ? 5 : 3,
-      f.type == null ? (f.heal ? '#7eff97' : '#65f6ff') : f.type === 3 ? '#ffc249' : '#ff6557',
+      f.type == null
+        ? f.heal
+          ? '#7eff97'
+          : '#65f6ff'
+        : f.type === 3
+          ? '#ffc249'
+          : f.summoner
+            ? '#ffaad9'
+            : '#ff6557',
     );
+  }
+  for (const o of game.boss?.trial?.marks || []) {
+    if (o.done) continue;
+    const dx = o.x - p.x,
+      dz = o.z - p.z,
+      k = (size * 0.92) / Math.max(14, hyp(dx, dz));
+    const u = k * (dx * ca + dz * sa),
+      v = k * (dz * ca - dx * sa);
+    circ(ctx, u, v, 5.5, '#071323');
+    circ(ctx, u, v, 4.2, game.boss.trial.color);
+    circ(ctx, u, v, 2, '#fff');
   }
   ctx.beginPath();
   ctx.moveTo(0, -7);
@@ -177,7 +197,7 @@ function renderScene(game) {
     const behind = (f.z - p.z) * ca - (f.x - p.x) * sa;
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
     if (gpu) gpu.occluder(f.x, 0.9 * f.s, f.z, 0.34 * f.s, 0.59 * f.s);
-    const body = creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
+    const body = f.drake ? hatchling : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
     const bossPose = f.type === 3 ? guardianPose(f, body) : null;
     mesh(
       body,
@@ -191,6 +211,7 @@ function renderScene(game) {
       bossPose,
     );
   }
+  if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (let e of game.spells) if (e.kind === 'frost') iceCrown(e, t);
   mesh(
     pose.m,
@@ -224,23 +245,11 @@ function renderScene(game) {
       w = clamp(k * f.s * 0.98, 19, 66);
     ctx.fillStyle = '#210f24';
     ctx.fillRect(x - w / 2 - 1, y - 2, w + 2, 5);
-    ctx.fillStyle = f.frozen > 0 ? '#84faff' : '#f25445';
+    ctx.fillStyle = f.frozen > 0 ? '#84faff' : f.summoner ? '#ffcc53' : '#f25445';
     ctx.fillRect(x - w / 2, y - 1, (w * f.hp) / f.max, 3);
   }
   if (p.immune > 0) ring(p.x, p.z, 0.76, '#67fcff', 0.014);
   if (arena - hyp(p.x, p.z) < 9) ring(0, 0, arena, '#ffbe61d6', 0.024);
-  if (game.boss?.cast) drawAttack(game.boss);
-  for (let w of warnings) {
-    ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
-    ring(
-      w.x,
-      w.z,
-      w.r * (1 - w.life / w.full),
-      w.ice ? '#c5fbff' : '#ffb472',
-      0.026,
-      w.ice ? '#65daff80' : '#ff42384f',
-    );
-  }
   for (let d of drops) {
     let q = point(d.x, 0.38 + 0.1 * sin(t * 4 + d.x), d.z);
     if (!q) continue;
@@ -274,6 +283,19 @@ function renderScene(game) {
       if (q) circ(ctx, q[0], q[1], f.size * q[2], f.color);
     }
     ctx.globalAlpha = 1;
+  }
+  if (game.boss) drawObjective(game.boss, p, t);
+  if (game.boss?.cast) drawAttack(game.boss);
+  for (let w of warnings) {
+    ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
+    ring(
+      w.x,
+      w.z,
+      w.r * (1 - w.life / w.full),
+      w.ice ? '#c5fbff' : '#ffb472',
+      0.026,
+      w.ice ? '#65daff80' : '#ff42384f',
+    );
   }
   for (let [x, z, b] of motes) {
     let q = point(

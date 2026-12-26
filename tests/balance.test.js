@@ -176,19 +176,20 @@ test('nine choices keep three spells per school and cover all five roles', () =>
   );
   assert.equal(new Set(upgrades.map((s) => s.icon)).size, 9);
 });
-test('Glacial Lance prefers the strongest frozen foe, strikes once and adds Thin Ice', () => {
+test('Glacial Lance strikes once and adds Thin Ice when the strongest foe is frozen', () => {
   const f = game.foes[0];
+  f.hp = 500;
   game.foes.push(
     { ...f, x: 1, hp: 450, frozen: 1 },
     { ...f, x: 2, hp: 650, frozen: 1 },
-    { ...f, x: 11, frozen: 1 },
+    { ...f, x: 11, hp: 10000, frozen: 1 },
   );
   game.player.spellRanks['Glacial Lance'] = 1;
   game.stats[25] = 1;
   advance(30);
   close(game.damage['Glacial Lance'], 48 * 1.85);
   close(game.foes[2].hp, 650 - 48 * 1.85);
-  close(f.hp, 10000);
+  close(f.hp, 500);
   close(game.foes[1].hp, 450);
   close(game.foes[3].hp, 10000);
 });

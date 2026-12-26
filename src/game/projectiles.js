@@ -2,7 +2,7 @@ import { boltDamage, boltDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
-import { hit, nearest } from './combat.js';
+import { hit, strongest } from './combat.js';
 import { magePose } from '../render/animation.js';
 import { camYaw } from '../render/camera.js';
 
@@ -31,7 +31,7 @@ function fire(f, k) {
 function autoAttack(dt) {
   const player = game.player;
   if ((player.cd -= dt) <= 0) {
-    let target = nearest(player, new Set(), 6.75);
+    let target = strongest(game, player, 6.75);
     if (target) {
       player.cd = boltDelay(game.stats);
       playTone(850, 210, 0.117, 0.014, 'triangle');
@@ -45,7 +45,7 @@ function updateShots(dt) {
   for (let b of game.shots) {
     b.life -= dt;
     if ((b.delay -= dt) > 0) continue;
-    if (b.target.hp <= 0) b.target = nearest(b, new Set(), 8);
+    if (b.target.hp <= 0) b.target = strongest(game, b, 8);
     if (!b.target) {
       b.life = 0;
       continue;

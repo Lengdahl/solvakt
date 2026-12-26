@@ -36,14 +36,14 @@ A fresh mage sees one spell from each school. While slots remain, the draw offer
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
 
-Damage includes gear and talents before overkill. The highlighted comparison uses the current boss or the nearest living enemy when a conditional bonus applies. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
+Damage includes gear and talents before overkill. Foxfire Dart, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 
 Pause to check spell ranks. Talents and gear still improve your staff between runs.
 
 | School | Spells | Tactics |
 | --- | --- | --- |
-| Fire | Ashwing, Falling Sun, Cinder Brand | Cinder Brand burns the enemy with the most health in range four times. |
-| Frost | Rime Needle, Glacial Lance, Windstride | Freeze a group with Rime Needle, then Glacial Lance prioritizes the frozen foe with the most HP. |
+| Fire | Ashwing, Falling Sun, Cinder Brand | Cinder Brand stays on its chosen target for four burns. |
+| Frost | Rime Needle, Glacial Lance, Windstride | Freeze the strongest enemy with Rime Needle or Winter Bell to boost Glacial Lance. |
 | Nature | Jade Tithe, Spirit Bloom, Briar Snare | Jade Tithe drains nearby enemies. Spirit Bloom works at any distance. Briar Snare roots groups. |
 
 Falling Sun targets groups. The bright inner circle deals full damage and the outer part fades to 25% damage at the edge.
@@ -62,6 +62,25 @@ The bar under the attack cue fills before the first strike. Move out of marked l
 | Frostspire | Leave the ice trail | Slip between parallel lanes | Stand in the eye, then dodge Shatter |
 | Emberfall | Dodge the bull and its delayed fire trail | Keep moving as meteors retarget | Cross the sweeping flame breath |
 | Veilgarden | Escape the root cross | Jump the closing ring | Slip between petals and turning vines |
+
+### Boss challenges
+
+At 67% health or lower, each guardian can start one timed challenge after its current attack. Normal attacks from the boss and routine spawns pause during the challenge. Existing enemies stay active. Watch the timer above your spells and check the radar for markers. A guarded boss takes 65% less damage. Complete the task to stagger the boss for three seconds and deal 35% extra damage during that time.
+
+| Boss | Objective | If time runs out |
+| --- | --- | --- |
+| Bell Keeper | Stay on the gold seal for 1.25 seconds. | Heals 7%. |
+| Redwing | Kill three fledglings with area spells, Winter Bell or Veilstep. | Survivors keep fighting. |
+| Oni King | Use Veilstep through his guard. Your dash refreshes when the challenge starts. | Heals 7%. |
+| Rime Stag | Intercept two wisps before they reach the stag. | Heals 5% per missed wisp. |
+| Snow Harrier | Cover 14 meters in six seconds. | Slows you for three seconds. |
+| Glacier Warden | Run through both floating crystals. | Heals 7%. |
+| Cinder Bull | Stay in casting range and deal 7.5% of its maximum HP in damage. It has no guard. | Enrages for eight seconds. |
+| Pyre Kite | Move into range and use Winter Bell. The ability refreshes when the challenge starts. | Enrages for eight seconds. |
+| Ash Tyrant | Run over three eggs. | A drake hatches from each intact egg. |
+| Rootbinder | Get at least nine meters away. Break the tether within two seconds to avoid a hit. | Heals 7%. |
+| Dusk Moth | Stop moving and stay grounded for 1.5 seconds. | Heals 7%. |
+| Violet Empress | Kill both linked guards. Pull them away from the boss to focus your single-target spells. | Heals 5% for each living guard. |
 
 New characters start with one talent point. Earn another at level 4 each run, one on victory and one extra on the first clear of each island. Existing saves retain unlocked islands and talents.
 
@@ -114,7 +133,7 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 | Tune a spell or its visuals | [Spell rules](src/game/spells.js), [projectiles](src/game/projectiles.js), and [spell effects](src/render/spell-effects.js) |
 | Change the mage's appearance | [Mage model](src/render/models/mage.js) and [animation](src/render/animation.js) |
 | Change boss loot or item stats | [Gear rules](src/game/gear.js) and [equipment screen](src/ui/equipment.js) |
-| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js), [boss patterns](src/game/boss-attacks.js) and [damage rules](src/game/combat.js) |
+| Tune an encounter | [Enemy behavior and waves](src/game/enemies.js), [boss patterns](src/game/boss-attacks.js), [timed objectives](src/game/boss-objectives.js) and [damage rules](src/game/combat.js) |
 | Edit a talent or upgrade | [Permanent talents](src/game/progression.js), [run upgrades](src/game/upgrades.js), and [level-up choices](src/ui/level-up.js) |
 
 See the [architecture guide](docs/architecture.md) for how a frame runs, how saves work, and what to check when adding a map.

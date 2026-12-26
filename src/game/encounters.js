@@ -80,6 +80,10 @@ function resolveBoss() {
   collectGear(boss.rank);
   game.bossesDown++;
   game.warnings = [];
+  // Expire summons along with their owner, without granting kills or drops.
+  for (const f of game.foes) if (f.summoner === boss) f.hp = 0;
+  game.foes = game.foes.filter((f) => f.summoner !== boss);
+  boss.trial = null;
   game.boss = null;
   if (player.hp <= 0) return false;
   if (game.bossesDown === bossCount) return true;

@@ -1,4 +1,5 @@
 import { dashPower } from './balance.js';
+import { updateObjective } from './boss-objectives.js';
 import { bossTurn } from './boss-attacks.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
@@ -63,6 +64,7 @@ function enemyTurn(f, dt) {
   let casting = false;
   if (f.type === 3) {
     if (f.hp < f.max * 0.5) v *= 1.22;
+    if (f.enraged > 0) v *= 1.35;
     casting = bossTurn(f, dt, angle);
     if (casting) {
       v = 0;
@@ -96,7 +98,7 @@ function updateWaves(dt) {
       islandHazard();
     }
   }
-  if ((game.spawn -= dt) > 0) return;
+  if (game.boss?.trial || (game.spawn -= dt) > 0) return;
   const interval = game.boss ? 1.95 : [0.54, 0.46, 0.39, 0.34, 0.3, 0.275][game.wave - 1];
   game.spawn = (interval * (0.9 + rand() * 0.2)) / stage.pace;
   if (game.foes.length >= (game.boss ? 12 : 65)) return;
@@ -108,6 +110,7 @@ function updateWaves(dt) {
 }
 
 function updateEnemies(dt) {
+  updateObjective(game.boss, dt, spawn);
   for (let f of game.foes) if (f.hp > 0) enemyTurn(f, dt);
   // Short range separation keeps individual enemies visible within a swarm.
   for (let i = 0; i < game.foes.length; i++) {
@@ -121,11 +124,11 @@ function updateEnemies(dt) {
       let d = hyp(x, z) || 0.01;
       if (d < m) {
         let r = ((m - d) / d) * Math.min(0.47, dt * 6.5);
-        if (!f.cast) {
+        if (!f.cast && !f.trial && !f.exposed) {
           f.x += x * r;
           f.z += z * r;
         }
-        if (!q.cast) {
+        if (!q.cast && !q.trial && !q.exposed) {
           q.x -= x * r;
           q.z -= z * r;
         }

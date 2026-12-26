@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { objectiveCue } from '../game/boss-objectives.js';
 import { bossCount, waveCount } from '../game/constants.js';
 import { updateActionBar } from './action-bar.js';
 import { clamp } from '../core/math.js';
@@ -24,12 +25,11 @@ function updateHud() {
   bar('hp', player.hp / player.max);
   bar('xp', player.xp / player.need);
   ui('timer', clock(game.time));
-  ui(
-    'wave',
-    game.boss
-      ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
-      : 'Wave ' + game.wave + ' / ' + waveCount,
-  );
+  const trial = game.boss?.trial;
+  const wave = game.boss
+    ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
+    : 'Wave ' + game.wave + ' / ' + waveCount;
+  ui('wave', game.boss?.exposed > 0 ? 'Staggered' : game.boss?.enraged > 0 ? 'Enraged' : wave);
   ui('kills', game.kills);
   $('boss').hidden = !game.boss;
   if (game.boss) {
@@ -38,14 +38,20 @@ function updateHud() {
   }
   const cast = game.boss?.cast;
   const active = cast && cast.time <= cast.end;
-  ui('hint', active ? cast.name + ' · ' + cast.cue : game.hintText);
-  $('hint').hidden = !active && game.hint <= 0;
+  ui('hint', trial ? objectiveCue(trial) : active ? cast.name + ' · ' + cast.cue : game.hintText);
+  $('hint').hidden = !trial && !active && game.hint <= 0;
   const hint = $('hint');
-  if (active) {
+  if (trial) {
+    const title = trial.name + (trial.kind === 'rage' ? '' : ' · Guarded −65%');
+    if (hint.dataset.objective !== title) hint.dataset.objective = title;
+    hint.style.setProperty('--cast-color', trial.color);
+    hint.style.setProperty('--cast-progress', Math.max(0, 1 - trial.time / trial.duration));
+  } else if (active) {
     hint.style.setProperty('--cast-color', cast.color);
     hint.style.setProperty('--cast-progress', Math.min(1, cast.time / cast.zones[0].at));
   }
-  hint.classList.toggle('casting', !!active);
+  if (!trial && hint.dataset.objective) delete hint.dataset.objective;
+  hint.classList.toggle('casting', !!(trial || active));
   updateActionBar(game);
 }
 

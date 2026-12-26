@@ -3,7 +3,7 @@ import { heal } from './gear.js';
 import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
 import { bloomPulse, wildMagic } from './balance.js';
-import { hit, nearest } from './combat.js';
+import { hit, nearest, strongest } from './combat.js';
 
 function effect(kind, origin, duration, data) {
   game.spells.push({ kind, x: origin.x, z: origin.z, start: game.time, duration, ...data });
@@ -30,17 +30,9 @@ function cast(name, values) {
     playTone(440, 880, 0.46, 0.023);
     return true;
   }
-  const first = nearest(p, new Set(), 10);
-  if (!first) return false;
+  const target = name === 'Briar Snare' ? nearest(p, new Set(), 10) : strongest(game, p, 10);
+  if (!target) return false;
   if (name === 'Glacial Lance') {
-    // Prefer frozen enemies, then the highest HP within that group.
-    let target = first;
-    for (const f of game.foes) {
-      if (f.hp <= 0 || dist(p, f) >= 10) continue;
-      const frozen = f.frozen > 0;
-      const targetFrozen = target.frozen > 0;
-      if (frozen === targetFrozen ? f.hp > target.hp : frozen) target = f;
-    }
     effect('lance', target, 0.38, {
       from: [p.x, p.y + 1.5, p.z],
       to: [target.x, 0.2 + 0.9 * target.s + (target.lift || 0), target.z],
@@ -50,14 +42,12 @@ function cast(name, values) {
     return true;
   }
   if (name === 'Cinder Brand') {
-    let target = first;
-    for (const f of game.foes) if (f.hp > target.hp && dist(p, f) < 10) target = f;
     effect('brand', target, 2, { target, ...values, ticks: 0 });
     playTone(260, 62, 0.42, 0.04, 'triangle');
   } else if (name === 'Briar Snare') {
-    effect('briars', first, 1.05, values);
+    effect('briars', target, 1.05, values);
     for (const f of game.foes)
-      if (f.hp > 0 && dist(first, f) <= values.radius) {
+      if (f.hp > 0 && dist(target, f) <= values.radius) {
         f.root = Math.max(f.root || 0, values.hold * (f.type === 3 ? 0.25 : 1));
         hit(f, values.power, name);
       }

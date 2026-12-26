@@ -134,6 +134,7 @@ function nova() {
   game.spells.push({ kind: 'frost', x: player.x, z: player.z, start: game.time, duration: 1.04 });
   for (let f of game.foes)
     if (dist(player, f) <= 5.15) {
+      if (f.trial?.kind === 'freeze') f.trial.interrupted = true;
       f.frozen = f.type === 3 ? 0.65 : 2.6;
       hit(f, novaPower(player.level), 'Winter Bell');
     }

@@ -223,7 +223,8 @@ function applyZone(b, z, c, dt) {
 // lets the mage punish a missed charge or landing without taking contact damage.
 function bossTurn(b, dt, angle) {
   b.motion += dt;
-  if (!b.cast && (b.attack -= dt) <= 0 && !(b.root > 0)) beginAttack(b, angle);
+  if (b.trial || b.exposed > 0) return true;
+  if (!b.cast && (b.attack -= dt * (b.enraged > 0 ? 2 : 1)) <= 0 && !(b.root > 0)) beginAttack(b, angle);
   const c = b.cast;
   if (!c) return false;
   c.time += dt;

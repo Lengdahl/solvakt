@@ -18,7 +18,7 @@ import {
   thornPower,
   wildMagic,
 } from './balance.js';
-import { damageFor } from './combat.js';
+import { damageFor, strongest, bossMultiplier } from './combat.js';
 import { airTime } from './constants.js';
 import { aspects, healingFor, schools } from './gear.js';
 import { iconOf, spellIds, spellName } from './progression.js';
@@ -64,13 +64,15 @@ function runSpell(s, p, stats, rank) {
         ...spell,
         unit: 'per burn',
         hits: values.pulses,
-        text: 'Brand the foe with the most health in range. Burn it four times.',
+        range: 10,
+        text: 'Burn the strongest foe in range four times. Bosses take priority.',
       };
     case 'Glacial Lance':
       return {
         ...spell,
         unit: 'per hit',
-        text: 'Strike the foe with the most HP in range, prioritizing frozen enemies.',
+        range: 10,
+        text: 'Strike the strongest foe in range. Bosses take priority.',
       };
     case 'Spirit Bloom':
       return {
@@ -102,11 +104,13 @@ export function spellbook(run) {
       icon: 0,
       kind: 'Auto',
       power: boltDamage,
+      range: 6.75,
       delay: boltDelay(stats),
       remaining: () => p.cd,
       unit: 'per bolt',
       text:
-        'Fire at the closest enemy.' + (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
+        'Fire at the strongest foe in range. Bosses take priority.' +
+        (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
     },
   ];
   for (const s of upgrades) {
@@ -191,7 +195,7 @@ export function spellbook(run) {
   return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
 }
 
-// The comparison is a preview against a named target, not a prediction of which foe an auto-cast picks.
+// Area spells use a representative enemy. Single-target spells use their own cast range.
 export function previewTarget(run) {
   if (run.boss?.hp > 0) return run.boss;
   let closest = null,
@@ -207,7 +211,11 @@ export function previewTarget(run) {
   return closest;
 }
 
-export function spellDetails(run, s, target = previewTarget(run)) {
+export function spellDetails(
+  run,
+  s,
+  target = s.range ? strongest(run, run.player, s.range) : previewTarget(run),
+) {
   const { stats, gear } = run;
   const notes = [],
     modifiers = [];
@@ -231,6 +239,8 @@ export function spellDetails(run, s, target = previewTarget(run)) {
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
+    if (bossMultiplier(target) !== 1)
+      notes.push(target.exposed > 0 ? 'Staggered · +35% damage' : 'Guarded · 65% damage reduction');
     if (stats[13]) conditions.push('+30% vs heavy foes and bosses');
     if (stats[10]) conditions.push('+25% vs foes below 30% HP');
     if (s.name === 'Glacial Lance')
@@ -249,7 +259,7 @@ export function spellDetails(run, s, target = previewTarget(run)) {
       notes,
       modifiers,
       conditions,
-      target: amount !== normal ? target.name || 'nearest foe' : null,
+      target: amount !== normal ? target.name || (s.range ? 'strongest foe' : 'nearest foe') : null,
     };
   }
   if (s.heals) {

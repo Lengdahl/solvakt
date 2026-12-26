@@ -50,4 +50,17 @@ const creatures = [0, 1, 2, 3].map((id) => {
       }
   return models.concat(guardians[id].map((build) => build()));
 });
-export { creatures };
+// The Tyrant's brood has a copper crest, pointed snout, tapered tail and webbed wings.
+const hatchling = model();
+stone(hatchling, 0, 0.72, 0, 0.86, 0.85, 1.35, '#9b2932');
+stone(hatchling, 0, 1.11, 0.48, 0.85, 0.75, 0.76, '#ef5a20');
+section(hatchling, [0, 1, 0.48], [0, 0.91, 1.11], 0.34, 0.17, '#ff9023', 6, 0.63);
+section(hatchling, [0, 0.69, -0.5], [0, 0.99, -1.34], 0.23, 0.015, '#c5302c');
+for (const d of [-1, 1]) {
+  section(hatchling, [d * 0.2, 1.31, 0.42], [d * 0.39, 1.69, 0.15], 0.11, 0.01, gold);
+  stone(hatchling, d * 0.28, 1.23, 0.73, 0.19, 0.11, 0.1, '!#fffa78');
+  section(hatchling, [d * 0.29, 0.79, 0], [d * 1.28, 1.52, -0.54], 0.33, 0.01, '#f3521a', 5, 0.39);
+  section(hatchling, [d * 0.34, 0.83, 0.2], [d * 0.91, 1.39, 0], 0.074, 0.041, gold);
+  section(hatchling, [d * 0.91, 1.39, 0], [d * 1.28, 1.52, -0.54], 0.057, 0.01, gold);
+}
+export { creatures, hatchling };

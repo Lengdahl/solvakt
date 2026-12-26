@@ -582,10 +582,21 @@ h1 {
 }
 
 #hint.casting {
+  position: relative;
   border-color: var(--cast-color);
   background: #051322ed;
   padding-bottom: 10px;
   overflow: hidden;
+}
+#hint[data-objective]::before {
+  content: attr(data-objective);
+  display: block;
+  color: var(--cast-color);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.82em;
+  font-weight: 700;
+  margin-bottom: 4px;
 }
 #hint.casting::after {
   content: '';
