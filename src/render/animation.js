@@ -63,6 +63,8 @@ function magePose(game) {
     release = Math.max(0, 1 - age / 0.185);
   const charge = p.cd > 0 && p.cd < 0.13 ? 1 - p.cd / 0.13 : 0;
   const frost = Math.max(0, sin(PI * Math.min(1, cold / 0.61))) ** 0.65;
+  // The Necromancer drives the staff down and opens the free arm out to the side.
+  const dread = Math.sin(PI * clamp((t - (p.dreadTime ?? -2)) / 0.72, 0, 1)) ** 0.7;
   const blink = clamp(p.dash / 0.2, 0, 1);
   // The free arm follows the opposite foot, reversing on a backpedal.
   const swing = -run * cos(phase + 0.15 * PI) * (p.forward + 0.36 * Math.abs(p.side));
@@ -70,9 +72,10 @@ function magePose(game) {
     0.014 * sin(t * 3) * (1 - run) +
     run * (0.012 - 0.047 * cos(phase * 2 - 1.64)) +
     0.06 * frost -
+    0.085 * dread -
     0.116 * sin((PI * p.landing) / 0.17) ** 2;
-  const lift = 0.16 * air + 0.085 * charge + 0.29 * frost - 0.045 * kick + 0.04 * swing;
-  const theta = 0.38 * kick - 0.14 * charge - 0.22 * frost - 0.12 * swing;
+  const lift = 0.16 * air + 0.085 * charge + 0.29 * frost - 0.24 * dread - 0.045 * kick + 0.04 * swing;
+  const theta = 0.38 * kick - 0.14 * charge - 0.22 * frost + 0.32 * dread - 0.12 * swing;
   const c = cos(theta),
     s = sin(theta),
     tilt = 0.155 * run * p.forward + 0.18 * blink + 0.055 * kick + 0.105 * air;
@@ -88,7 +91,7 @@ function magePose(game) {
   }
   function body(x, y, z) {
     const upper = clamp((y - 0.85) * 1.45, 0, 1);
-    const twist = -0.13 * swing * upper;
+    const twist = (0.27 * dread - 0.13 * swing) * upper;
     return [
       x + twist * z + upper * (0.04 * swing + run * 0.075 * p.side),
       y + tilt * z * upper,
@@ -123,10 +126,17 @@ function magePose(game) {
     }
     if (i >= m.left[0] && i < m.left[1]) {
       const a = 1.28 * frost - 0.78 * swing + 0.22 * run + 0.64 * air,
-        dy = y - 1.37;
+        dy = y - 1.37,
+        dx = x + 0.37,
+        spread = 1.92 * dread,
+        height = dy * cos(a) - z * sin(a);
       return body(
-        x - 0.19 * frost - 0.17 * air * clamp(-dy * 2, 0, 1),
-        1.37 + dy * cos(a) - z * sin(a),
+        -0.37 +
+          dx * cos(spread) +
+          height * sin(spread) -
+          0.19 * frost -
+          0.17 * air * clamp(-dy * 2, 0, 1),
+        1.37 + height * cos(spread) - dx * sin(spread),
         dy * sin(a) + z * cos(a),
       );
     }
@@ -177,6 +187,7 @@ function magePose(game) {
     charge,
     release,
     frost,
+    dread,
     tip: [p.x + x * cos(rot) + z * sin(rot), y + bob + p.y, p.z + z * cos(rot) - x * sin(rot)],
   };
 }

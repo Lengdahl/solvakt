@@ -1,4 +1,4 @@
-import { graveMagic, graveValues, soulControls } from './classes.js';
+import { graveMagic, graveValues, graveChill } from './classes.js';
 import { dist } from '../core/math.js';
 import {
   boltDamage,
@@ -195,18 +195,31 @@ export function spellbook(run) {
       text: 'When hurt, strike every nearby enemy.',
     });
   slots.push(
-    {
-      name: 'Winter Bell',
-      control: 'nova',
-      icon: 22,
-      kind: 'Q',
-      power: novaPower(p.level),
-      delay: novaDelay(stats),
-      remaining: () => p.novaCD,
-      unit: 'per enemy',
-      freezes: true,
-      text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
-    },
+    run.soul
+      ? {
+          name: graveChill.name,
+          school: graveChill.school,
+          control: 'nova',
+          icon: graveChill.icon,
+          kind: 'Q',
+          power: graveChill.power(p.level),
+          delay: graveChill.delay,
+          remaining: () => p.novaCD,
+          unit: 'per enemy',
+          text: `Foes within ${graveChill.radius} m flee for ${graveChill.fear}s. Bosses and wardens stand firm. All enemies hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
+        }
+      : {
+          name: 'Winter Bell',
+          control: 'nova',
+          icon: 22,
+          kind: 'Q',
+          power: novaPower(p.level),
+          delay: novaDelay(stats),
+          remaining: () => p.novaCD,
+          unit: 'per enemy',
+          freezes: true,
+          text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
+        },
     {
       name: 'Veilstep',
       control: 'dash',
@@ -228,11 +241,6 @@ export function spellbook(run) {
       text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
     },
   );
-  if (run.soul)
-    for (const slot of slots) {
-      const control = soulControls[slot.name];
-      if (control) [slot.label, slot.icon] = control;
-    }
   return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
 }
 
@@ -275,16 +283,18 @@ export function spellDetails(
           extra +
           '% ' +
           {
-            [staffSpell]: run.soul ? 'Ruin' : 'Kindling',
+            [staffSpell]: 'Kindling',
             'Falling Sun': 'Sun Pyre',
-            Veilstep: run.soul ? 'Haunt' : 'Two Steps',
+            Veilstep: 'Two Steps',
           }[s.name],
       );
-    if (stats[25] && s.freezes) modifiers.push(run.soul ? '+50% Shatter' : '+50% Thin Ice');
+    if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
     if (s.hits) notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
+    if (target?.dreadUntil > run.time && s.name !== graveChill.name)
+      notes.push(`Grave Chill · +${graveChill.bonus}% damage`);
     if (bossMultiplier(target) !== 1)
       notes.push(target.exposed > 0 ? 'Staggered · +35% damage' : 'Guarded · 65% damage reduction');
     if (stats[13]) conditions.push('+30% vs heavy foes and bosses');

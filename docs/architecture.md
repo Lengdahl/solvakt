@@ -82,6 +82,6 @@ The atlas and save arrays use `stages`. Wave encounters and gear tables use the 
 
 - Load the lobby, preview a locked map, and return to Moonlit Shrine. Check the browser console for missing files.
 - Open the skill tree, spend and refund a point, then reload to check persistence.
-- Start a run. Move, jump, dash, and cast Winter Bell. Check that bolts leave the staff tip while airborne.
+- Start a run. Move, jump, dash, and cast Winter Bell as the Mage. Repeat as the Necromancer and check that Grave Chill sends enemies fleeing and marks them. Check that bolts leave the staff tip while airborne.
 - Pause, switch camera and graphics modes, and resume. Check that the timer stayed still during pause.
 - Choose a level-up reward, return to the menu, and start a fresh run. Check touch controls on a narrow screen after changing the HUD.

@@ -1,3 +1,4 @@
+import { graveChill } from './classes.js';
 import { updateNecromancy } from './necromancy.js';
 import {
   meteorRadius,
@@ -130,11 +131,37 @@ function updateSpells(dt) {
   }
 }
 
+function castGraveChill(player) {
+  const { name, delay, radius, duration, fear, power } = graveChill;
+  player.novaCD = delay;
+  player.dreadTime = game.time;
+  game.spells.push({
+    kind: 'dread',
+    x: player.x,
+    y: player.y,
+    z: player.z,
+    start: game.time,
+    duration: 0.95,
+    r: radius,
+  });
+  for (const f of game.foes) {
+    if (!targetable(f) || dist(player, f) > radius) continue;
+    if (f.trial?.kind === 'freeze') f.trial.interrupted = true;
+    // The opening hit applies the mark. Only follow-up attacks benefit.
+    if (!hit(f, power(player.level), name) || f.hp <= 0) continue;
+    f.dreadUntil = game.time + duration;
+    if (f.type !== 3 && !f.warden) f.fearUntil = game.time + fear;
+  }
+  playTone(235, 48, 0.65, 0.078, 'triangle');
+  playTone(530, 115, 0.42, 0.028, 'sine');
+}
+
 function nova() {
   if (mode !== 'play' || game.player.novaCD > 0) return;
   let player = game.player;
-  player.novaCD = novaDelay(game.stats);
   if (game.time < 4) game.hint = 0;
+  if (game.soul) return castGraveChill(player);
+  player.novaCD = novaDelay(game.stats);
   player.frostTime = game.time;
   game.spells.push({ kind: 'frost', x: player.x, z: player.z, start: game.time, duration: 1.04 });
   for (let f of game.foes)

@@ -11,7 +11,18 @@ export const soulSpells = [
   'Mistwalk',
   'Death Chain',
 ];
-export const soulControls = { 'Winter Bell': ['Grave Chill', 41], Veilstep: ['Wraith Step', 44] };
+export const graveChill = {
+  name: 'Grave Chill',
+  icon: 54,
+  school: 1,
+  color: '#62ffd5',
+  radius: 5.15,
+  fear: 1.6,
+  duration: 3,
+  bonus: 15,
+  delay: 10,
+  power: (level) => 16 + 1.5 * level,
+};
 export const heroes = {
   mage: { name: 'Star Mage', title: 'Star Mage', color: '#ffce73', bolt: 15 },
   necromancer: { name: 'Necromancer', title: 'Soulcraft', color: '#9bdbff', bolt: 11 },

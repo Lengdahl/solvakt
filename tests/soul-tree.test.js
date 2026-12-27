@@ -207,7 +207,7 @@ test('all Necromancer drafts, descriptions, icons, tooltips and report labels us
     ...talents.map((t) => t[0]),
     ...upgrades.map((s) => s.name),
     'Winter Bell',
-    'Veilstep',
+    'Wraith Step',
     'Foxfire Dart',
   ];
   for (const key of ['necromancer', 'hexbinder', 'gravecaller']) {

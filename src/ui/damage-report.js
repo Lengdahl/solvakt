@@ -1,11 +1,10 @@
-import { soulControls } from '../game/classes.js';
+import { graveChill } from '../game/classes.js';
 import { dyes, staffSpell } from '../game/gear.js';
 import { iconOf } from '../game/progression.js';
 import { poolForHero } from '../game/upgrades.js';
 import { iconArt } from './panels.js';
 
 const sources = [
-  ['Winter Bell', 22, '#76f1ff'],
   ['Veilstep', 26, '#d392ff'],
   ['Thorn Knot', iconOf(18), '#8ed79b', 18],
   ['Ash Altar', iconOf(14), '#ff784e', 14],
@@ -16,13 +15,16 @@ function damageRows(run) {
   const active = sources.filter(
     ([name, , , talent]) => talent == null || run.stats[talent] || run.damage[name],
   );
-  active.unshift([staffSpell, run.staff.icon, dyes[run.staff.school]]);
+  active.unshift(
+    [staffSpell, run.staff.icon, dyes[run.staff.school]],
+    run.soul ? [graveChill.name, graveChill.icon, graveChill.color] : ['Winter Bell', 22, '#76f1ff'],
+  );
   for (const { name, icon, color, damaging } of poolForHero(run.hero))
     if (damaging && (run.player.spellRanks[name] || run.damage[name])) active.push([name, icon, color]);
   return active
     .map(([name, icon, color]) => ({
-      name: name === staffSpell ? run.staff.label : run.soul ? (soulControls[name]?.[0] ?? name) : name,
-      icon: run.soul ? (soulControls[name]?.[1] ?? icon) : icon,
+      name: name === staffSpell ? run.staff.label : name,
+      icon,
       color,
       value: run.damage[name] || 0,
     }))

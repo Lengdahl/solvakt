@@ -282,8 +282,90 @@ const boltColors = [
   { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
 ];
 
+// Spirits arc out from the caster, then lift away. Each trail follows the same
+// world-space path as its mask, even when the camera turns mid-cast.
+function dreadWave(e, u) {
+  const count = quality === 'Lite' ? 6 : 10;
+  for (let i = 0; i < count; i++) {
+    const v = clamp((u - 0.045 * (i % 3)) / 0.9, 0, 1);
+    if (v <= 0 || v >= 1) continue;
+    const alpha = Math.min(1, v * 8, (1 - v) * 3);
+    const path = [];
+    for (let j = 0; j <= 10; j++) {
+      const a = Math.max(0, v - (10 - j) * 0.035);
+      const angle = (TAU * i) / count + 0.62 * sin(a * PI);
+      const r = 0.28 + (e.r - 0.28) * (1 - (1 - a) ** 3);
+      const h = (e.y + 1.1) * (1 - a) + 0.4 + 0.32 * sin(a * 7 + i) + 3 * a ** 3;
+      path.push([e.x + sin(angle) * r, h, e.z + cos(angle) * r]);
+    }
+    strand(path, '#5541db', 0.19, alpha * 0.38);
+    strand(path, '#34ffc7', 0.056, alpha * 0.7, true);
+    const q = point(...path[10]);
+    if (!q) continue;
+    const [x, y, k] = q;
+    const size = k * (0.2 + 0.12 * sin(PI * v));
+    glow(ctx, x, y, size * 2.35, '#0ef8bc', 0.4 * alpha);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.rotate(0.35 * sin(i + v * 6));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#beffea';
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.86, 0, TAU);
+    ctx.fill();
+    ctx.fillRect(-0.44, 0.48, 0.88, 0.72);
+    for (const d of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(d * 0.56, -0.48);
+      ctx.lineTo(d * 0.96, -1.23);
+      ctx.lineTo(d * 0.81, -0.12);
+      ctx.fill();
+    }
+    for (const d of [-1, 1]) {
+      ctx.fillStyle = '#1c1647';
+      ctx.beginPath();
+      ctx.ellipse(d * 0.34, 0.1, 0.29, 0.185, -0.52 * d, 0, TAU);
+      ctx.fill();
+      circ(ctx, d * 0.34, 0.1, 0.086, '#46ffe2');
+    }
+    ctx.fillStyle = '#2d205a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0.79, 0.24, 0.35 + 0.07 * sin(13 * v), 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// A split green chevron stays over each living target while the damage bonus lasts.
+function dreadMarks(game, t) {
+  for (const f of game.foes) {
+    if (!(f.dreadUntil > t) || f.hp <= 0 || f.wardens) continue;
+    const y = (f.lift || 0) + 1.55 * f.s + 0.5 + 0.065 * sin(t * 6);
+    const q = point(f.x, y, f.z);
+    if (!q) continue;
+    const [x, h, k] = q,
+      r = Math.min(19, k * 0.14);
+    const fade = Math.min(1, (f.dreadUntil - t) * 4);
+    glow(ctx, x, h, r * 1.9, '#22eeaa', 0.45 * fade);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = '#7dffce';
+    ctx.lineWidth = Math.max(1.5, k * 0.04);
+    ctx.beginPath();
+    for (const d of [-1, 1]) {
+      ctx.moveTo(x + d * r, h - r);
+      ctx.lineTo(x + d * 0.55 * r, h);
+      ctx.lineTo(x, h + 0.55 * r);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
 function graveEffects(e, u, t) {
-  if (e.kind === 'soulLink') {
+  if (e.kind === 'dread') dreadWave(e, u);
+  else if (e.kind === 'soulLink') {
     const path = [];
     for (let i = 0; i <= 10; i++) {
       const v = i / 10,
@@ -356,8 +438,8 @@ function drawMagic(game, pose) {
   let q = point(...pose.tip);
   if (q) {
     let [x, y, k] = q,
-      power = pose.release + 0.45 * pose.charge + pose.frost * 0.65,
-      col = pose.blink ? '#bd61ff' : pose.m.staffLight || '#21beff';
+      power = pose.release + 0.45 * pose.charge + pose.frost * 0.65 + pose.dread,
+      col = pose.blink ? '#bd61ff' : pose.dread > 0.1 ? '#42ffb2' : pose.m.staffLight || '#21beff';
     glow(ctx, x, y, k * (0.31 + 0.25 * power + 0.023 * sin(t * 6)), col, 0.55);
     flare(x, y, k * (0.087 + 0.19 * power), col, 0.78, t * 0.83);
     if (power > 0.08)
@@ -379,6 +461,7 @@ function drawMagic(game, pose) {
       circ(ctx, x + r * cos(a), y + r * sin(a) * 0.56, Math.max(1, 0.011 * k), '#abfaff');
     }
   }
+  if (game.soul) dreadMarks(game, t);
   for (const m of game.minions) {
     sweep(m.x, 0.075, m.z, 0.34, t * 3, 5.3, 0.04, '#45ffc4', 0.023, 0.7);
     if (m.swing > 0)

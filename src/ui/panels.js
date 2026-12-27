@@ -82,10 +82,11 @@ const graveGlyphs = [
   'M14 4H18V27H14ZM12 6 4 9 4 14 12 11ZM20 6 28 9 28 14 20 11ZM12 14 5 17 6 22 12 19ZM20 14 27 17 26 22 20 19ZM12 22 8 24 12 29ZM20 22 24 24 20 29Z',
   'M16 2A14 14 0 1 0 30 16A12 12 0 0 1 16 2ZM21 7 24 14 30 16 24 18 21 25 18 18 12 16 18 14Z',
   'M10 3H22V7H20V11L26 16 24 28H8L6 16 12 11V7H10ZM16 13 11 20 16 26 21 20Z',
+  'M4 28Q8 23 5 15C2 4 14 0 21 4Q29 8 26 17L30 26L21 22L20 30L15 25L10 30L11 21ZM8 10Q8 19 14 14ZM23 10L17 14Q23 19 23 10ZM13 21L16 16L19 21Z',
 ];
 function iconArt(n) {
   if (n >= 36)
-    return `<i class="paint graveGlyph" aria-hidden="true" style="--soul:${['#6dffdb', '#ff9952', '#d696ff', '#ff5876', '#71efca', '#7ccffa', '#ceeaff', '#ff985e', '#86f4cb', '#ff719d', '#ddaeff', '#ebd6b7', '#83f4f3', '#c1abff', '#ffe8a4', '#ffe3cc', '#ff929b', '#c695ff'][n - 36]}"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${graveGlyphs[n - 36]}"/></svg></i>`;
+    return `<i class="paint graveGlyph" aria-hidden="true" style="--soul:${['#6dffdb', '#ff9952', '#d696ff', '#ff5876', '#71efca', '#7ccffa', '#ceeaff', '#ff985e', '#86f4cb', '#ff719d', '#ddaeff', '#ebd6b7', '#83f4f3', '#c1abff', '#ffe8a4', '#ffe3cc', '#ff929b', '#c695ff', '#62ffd5'][n - 36]}"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${graveGlyphs[n - 36]}"/></svg></i>`;
   if (n >= 30) {
     const [shape, detail] = masteryGlyphs[n - 30];
     return `<i class="paint masteryArt" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${shape}"/><path d="${detail}"/></svg></i>`;

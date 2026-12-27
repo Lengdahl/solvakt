@@ -13,7 +13,10 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 Open **Classes** on the atlas, preview **Star Mage** or **Necromancer**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
 
-The Star Mage fires bolts for 15 base damage. The Necromancer fires Soul Bolt for 11 base damage, freezes nearby enemies with Grave Chill and dashes with Wraith Step.
+Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities differ.
+
+- The Star Mage fires bolts for 15 base damage. **Winter Bell** freezes nearby enemies for 2.6 seconds and bosses for 0.65 seconds.
+- The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Frost damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
 
 ### Necromancer skill tree
 
@@ -134,13 +137,13 @@ At 67% health or lower, each guardian can start one timed challenge after its cu
 | Boss | Objective | If time runs out |
 | --- | --- | --- |
 | Bell Keeper | Stay on the gold seal for 1.25 seconds. | Heals 7%. |
-| Redwing | Kill three fledglings with area spells, Winter Bell or Veilstep. | Survivors keep fighting. |
+| Redwing | Kill three fledglings with area spells, your Q ability or Veilstep. | Survivors keep fighting. |
 | Oni King | Use Veilstep through his guard. Your dash refreshes when the challenge starts. | Heals 7%. |
 | Rime Stag | Intercept two wisps before they reach the stag. | Heals 5% per missed wisp. |
 | Snow Harrier | Cover 14 meters in six seconds. | Slows you for three seconds. |
 | Glacier Warden | Run through both floating crystals. | Heals 7%. |
 | Cinder Bull | Stay in casting range and deal 7.5% of its maximum HP in damage. It has no guard. | Enrages for eight seconds. |
-| Pyre Kite | Move into range and use Winter Bell. The ability refreshes when the challenge starts. | Enrages for eight seconds. |
+| Pyre Kite | Move into range and use Winter Bell or Grave Chill. The ability refreshes when the challenge starts. | Enrages for eight seconds. |
 | Ash Tyrant | Run over three eggs. | A drake hatches from each intact egg. |
 | Rootbinder | Get at least nine meters away. Break the tether within two seconds to avoid a hit. | Heals 7%. |
 | Dusk Moth | Stop moving and stay grounded for 1.5 seconds. | Heals 7%. |
@@ -178,7 +181,7 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 | Look | Drag or use left and right arrows | Drag on the right |
 | Jump | Space | Jump |
 | Dash | Shift | Veilstep |
-| Freeze nearby enemies | Q | Winter Bell |
+| Class ability | Q | Winter Bell or Grave Chill |
 | Change view | C or scroll to zoom | Pause menu |
 | Pause | Esc or P | Pause button |
 

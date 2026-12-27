@@ -7,7 +7,7 @@ import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
 import { hit, hurt } from './combat.js';
 import { startBoss, islandHazard, advanceWave } from './encounters.js';
-import { stages, finale, waveSeconds, wavesPerBoss } from './constants.js';
+import { arena, stages, finale, waveSeconds, wavesPerBoss } from './constants.js';
 
 function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
   let player = game.player,
@@ -65,8 +65,13 @@ function enemyTurn(f, dt) {
     if (!f.titan) return;
     v = 0;
   }
+  const fleeing = f.fearUntil > game.time;
+  if (fleeing) {
+    angle += Math.PI;
+    f.a = angle;
+  }
   if (f.type === 1) angle += 0.44 * sin(game.time * 4 + f.seed);
-  if (!f.warden && f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
+  if (!fleeing && !f.warden && f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
     f.attack = 4.2;
     if (game.warnings.length < 2 && !game.boss)
       game.warnings.push({ x: player.x, z: player.z, r: 1.55, life: 1.42, full: 1.42 });
@@ -81,15 +86,22 @@ function enemyTurn(f, dt) {
       d = dist(player, f);
     }
   }
-  if (d > (f.titan ? 4.6 : f.warden ? 3.8 : 0.32)) {
+  if (fleeing || d > (f.titan ? 4.6 : f.warden ? 3.8 : 0.32)) {
     f.x += sin(angle) * v * dt;
     f.z += cos(angle) * v * dt;
+    if (fleeing) {
+      const r = hyp(f.x, f.z);
+      if (r > arena) {
+        f.x *= arena / r;
+        f.z *= arena / r;
+      }
+    }
   }
   if (player.dash > 0 && d < 1.26 + f.s * 0.46 && !player.touched.has(f)) {
     player.touched.add(f);
     hit(f, dashPower(player.level), 'Veilstep');
   }
-  if (!casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
+  if (!fleeing && !casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
 }
 
 function updateWaves(dt) {

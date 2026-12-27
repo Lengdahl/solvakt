@@ -1,4 +1,4 @@
-import { heroes, soulControls } from '../game/classes.js';
+import { heroes, graveChill } from '../game/classes.js';
 import { poolForHero, upgrades } from '../game/upgrades.js';
 import { $ } from '../core/dom.js';
 import { playTone } from '../core/audio.js';
@@ -85,10 +85,11 @@ function stats(gear) {
   const fixed = Object.keys(schools).filter(
     (name) =>
       !upgrades.some((spell) => spell.name === name) &&
-      (!soul || !['Ash Altar', 'Snow Dance', 'Thorn Knot'].includes(name)),
+      (!soul || !['Winter Bell', 'Ash Altar', 'Snow Dance', 'Thorn Knot'].includes(name)),
   );
   const sources = [
     ...fixed,
+    ...(soul ? [graveChill.name] : []),
     ...poolForHero(profile.hero)
       .filter((spell) => spell.damaging)
       .map((spell) => spell.name),
@@ -103,7 +104,7 @@ function stats(gear) {
             ? 'Healing spells, crystals, boss and level rewards'
             : sources
                 .filter((k) => damageSchool(k, staff) === i)
-                .map((k) => (k === staffSpell ? staff.label : soul ? (soulControls[k]?.[0] ?? k) : k))
+                .map((k) => (k === staffSpell ? staff.label : k))
                 .join(', ')
         }</p>`,
     )

@@ -1,5 +1,5 @@
 import { soulGrants } from '../game/soul-tree.js';
-import { heroes, graveMagic, soulControls } from '../game/classes.js';
+import { heroes, graveMagic, graveChill } from '../game/classes.js';
 import { enableAudio, playTone } from '../core/audio.js';
 import { gearStats, staffAttack } from '../game/gear.js';
 import { $ } from '../core/dom.js';
@@ -307,8 +307,8 @@ function mageMenu() {
   const staff = staffAttack(activeGear(), !!soul);
   const spells = [
     [staff.label, staff.icon],
-    soul ? soulControls['Winter Bell'] : ['Winter Bell', 22],
-    soul ? soulControls.Veilstep : ['Veilstep', 26],
+    soul ? [graveChill.name, graveChill.icon] : ['Winter Bell', 22],
+    ['Veilstep', 26],
   ];
   for (const [j, id] of spellIds.entries()) {
     const ult = lanes[j][8];
