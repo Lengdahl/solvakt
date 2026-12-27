@@ -3,13 +3,13 @@ import { dressedMage } from './models/mage.js';
 import { triangle, tint } from './raster.js';
 
 // A separate orthographic view lets the player inspect gear without touching the arena camera.
-export function portrait(canvas, worn, angle) {
+export function portrait(canvas, worn, angle, hero) {
   const { width: w, height: h } = canvas,
     ctx = canvas.getContext('2d');
   const img = ctx.createImageData(w, h),
     pixels = new Uint32Array(img.data.buffer),
     depth = new Float32Array(w * h);
-  const m = dressedMage(worn),
+  const m = dressedMage(worn, hero),
     k = h / (m.wings ? 3.46 : m.regal ? 3.11 : 2.95);
   function paint() {
     const a = PI + angle.value,

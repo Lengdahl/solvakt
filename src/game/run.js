@@ -1,3 +1,4 @@
+import { heroes } from './classes.js';
 import { dressedMage } from '../render/models/mage.js';
 import { gearStats, staffAttack } from './gear.js';
 import { PI, rand } from '../core/math.js';
@@ -16,6 +17,8 @@ function beginRun(region, selection) {
     health = 100 + 15 * stats[3] + gear.hp;
   setRun({
     region,
+    hero: profile.hero,
+    minions: [],
     hintText: '',
     hint: 0,
     stats,
@@ -28,8 +31,8 @@ function beginRun(region, selection) {
     bossesDown: 0,
     damage: {},
     gear,
-    staff: staffAttack(profile.gear),
-    mage: dressedMage(profile.gear.worn),
+    staff: { ...staffAttack(profile.gear), power: heroes[profile.hero].bolt },
+    mage: dressedMage(profile.gear.worn, profile.hero),
     loot: [],
     spawn: 1.1,
     foes: [],
@@ -67,14 +70,18 @@ function beginRun(region, selection) {
       windSpeed: 0,
       dash: 0,
       dashCD: 0,
-      spellRanks: startingRanks(stats),
+      spellRanks: startingRanks(stats, profile.hero),
       cooldowns: {},
     },
   });
   prepareMagic();
   if (region === finale) {
     // No wave XP or level-up rewards in a duel.
-    Object.assign(game.player, { z: 6.4, level: 18, spellRanks: duelRanks(stats, selection) });
+    Object.assign(game.player, {
+      z: 6.4,
+      level: 18,
+      spellRanks: duelRanks(stats, selection, profile.hero),
+    });
     startBoss(spawn);
     return;
   }

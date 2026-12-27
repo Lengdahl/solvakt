@@ -1,6 +1,6 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show damage by spell.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage or Necromancer through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show damage by spell.
 
 | Island | First boss | Second boss | Final boss |
 | --- | --- | --- | --- |
@@ -9,13 +9,23 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
 
+### Choosing a class
+
+Open **Classes** on the atlas, preview a character and press **Select**. Switch freely between runs. Gear, talents and unlocked stages carry over. Existing saves start as Star Mage.
+
+- **Star Mage** fires bolts for 15 base damage and can learn Glacial Lance and Cinder Brand.
+- **Necromancer · Gravecaller** starts with Grave Guard. Two skeletons hunt the strongest foe and a third joins at rank 3. Frost gear improves their strikes. Learn Soul Pyre for a floating skull that deals Fire damage.
+- **Necromancer · Hexbinder** starts with Withering Hex. Curse up to three foes with Nature damage and heal once per damaging pulse. Learn Blood Moon for a Fire blast that deals 35% extra damage to cursed enemies.
+
+Each Necromancer path replaces Glacial Lance and Cinder Brand with its two spells. The starting spell uses one of five slots. The other appears in your first level-up choices. Staff bolts deal 11 base damage on both paths.
+
 ### Choosing a stage
 
 Choose **Islands** or **Challenges** on the atlas. Swipe or scroll the stage row to browse. With a stage focused, use Left, Right, Home or End. Locked stages show their unlock requirements without replacing your saved playable stage.
 
 ### Skyvault
 
-Clear all four islands to unlock Skyvault under **Challenges**. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
+Clear all four islands to unlock Skyvault under **Challenges**. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pacts and the Necromancer’s starting spell count toward those five. Change your selection between attempts.
 
 | Element | Mechanic | How to survive |
 | --- | --- | --- |
@@ -43,7 +53,7 @@ Test sessions skip loot, permanent skill points, clears and high scores. Reload 
 
 ### Collecting gear
 
-Every defeated island boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
+Every defeated island boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the character to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
 
 The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each island boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 

@@ -42,6 +42,7 @@ export function damageFor(run, amount, source, target) {
   const school = damageSchool(source, run.staff);
   if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
   if (target) {
+    if (source === 'Blood Moon' && target.hexUntil > run.time) amount *= 1.35;
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
     if (run.stats[13] && target.type >= 2) amount *= 1.3;
     if (target.frozen > 0) amount *= 1 + frozenBonus(source, run.stats) / 100;
@@ -61,10 +62,11 @@ function hit(f, amount, source) {
   if (f.hp <= 0) {
     game.kills++;
     burst(f.x, f.z, '#ffc25e', 8);
-    if (f.warden || f.titan) return;
+    if (f.warden || f.titan) return dealt;
     game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
     if (rand() < 0.024) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
   } else burst(f.x, f.z, '#ffe9b7', 2);
+  return dealt;
 }
 
 function hurt(n) {

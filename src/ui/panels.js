@@ -62,7 +62,15 @@ const masteryGlyphs = [
     'M11 5l5 4 5-4m-10 22 5-4 5 4M4 14l4 2-4 2m24-4-4 2 4 2',
   ],
 ];
+const graveGlyphs = [
+  'M8 21Q3 18 5 11Q8 3 16 3Q27 3 27 14Q27 19 23 21L22 27H10ZM9 12Q8 20 15 15ZM23 12Q24 20 17 15ZM15 21h2l-1-3ZM12 24v4m4-4v4m4-4v4',
+  'M16 30Q-1 24 8 10L10 15Q16 10 14 2Q23 6 22 15L26 11Q32 24 16 30ZM12 21Q10 26 15 25L19 25Q23 24 20 19L16 14Z',
+  'M4 13L9 5L8 10L16 2L24 10L23 5L28 13L16 29ZM8 14Q16 5 24 14Q16 24 8 14ZM16 9L19 14L16 19L13 14Z',
+  'M26 8A13 13 0 1 0 26 24A11 11 0 0 1 26 8ZM22 10Q12 23 22 23Q31 23 22 10Z',
+];
 function iconArt(n) {
+  if (n >= 36)
+    return `<i class="paint graveGlyph" aria-hidden="true" style="--soul:${['#6dffdb', '#ff9952', '#d696ff', '#ff5876'][n - 36]}"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${graveGlyphs[n - 36]}"/></svg></i>`;
   if (n >= 30) {
     const [shape, detail] = masteryGlyphs[n - 30];
     return `<i class="paint masteryArt" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${shape}"/><path d="${detail}"/></svg></i>`;

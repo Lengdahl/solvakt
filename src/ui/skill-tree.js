@@ -1,3 +1,4 @@
+import { heroes, graveMagic } from '../game/classes.js';
 import { enableAudio, playTone } from '../core/audio.js';
 import { gearStats, staffAttack } from '../game/gear.js';
 import { $ } from '../core/dom.js';
@@ -202,7 +203,7 @@ function skillMenu(i = 0, confirm = false) {
     (r && dependent(i) === -1 ? '' : 'disabled') +
     '>Refund</button></div>';
   const heading =
-    '<header><button id="back">Mage</button><h2>Skill Tree</h2><button id="choose">Atlas</button></header>';
+    '<header><button id="back">Build</button><h2>Skill Tree</h2><button id="choose">Atlas</button></header>';
   const info =
     '<div class="ledger"><b>✦ ' +
     freePoints() +
@@ -288,6 +289,8 @@ function mageMenu() {
     const ult = lanes[j][8];
     for (const k of [id, ult]) if (s[k]) spells.push([spellName(k), iconOf(k)]);
   }
+  const hero = heroes[profile.hero];
+  if (hero.starter) spells.push([hero.starter, graveMagic[hero.starter].icon]);
   const details = spells.map(([name, icon]) => '<div>' + iconArt(icon) + name + '</div>').join('');
   const chosen = lanes
     .map((ids, j) => {
@@ -314,7 +317,7 @@ function mageMenu() {
     .join('');
   panel(
     'mage',
-    'Star Mage',
+    hero.title,
     '<div class="mageStats"><div>Max health<b>' +
       (100 + 15 * s[3] + gearStats(profile.gear).hp) +
       '</b></div><div>Skill points left<b>' +
@@ -330,7 +333,7 @@ function mageMenu() {
       storageNote() +
       button('Skill Tree', 'editBuild') +
       button('Back to Atlas', 'toMaps', true),
-    'Mage',
+    hero.name + ' · Build',
   );
   $('panel').classList.add('character');
   paths.forEach((_, j) => ($('branch' + j).onclick = () => skillMenu(lanes[j][0])));

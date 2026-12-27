@@ -1,6 +1,6 @@
 import { dyes, staffSpell } from '../game/gear.js';
 import { iconOf } from '../game/progression.js';
-import { upgrades } from '../game/upgrades.js';
+import { poolForHero } from '../game/upgrades.js';
 import { iconArt } from './panels.js';
 
 const sources = [
@@ -16,7 +16,7 @@ function damageRows(run) {
     ([name, , , talent]) => talent == null || run.stats[talent] || run.damage[name],
   );
   active.unshift([staffSpell, run.staff.icon, dyes[run.staff.school]]);
-  for (const { name, icon, color, damaging } of upgrades)
+  for (const { name, icon, color, damaging } of poolForHero(run.hero))
     if (damaging && (run.player.spellRanks[name] || run.damage[name])) active.push([name, icon, color]);
   return active
     .map(([name, icon, color]) => ({

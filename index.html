@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="src/styles/game.css" />
     <link rel="stylesheet" href="src/styles/tree.css" />
     <link rel="stylesheet" href="src/styles/lobby.css" />
+    <link rel="stylesheet" href="src/styles/classes.css" />
     <link rel="stylesheet" href="src/styles/report.css" />
     <link rel="stylesheet" href="src/styles/gear.css" />
     <link rel="stylesheet" href="src/styles/action-bar.css" />
@@ -87,7 +88,8 @@
 
         <nav aria-label="Main menu">
           <button id="mage">
-            <svg><use href="#mageIcon" /></svg>Mage
+            <svg><use href="#mageIcon" /></svg
+            ><span>Classes<small id="className">Star Mage</small></span>
           </button>
           <button id="gear">
             <svg viewBox="0 0 24 24">
@@ -139,7 +141,7 @@
     </section>
     <div id="hud" hidden>
       <div id="life">
-        <header>Star Mage</header>
+        <header id="heroLabel">Star Mage</header>
         <div><strong id="level"></strong><span id="health"></span></div>
         <div class="bar"><i id="hp"></i></div>
         <div class="bar xp"><i id="xp"></i></div>

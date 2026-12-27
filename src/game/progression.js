@@ -1,3 +1,4 @@
+import { heroKey } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
 import { readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
 import { clamp } from '../core/math.js';
@@ -87,6 +88,7 @@ const rankCap = 18;
 // A fresh document owns each test session. Never persist its profile, even during save migration.
 export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
+  hero: 'mage',
   map: 0,
   gear: readGear(),
   earned: 1,
@@ -131,6 +133,7 @@ const openRegion = (i) =>
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
+  profile.hero = heroKey(data?.hero);
   profile.gear = readGear(data?.gear);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const i of lanes.flat()) {

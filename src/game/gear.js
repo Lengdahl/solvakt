@@ -1,3 +1,4 @@
+import { graveMagic } from './classes.js';
 import { regions } from './constants.js';
 import { rand } from '../core/math.js';
 
@@ -77,7 +78,8 @@ export function staffAttack(gear) {
   return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };
 }
 
-export const damageSchool = (source, staff) => (source === staffSpell ? staff.school : schools[source]);
+export const damageSchool = (source, staff) =>
+  source === staffSpell ? staff.school : (schools[source] ?? graveMagic[source]?.school);
 
 export function readGear(data) {
   const owned = [

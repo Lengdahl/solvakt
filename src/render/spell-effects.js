@@ -282,6 +282,44 @@ const boltColors = [
   { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
 ];
 
+function graveEffects(e, u, t) {
+  if (e.kind === 'soulLink') {
+    const path = [];
+    for (let i = 0; i <= 10; i++) {
+      const v = i / 10,
+        arch = sin(PI * v);
+      path.push(
+        e.from.map(
+          (n, k) => n + (e.to[k] - n) * v + arch * (k === 1 ? 0.37 : 0.105 * sin(v * 8 + t * 12 + k)),
+        ),
+      );
+    }
+    strand(path, e.color, 0.085, (1 - u) * 0.74);
+    strand(path, '#fffada', 0.018, 1 - u);
+    aura(path[Math.round(10 * (e.drain ? 1 - u : u))], 0.32, e.color, 0.84);
+  } else if (e.kind === 'hex') {
+    for (const f of e.victims) {
+      if (f.hp <= 0 || f.wardens) continue;
+      const y = (f.lift || 0) + 0.21,
+        r = 0.37 + 0.29 * f.s;
+      const alpha = Math.min(1, (1 - u) * 6);
+      for (const d of [-1, 1])
+        sweep(f.x, y, f.z, r, t * 4 + (d * PI) / 2, 2.4, 0.51, '#c477ff', 0.037, alpha);
+      const h = y + 1.4 * f.s + 0.08 * cos(t * 4);
+      const a = [f.x, h + 0.22, f.z],
+        b = [f.x, h - 0.22, f.z];
+      for (const d of [-1, 1]) strand([a, [f.x + 0.25 * d, h, f.z], b], '#f4baff', 0.035, alpha);
+      aura([f.x, h, f.z], 0.34, '#b122ff', alpha);
+    }
+  } else if (e.kind === 'bloodMoon') {
+    const r = e.r * (1 - (1 - u) ** 5);
+    for (let j = 0; j < 4; j++)
+      sweep(e.x, 0.12, e.z, r, t * 3 + (j * PI) / 2, 1.42, 0.4, '#ff315b', 0.07, 1 - u);
+    shatter([e.x, 0.48, e.z], u, '#bb1245', '#ffaca3', e.r);
+    aura([e.x, 0.61, e.z], r, '#fa1448', 0.52 * (1 - u));
+  }
+}
+
 function drawMagic(game, pose) {
   const bolt = boltColors[game.staff.school];
   const { time: t, shots, spells } = game;
@@ -315,6 +353,24 @@ function drawMagic(game, pose) {
       circ(ctx, x + r * cos(a), y + r * sin(a) * 0.56, Math.max(1, 0.011 * k), '#abfaff');
     }
   }
+  for (const m of game.minions) {
+    sweep(m.x, 0.075, m.z, 0.34, t * 3, 5.3, 0.04, '#45ffc4', 0.023, 0.7);
+    if (m.swing > 0)
+      sweep(
+        m.x,
+        0.92,
+        m.z,
+        0.75,
+        m.angle - 1.6 + m.swing * 4,
+        2.08,
+        0.24,
+        '#57ffeb',
+        0.067,
+        m.swing * 2,
+      );
+  }
+  if (game.skull)
+    aura([game.skull.x, game.skull.y + 0.18, game.skull.z], 0.4, '#ff7032', 0.5 + 0.25 * sin(t * 9));
   for (let b of shots) {
     if (!b.trail.length) continue;
     boltTrail(b, t, bolt);
@@ -328,6 +384,7 @@ function drawMagic(game, pose) {
   for (let e of spells) {
     const age = t - e.start,
       u = clamp(age / e.duration, 0, 1);
+    if (game.hero !== 'mage') graveEffects(e, u, t);
     if (e.kind === 'brand' && e.target.hp > 0) brand(e, age, u);
     if (e.kind === 'wind') tailwind(game.player, age, u);
     if (e.kind === 'bloom') bloom(game.player, age, u);

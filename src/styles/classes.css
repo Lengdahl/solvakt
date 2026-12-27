@@ -1,0 +1,250 @@
+#panel.classPicker {
+  min-width: 0;
+  width: min(780px, calc(100vw - 24px));
+  padding: clamp(16px, 3vw, 34px);
+  background: radial-gradient(ellipse at 50% 0%, #1d314b, #071325 72%);
+}
+.heroOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 15px);
+}
+.heroOptions button {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 0 15px;
+  border-radius: 6px;
+  border: 1px solid #8094aa57;
+  background: #0b182b;
+  background: radial-gradient(
+    ellipse at 50% 47%,
+    color-mix(in srgb, var(--soul) 30%, #081022),
+    #091525 72%
+  );
+}
+.heroOptions canvas {
+  position: static;
+  width: 100%;
+  height: auto;
+  max-height: min(28vh, 245px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.heroOptions button:before {
+  content: '';
+  position: absolute;
+  inset: 12% 18% auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--soul);
+  border-radius: 100%;
+  outline: 1px dashed var(--soul);
+  outline-offset: 6px;
+  opacity: 0.25;
+}
+.heroOptions canvas {
+  z-index: 1;
+}
+.heroOptions button[aria-pressed='true'] {
+  border-color: var(--soul);
+  box-shadow:
+    inset 0 0 24px #ffffff12,
+    0 0 0 1px var(--soul);
+}
+.heroOptions button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  background: var(--soul);
+  width: 12px;
+  height: 12px;
+  border: 2px solid #172035;
+  transform: rotate(45deg);
+}
+.heroOptions small {
+  font-size: clamp(12px, 1.3vw, 14px);
+  color: var(--soul);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.heroOptions strong {
+  font:
+    normal clamp(17px, 2.4vw, 25px) Cinzel,
+    serif;
+}
+.signature,
+.signature span,
+.heroActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.signature {
+  margin: 22px 0 10px;
+}
+.signature span {
+  gap: 8px;
+  font-size: 17px;
+}
+.signature .paint {
+  width: 38px;
+  height: 38px;
+  border-radius: 5px;
+  border: 1px solid #e8c98980;
+}
+#panel #heroInfo p {
+  color: #ebf4ff;
+  max-width: 57ch;
+  margin: 10px auto;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+#heroInfo small {
+  font-size: 14px;
+  color: var(--gold);
+}
+#panel .sharedBuild {
+  font-size: 14px;
+  color: #b1c1d6;
+  margin: 9px auto 16px;
+}
+#panel .heroActions .minor {
+  margin: 0;
+  min-width: 85px;
+}
+#panel .heroActions .minor:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#panel .heroActions .primary {
+  margin: 0;
+  width: min(230px, 40vw);
+  height: 56px;
+  font-size: 18px;
+}
+.paint.graveGlyph {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 46% 52%, #28214b, #070c1e);
+}
+.graveGlyph svg {
+  width: 87%;
+  height: 87%;
+  stroke: var(--soul);
+  stroke-width: 1;
+  fill: var(--soul);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--soul) 48%, transparent));
+}
+#className {
+  display: block;
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.2;
+}
+@media (max-width: 940px) {
+  #className {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  #panel.classPicker {
+    padding: 20px 9px;
+  }
+  .heroOptions strong {
+    font:
+      normal clamp(13px, 3.8vw, 18px) DM,
+      system-ui;
+  }
+  .heroOptions small {
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .heroOptions button {
+    min-width: 0;
+    padding-bottom: 9px;
+  }
+  .signature {
+    gap: 10px;
+  }
+  .signature span {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .signature .paint {
+    width: 27px;
+    height: 27px;
+  }
+  .heroActions {
+    gap: 4px;
+  }
+  #panel .heroActions .minor {
+    padding: 5px 0;
+  }
+  #panel .heroActions .minor {
+    min-width: 64px;
+    font-size: 14px;
+  }
+  #panel .heroActions .primary {
+    font-size: 15px;
+    height: 48px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel.classPicker {
+    display: grid;
+    grid-template-columns: 1fr 0.95fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  #panel.classPicker .over {
+    display: none;
+  }
+  #panel.classPicker h2,
+  .classPicker .heroActions,
+  .classPicker .sharedBuild,
+  .classPicker .notice {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  #panel.classPicker h2 {
+    font-size: 25px;
+  }
+  .heroOptions strong {
+    font:
+      normal 14px DM,
+      system-ui;
+  }
+  .heroOptions small {
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .heroOptions button {
+    min-width: 0;
+    padding-bottom: 6px;
+  }
+  .signature {
+    margin: 0;
+    gap: 8px;
+  }
+  .signature span {
+    font-size: 14px;
+  }
+  .signature .paint {
+    width: 26px;
+    height: 26px;
+  }
+  #panel #heroInfo p {
+    font-size: 14px;
+  }
+  #panel.classPicker .sharedBuild {
+    margin: 0;
+  }
+  #panel .heroActions .primary {
+    height: 42px;
+  }
+}

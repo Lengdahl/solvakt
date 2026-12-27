@@ -1,3 +1,4 @@
+import { guard, pyre, guardPose } from './models/undead.js';
 import { drawMarkers, drawObjective } from './objective-effects.js';
 import { drawFireball, drawTitanPhase } from './titan-effects.js';
 import { wardens, wardenPose } from './models/wardens.js';
@@ -181,6 +182,7 @@ function renderScene(game) {
   else terrain();
   shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
   for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
+  for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
   if (gpu) gpu.solids();
   let lights = [];
   for (let o of props) {
@@ -222,6 +224,25 @@ function renderScene(game) {
       !f.titan && f.frozen > 0,
       bossPose,
     );
+  }
+  for (const m of game.minions) {
+    const q = project(m.x, 0.75, m.z);
+    if (q[2] <= 0 || q[2] > 0.53 || (q[2] > 0.24 && Math.abs(q[0] - heroX) < fl * 0.11)) continue;
+    mesh(
+      guard,
+      m.x,
+      0.03 + (m.moving ? 0.055 * Math.abs(sin(m.stride)) : 0),
+      m.z,
+      m.angle,
+      0.97,
+      false,
+      false,
+      guardPose(m),
+    );
+  }
+  if (game.skull) {
+    const { x, y, z, angle } = game.skull;
+    mesh(pyre, x, y, z, angle, 0.81);
   }
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (let e of game.spells) if (e.kind === 'frost') iceCrown(e, t);

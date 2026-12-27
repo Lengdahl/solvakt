@@ -1,3 +1,4 @@
+import { heroes, graveMagic } from './classes.js';
 import { pick } from '../core/math.js';
 import { lanceBonus, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
 import { schools } from './gear.js';
@@ -86,17 +87,46 @@ export const upgrades = [
   ),
 ];
 
-export function startingRanks(stats) {
-  return Object.fromEntries(upgrades.map((s) => [s.name, s.talent == null ? 0 : stats[s.talent]]));
+const shared = upgrades.filter((s) => !['Cinder Brand', 'Glacial Lance'].includes(s.name));
+const pools = { mage: upgrades };
+for (const [key, hero] of Object.entries(heroes)) {
+  if (!hero.starter) continue;
+  const spells = [hero.starter, hero.secondary].map((name) => {
+    const { icon, color, role, school, describe, values } = graveMagic[name];
+    return {
+      name,
+      icon,
+      color,
+      role,
+      school,
+      max: 4,
+      offensive: true,
+      damaging: true,
+      signature: name === hero.starter,
+      describe: (rank) => describe(values(rank)),
+    };
+  });
+  pools[key] = [...spells, ...shared];
+}
+export const poolForHero = (hero = 'mage') => pools[hero];
+const poolForRanks = (ranks) =>
+  Object.values(pools).find((pool) => pool.some((s) => s.signature && Object.hasOwn(ranks, s.name))) ||
+  upgrades;
+
+export function startingRanks(stats, hero) {
+  return Object.fromEntries(
+    poolForHero(hero).map((s) => [s.name, s.signature ? 1 : s.talent == null ? 0 : stats[s.talent]]),
+  );
 }
 
 // Pact spells reserve their usual slots. Fill the rest with the player's picks
 // or a balanced default, without touching permanent talents or normal drafts.
-export function duelRanks(stats, selection = []) {
-  const ranks = startingRanks(stats);
+export function duelRanks(stats, selection = [], hero = 'mage') {
+  const ranks = startingRanks(stats, hero);
   const picks = new Set(learnedSpells(ranks).map((s) => s.name));
   for (const name of [
     ...selection,
+    heroes[hero].secondary,
     'Glacial Lance',
     'Cinder Brand',
     'Spirit Bloom',
@@ -106,12 +136,12 @@ export function duelRanks(stats, selection = []) {
     if (picks.size >= spellLimit) break;
     if (Object.hasOwn(ranks, name)) picks.add(name);
   }
-  for (const s of upgrades) if (picks.has(s.name)) ranks[s.name] = s.max;
+  for (const s of poolForHero(hero)) if (picks.has(s.name)) ranks[s.name] = s.max;
   return ranks;
 }
 
 export function learnedSpells(ranks) {
-  return upgrades.filter((s) => ranks[s.name] > 0);
+  return poolForRanks(ranks).filter((s) => ranks[s.name] > 0);
 }
 
 function canLearn(ranks, spell, full) {
@@ -121,7 +151,8 @@ function canLearn(ranks, spell, full) {
 
 export function spellChoices(ranks) {
   const count = learnedSpells(ranks).length;
-  const pool = upgrades.filter((s) => canLearn(ranks, s, count >= spellLimit));
+  const available = poolForRanks(ranks);
+  const pool = available.filter((s) => canLearn(ranks, s, count >= spellLimit));
   const choices = [];
   function take(options) {
     if (!options.length) return;
@@ -134,7 +165,10 @@ export function spellChoices(ranks) {
     for (const school of [0, 1, 2]) take(pool.filter((s) => s.school === school));
   } else {
     take(pool.filter((s) => ranks[s.name]));
-    take(pool.filter((s) => !ranks[s.name] && s.offensive));
+    // Offer the companion spell on the first draft, even with three pacts.
+    const companion = pool.find((s) => !ranks[s.name] && graveMagic[s.name]);
+    if (companion && available.some((s) => s.signature && ranks[s.name] === 1)) take([companion]);
+    else take(pool.filter((s) => !ranks[s.name] && s.offensive));
     take(pool.filter((s) => !ranks[s.name] && !s.offensive));
   }
   while (choices.length < 3 && pool.length) take(pool);

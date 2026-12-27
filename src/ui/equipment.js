@@ -1,3 +1,5 @@
+import { heroes } from '../game/classes.js';
+import { poolForHero, upgrades } from '../game/upgrades.js';
 import { $ } from '../core/dom.js';
 import { playTone } from '../core/audio.js';
 import { regions } from '../game/constants.js';
@@ -59,6 +61,13 @@ function sources(slot) {
 function stats(gear) {
   const { hp, bonus } = gearStats(gear);
   const staff = staffAttack(gear);
+  const fixed = Object.keys(schools).filter((name) => !upgrades.some((spell) => spell.name === name));
+  const sources = [
+    ...fixed,
+    ...poolForHero(profile.hero)
+      .filter((spell) => spell.damaging)
+      .map((spell) => spell.name),
+  ];
   return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
   <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
   <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your staff sets the damage type of your bolts. A Healing staff or an empty weapon slot keeps them Fire.</p>${aspects
@@ -67,7 +76,7 @@ function stats(gear) {
         `<p><b>${a}</b> · ${
           i === 3
             ? 'Healing spells, crystals, Spring Water, boss and level rewards'
-            : Object.keys(schools)
+            : sources
                 .filter((k) => damageSchool(k, staff) === i)
                 .map((k) => (k === staffSpell ? staff.label : k))
                 .join(', ')
@@ -112,13 +121,13 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
-    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : 'Star Mage'} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
+    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].title} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <button id="leaveGear">‹ ${returnLabel}</button></header>
       ${adminMode ? presets(gear, sets) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
         <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
-        <div class="doll"><div class="halo"></div><canvas width="440" height="580" id="portrait" tabindex="0" aria-label="Rotate mage with left and right arrows or drag"></canvas><small>↔ Drag to rotate</small></div>
+        <div class="doll"><div class="halo"></div><canvas width="440" height="580" id="portrait" tabindex="0" aria-label="Rotate character with left and right arrows or drag"></canvas><small>↔ Drag to rotate</small></div>
         <div class="rail">${rail.slice(3).join('')}</div></div>
         ${stats(gear)}
       </section>
@@ -134,7 +143,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;
-    portrait($('portrait'), gear.worn, angle);
+    portrait($('portrait'), gear.worn, angle, profile.hero);
     $('leaveGear').onclick = back;
     panel.querySelectorAll('[data-set]').forEach((btn) => {
       btn.onclick = () => {

@@ -1,3 +1,4 @@
+import { updateNecromancy } from './necromancy.js';
 import {
   meteorRadius,
   spellRange,
@@ -86,6 +87,7 @@ function updateSpells(dt) {
     });
     playTone(200, 640, 0.6, 0.05);
   }
+  if (game.hero && game.hero !== 'mage') updateNecromancy(dt);
   updateWildMagic(dt);
   for (let e of game.spells) {
     let age = game.time - e.start;

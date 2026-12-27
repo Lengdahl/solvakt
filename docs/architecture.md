@@ -12,6 +12,12 @@
 
 Game time is measured in seconds. Each frame advances at most 90 ms, divided into simulation steps no longer than 1/45 second. Pausing or choosing an upgrade freezes the simulation. Use game time for cooldowns and spell animations so they freeze together.
 
+## Classes and summons
+
+[Class selection](../src/ui/classes.js) previews each character with the same equipment. Only confirming the choice changes `profile.hero`. [Class definitions](../src/game/classes.js) supply the default for older saves, bolt power and Necromancer spell values. [Upgrades](../src/game/upgrades.js) builds a separate spell pool per path with `poolForHero`. Starting spells occupy a slot in both island and Skyvault runs.
+
+[Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
+
 ## Bosses and damage
 
 [encounters.js](../src/game/encounters.js) pauses wave time during each boss fight. Total run time continues. Defeating a guardian clears its active attack and prepares the next pair of waves. Only the final kill returns victory.

@@ -19,7 +19,7 @@ import {
 } from '../game/progression.js';
 import { titanBonusChance } from '../game/gear.js';
 import { beginRun } from '../game/run.js';
-import { learnedSpells, spellLimit, upgrades, duelRanks } from '../game/upgrades.js';
+import { learnedSpells, spellLimit, poolForHero, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
 import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
@@ -195,23 +195,24 @@ function finish(win) {
   showResult();
 }
 
-let lastPicks = [];
+const lastPicks = {};
 function prepareDuel() {
-  const ranks = duelRanks(profile.ranks, lastPicks);
+  const upgrades = poolForHero(profile.hero);
+  const ranks = duelRanks(profile.ranks, lastPicks[profile.hero], profile.hero);
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
   panel(
     'duel',
     'Prism Titan',
     `
     <div class="duelGuide"><span>Jump fire rings</span><span>Sidestep charges</span><span>Gather seeds</span><span>Shelter in blue</span></div>
-    <p>Level 18 · Choose five max-rank spells. Pacts stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>
+    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>
     <div id="duelSpells">${upgrades
       .map(
         (
           s,
           i,
-        ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${profile.ranks[s.talent] ? 'disabled' : ''}>
-      ${iconArt(s.icon)}<span>${s.name}<small>${profile.ranks[s.talent] ? 'Pact' : s.role}</small></span><i></i></button>`,
+        ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${s.signature || profile.ranks[s.talent] ? 'disabled' : ''}>
+      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature ? 'Class' : profile.ranks[s.talent] ? 'Pact' : s.role}</small></span><i></i></button>`,
       )
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
@@ -244,8 +245,8 @@ function prepareDuel() {
   );
   $('back').onclick = menu;
   $('duelStart').onclick = () => {
-    lastPicks = [...selected];
-    startRun(finale, lastPicks);
+    lastPicks[profile.hero] = [...selected];
+    startRun(finale, lastPicks[profile.hero]);
   };
 }
 

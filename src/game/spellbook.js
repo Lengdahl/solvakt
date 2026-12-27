@@ -1,3 +1,4 @@
+import { graveMagic } from './classes.js';
 import { dist } from '../core/math.js';
 import {
   boltDamage,
@@ -24,13 +25,22 @@ import { damageFor, strongest, bossMultiplier, targetable } from './combat.js';
 import { airTime } from './constants.js';
 import { aspects, healingFor, schools, staffSpell } from './gear.js';
 import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
-import { upgrades } from './upgrades.js';
+import { learnedSpells } from './upgrades.js';
 
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
 
 // Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
 function runSpell(s, p, stats, rank) {
   const name = s.name;
+  if (graveMagic[name]) {
+    const values = graveMagic[name].values(rank);
+    return {
+      ...values,
+      remaining: () => p.cooldowns[name] ?? 0,
+      text: graveMagic[name].tip,
+      range: spellRange,
+    };
+  }
   if (name === 'Falling Sun')
     return {
       power: meteorPower(rank),
@@ -105,7 +115,7 @@ export function spellbook(run) {
       name: staffSpell,
       ...run.staff,
       kind: 'Auto',
-      power: boltDamage,
+      power: run.staff.power ?? boltDamage,
       range: boltRange,
       delay: boltDelay(stats),
       remaining: () => p.cd,
@@ -117,7 +127,7 @@ export function spellbook(run) {
         (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
     },
   ];
-  for (const s of upgrades) {
+  for (const s of learnedSpells(p.spellRanks)) {
     const rank = p.spellRanks[s.name];
     if (rank)
       slots.push({
@@ -257,7 +267,12 @@ export function spellDetails(
       );
     else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
     if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
-    if (s.heals)
+    if (s.name === 'Blood Moon') conditions.push('+35% vs cursed foes');
+    if (s.name === 'Withering Hex')
+      notes.push(
+        'Heal ' + formatValue(healingFor(run, s.heals)) + ' HP per damaging pulse, once per pulse',
+      );
+    else if (s.heals)
       notes.push(
         `Heal ${formatValue(healingFor(run, s.heals))} HP per foe, up to ${formatValue(healingFor(run, s.heals * 3))} HP`,
       );

@@ -69,7 +69,7 @@ function updateShots(dt) {
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      hit(f, boltDamage, staffSpell);
+      hit(f, game.staff.power ?? boltDamage, staffSpell);
       b.life = 0;
       continue;
     }

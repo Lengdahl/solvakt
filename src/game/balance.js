@@ -1,10 +1,11 @@
+import { heroes } from './classes.js';
 import { staffSpell } from './gear.js';
 
 // Base values shared by combat, the talent tree and level-up cards.
 // Keep fractional damage until the final damage report.
 export const boltRange = 9.5;
 export const spellRange = 11.5;
-export const boltDamage = 15;
+export const boltDamage = heroes.mage.bolt;
 export const boltDelay = (stats) => 0.5 / (1 + 0.07 * stats[1]);
 export const novaDelay = (stats) => 8 - 2 * stats[8];
 export const novaPower = (level) => 22 + level * 2;
