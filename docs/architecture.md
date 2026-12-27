@@ -14,7 +14,11 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Classes and summons
 
-[Class selection](../src/ui/classes.js) previews each character with the same equipment. Only confirming the choice changes `profile.hero`. [Class definitions](../src/game/classes.js) supply the default for older saves, bolt power and Necromancer spell values. [Upgrades](../src/game/upgrades.js) builds a separate spell pool per path with `poolForHero`. Starting spells occupy a slot in both island and Skyvault runs.
+[Class selection](../src/ui/classes.js) sets `profile.classId` to `mage` or `necromancer`. The latter uses `profile.specialization` to resolve its combat loadout. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.
+
+[The Necromancer tree](../src/game/soul-tree.js) shares the node layout and prerequisites with the Mage. Its first branch changes with the selected path. At run start, `buildStats()` maps shared effects to combat indices and snapshots specialization and set bonuses into `game.soul`. [Class definitions](../src/game/classes.js) compute the values used in combat and previews. Both island and duel drafts use `startingRanks()` from [upgrades.js](../src/game/upgrades.js).
+
+[Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Administrative test sets are temporary.
 
 [Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
 

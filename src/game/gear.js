@@ -69,6 +69,22 @@ for (const [region, map] of regions.entries()) {
     }
   }
 }
+// The Hollow King set uses the normal boss tables and the same four elemental rolls.
+const relics = ['Scythe', 'Diadem', 'Pauldrons', 'Ribplate', 'Shroud', 'Talons'];
+const relicId = (id, relic) => (relic ? 'h-' + id : id);
+for (const piece of [...catalogue.values()]) {
+  const id = relicId(piece.id, true);
+  catalogue.set(
+    id,
+    Object.freeze({
+      ...piece,
+      id,
+      hollow: true,
+      name: ['Cinder', 'Gravefrost', 'Blight', 'Spirit'][piece.aspect] + ' ' + relics[piece.slot],
+    }),
+  );
+}
+export const setCount = (gear) => gear.worn.filter((id) => catalogue.get(id)?.hollow).length;
 export const itemOf = (id) => catalogue.get(id);
 
 // The default attack and the healing staff use Fire. Only the weapon selects the element.
@@ -81,9 +97,13 @@ export function staffAttack(gear) {
 export const damageSchool = (source, staff) =>
   source === staffSpell ? staff.school : (schools[source] ?? graveMagic[source]?.school);
 
-export function readGear(data) {
+export function readGear(data, necro = false) {
   const owned = [
-    ...new Set(Array.isArray(data?.owned) ? data.owned.filter((id) => catalogue.has(id)) : []),
+    ...new Set(
+      Array.isArray(data?.owned)
+        ? data.owned.filter((id) => catalogue.has(id) && (necro || !catalogue.get(id).hollow))
+        : [],
+    ),
   ];
   const legacy = data?.worn?.length === 12;
   const worn = slots.map((_, slot) => {
@@ -101,17 +121,17 @@ export function readGear(data) {
 
 // Test gear uses real drops from the last island, including the correct boss for each slot.
 const mixedSet = [0, 1, 2, 1, 0, 3];
-export function legendarySet(aspect = null) {
+export function legendarySet(aspect = null, necro = false) {
   const region = regions.length - 1;
   return slots.map((_, slot) => {
     const rank = regions[region].bosses.findIndex((_, i) => poolFor(region, i).includes(slot));
-    return gearId(region, rank, slot, aspect ?? mixedSet[slot], 3);
+    return relicId(gearId(region, rank, slot, aspect ?? mixedSet[slot], 3), necro);
   });
 }
 
-export function legendaryGear() {
-  const owned = aspects.flatMap((_, i) => legendarySet(i));
-  return readGear({ owned, worn: legendarySet() });
+export function legendaryGear(necro = false) {
+  const owned = aspects.flatMap((_, i) => legendarySet(i, necro));
+  return readGear({ owned, worn: legendarySet(null, necro) }, necro);
 }
 
 // Use the last island's actual drop pools, excluding retired slot assignments.
@@ -122,6 +142,7 @@ const titanPools = new Map(
     [...catalogue.values()]
       .filter(
         (item) =>
+          !item.hollow &&
           item.tier === tier &&
           item.region === regions.length - 1 &&
           poolFor(item.region, item.rank).includes(item.slot),
@@ -130,12 +151,15 @@ const titanPools = new Map(
   ]),
 );
 
-export function titanLoot(gear, random = rand) {
+export function titanLoot(gear, random = rand, necro = false) {
   const bonusTier = random() < titanBonusChance ? 3 : 2;
   const rewards = [];
   for (const tier of [3, bonusTier]) {
     // Even a full collection should never see the same item twice in one chest.
-    const options = titanPools.get(tier).filter((id) => id !== rewards[0]?.id);
+    const options = titanPools
+      .get(tier)
+      .map((id) => relicId(id, necro))
+      .filter((id) => id !== rewards[0]?.id);
     const fresh = options.filter((id) => !gear.owned.includes(id));
     const available = fresh.length ? fresh : options;
     const otherSlots = rewards.length
@@ -160,9 +184,11 @@ export function gearStats(gear) {
   return result;
 }
 
-export function rollLoot(gear, region, rank, random = rand) {
+export function rollLoot(gear, region, rank, random = rand, necro = false) {
   const pool = poolFor(region, rank);
-  const missing = pool.filter((slot) => !gear.owned.some((id) => itemOf(id).slot === slot));
+  const missing = pool.filter(
+    (slot) => !gear.owned.some((id) => itemOf(id).slot === slot && !!itemOf(id).hollow === necro),
+  );
   const select = (items) => items[Math.floor(random() * items.length)];
   const slot = select(missing.length ? missing : pool);
   // Later bosses and harder islands improve rarity odds without locking out early drops.
@@ -170,7 +196,7 @@ export function rollLoot(gear, region, rank, random = rand) {
     luck = region + rank;
   const tier =
     roll < 0.015 + 0.012 * luck ? 3 : roll < 0.11 + 0.045 * luck ? 2 : roll < 0.42 + 0.06 * luck ? 1 : 0;
-  const options = aspects.map((_, i) => gearId(region, rank, slot, i, tier));
+  const options = aspects.map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
   const fresh = options.filter((id) => !gear.owned.includes(id));
   const id = select(fresh.length ? fresh : options);
   if (fresh.length) gear.owned.push(id);

@@ -115,3 +115,17 @@ export function guardPose(m) {
     },
   };
 }
+
+export { skull };
+export function hollowScythe(m, x, light, tier) {
+  const arc = (t, r) => [x - 0.17 + r * sin(t), 1.65 + r * cos(t), -0.39];
+  for (let i = 0; i < 10; i++) {
+    const t = 0.1 + 0.18 * i;
+    section(m, arc(t, 0.58), arc(t + 0.18, 0.58), 0.097 - i * 0.009, 0.088 - i * 0.009, bone, 5);
+    section(m, arc(t, 0.69 - i * 0.01), arc(t + 0.18, 0.68 - i * 0.01), 0.025, 0.023, light, 5);
+  }
+  for (let i = 0; i < tier; i++)
+    section(m, arc(0.42 + i * 0.26, 0.6), arc(0.55 + i * 0.26, 0.85), 0.062, 0.003, light, 5);
+  skull(m, x, 2.14, -0.43, 0.68, light, -1);
+  skull(m, x, 2.14, -0.34, 0.68, light);
+}

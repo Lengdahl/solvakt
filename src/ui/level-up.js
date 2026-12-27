@@ -1,3 +1,4 @@
+import { graveMagic, graveValues } from '../game/classes.js';
 import { itemOf, heal, aspects } from '../game/gear.js';
 import { lootLabel } from './gear-art.js';
 import { playTone } from '../core/audio.js';
@@ -42,7 +43,7 @@ function levelUp() {
       return `<button class="${spellClass(school)}" id="choice${k}">
       ${iconArt(icon)}<h3>${name}</h3>
       <small>${aspects[school]} · ${role} · ${rank === 1 ? 'Learn' : 'Rank ' + rank + '/' + max}</small>
-      <span>${describe(rank)}</span></button>`;
+      <span>${graveMagic[name] ? graveMagic[name].describe(graveValues(name, rank, game.soul)) : describe(rank)}</span></button>`;
     })
     .join('');
   const loot = game.loot.find((drop) => !drop.shown);

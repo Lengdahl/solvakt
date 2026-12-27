@@ -7,6 +7,7 @@ import { damageReport } from './damage-report.js';
 import { stages, finale, bossCount, waveCount } from '../game/constants.js';
 import {
   adminMode,
+  buildStats,
   profile,
   best,
   branchOf,
@@ -19,7 +20,7 @@ import {
 } from '../game/progression.js';
 import { titanBonusChance } from '../game/gear.js';
 import { beginRun } from '../game/run.js';
-import { learnedSpells, spellLimit, poolForHero, duelRanks } from '../game/upgrades.js';
+import { startingRanks, learnedSpells, spellLimit, poolForHero, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
 import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
@@ -198,7 +199,9 @@ function finish(win) {
 const lastPicks = {};
 function prepareDuel() {
   const upgrades = poolForHero(profile.hero);
-  const ranks = duelRanks(profile.ranks, lastPicks[profile.hero], profile.hero);
+  const { stats } = buildStats();
+  const starting = startingRanks(stats, profile.hero);
+  const ranks = duelRanks(stats, lastPicks[profile.hero], profile.hero);
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
   panel(
     'duel',
@@ -211,8 +214,8 @@ function prepareDuel() {
         (
           s,
           i,
-        ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${s.signature || profile.ranks[s.talent] ? 'disabled' : ''}>
-      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature ? 'Class' : profile.ranks[s.talent] ? 'Pact' : s.role}</small></span><i></i></button>`,
+        ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${starting[s.name] ? 'disabled' : ''}>
+      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature ? 'Class' : starting[s.name] ? 'Pact' : s.role}</small></span><i></i></button>`,
       )
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>

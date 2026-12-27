@@ -1,4 +1,4 @@
-import { graveMagic } from './classes.js';
+import { graveMagic, graveValues } from './classes.js';
 import { dist } from '../core/math.js';
 import {
   boltDamage,
@@ -30,14 +30,26 @@ import { learnedSpells } from './upgrades.js';
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
 
 // Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
-function runSpell(s, p, stats, rank) {
+function runSpell(s, p, stats, rank, soul) {
   const name = s.name;
   if (graveMagic[name]) {
-    const values = graveMagic[name].values(rank);
+    const values = graveValues(name, rank, soul);
     return {
       ...values,
       remaining: () => p.cooldowns[name] ?? 0,
-      text: graveMagic[name].tip,
+      text:
+        name === 'Grave Guard'
+          ? values.count +
+            ' skeletons hunt the strongest foe.' +
+            (soul?.cleave ? ' Cleave deals half damage to a second foe.' : '') +
+            (soul?.bond ? ' Heal 1 HP per volley.' : '')
+          : name === 'Withering Hex'
+            ? 'Curse up to ' +
+              (values.targets ?? 3) +
+              ' enemies.' +
+              (soul?.root ? ' Roots cursed enemies.' : '')
+            : graveMagic[name].tip +
+              (name === 'Soul Pyre' && soul?.bounce ? ' Jumps for 65% damage.' : ''),
       range: spellRange,
     };
   }
@@ -137,7 +149,7 @@ export function spellbook(run) {
         rank,
         max: s.max,
         kind: 'Auto',
-        ...runSpell(s, p, stats, rank),
+        ...runSpell(s, p, stats, rank, run.soul),
       });
   }
   for (const [j, id] of [14, 20, 26].entries()) {
@@ -210,6 +222,13 @@ export function spellbook(run) {
       text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
     },
   );
+  if (run.soul) {
+    for (const slot of slots)
+      slot.text = slot.text
+        .replace('Fourfold', 'Reaper')
+        .replace('Trident', 'Shards')
+        .replace('Root Bind', 'Grasp');
+  }
   return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
 }
 
@@ -245,14 +264,19 @@ export function spellDetails(
     const extra = talentBonus(stats, s.name);
     if (gear.bonus[s.school])
       modifiers.push('+' + gear.bonus[s.school] + '% ' + aspects[s.school] + ' gear');
+    if (s.bonus) modifiers.push('+' + s.bonus + '% Necromancer bonuses');
     if (extra)
       modifiers.push(
         '+' +
           extra +
           '% ' +
-          { [staffSpell]: 'Kindling', 'Falling Sun': 'Sun Pyre', Veilstep: 'Two Steps' }[s.name],
+          {
+            [staffSpell]: run.soul ? 'Ruin' : 'Kindling',
+            'Falling Sun': 'Sun Pyre',
+            Veilstep: run.soul ? 'Haunt' : 'Two Steps',
+          }[s.name],
       );
-    if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
+    if (stats[25] && s.freezes) modifiers.push(run.soul ? '+50% Shatter' : '+50% Thin Ice');
     if (s.hits) notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
@@ -267,7 +291,7 @@ export function spellDetails(
       );
     else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
     if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
-    if (s.name === 'Blood Moon') conditions.push('+35% vs cursed foes');
+    if (s.name === 'Blood Moon') conditions.push('+' + (s.moonBonus ?? 35) + '% vs cursed foes');
     if (s.name === 'Withering Hex')
       notes.push(
         'Heal ' + formatValue(healingFor(run, s.heals)) + ' HP per damaging pulse, once per pulse',

@@ -51,13 +51,43 @@ function ornament(slot, tier) {
   return `<g transform="translate(${x} ${y})">${wings}${rays}<path class="jewel" d="M0 -4 3 0 0 4 -3 0Z"/></g>`;
 }
 
+const hollow = [
+  [
+    'M7 29 18 9 15 7 19 5 22 2 22 6Q31 12 27 25Q25 16 21 13L10 30Z',
+    'M18 9L22 12M11 20l4 2M17 7Q28 9 27 21',
+  ],
+  [
+    'M4 5L12 12 16 3 20 12 28 5 25 18 22 24 19 23 16 29 13 23 10 24 7 18Z',
+    'M8 15L14 18 10 19ZM24 15L18 18 22 19ZM16 23V12',
+  ],
+  [
+    'M2 5 10 11 13 5 16 13 20 5 23 11 30 5 28 21 21 28 16 20 11 28 4 21Z',
+    'M4 15L10 19 14 15M28 15L22 19 18 15M7 21l3 2 3-2M25 21l-3 2-3-2',
+  ],
+  [
+    'M3 5 10 3 16 10 22 3 29 5 25 14 22 12 24 23 16 30 8 23 10 12 7 14Z',
+    'M16 10V27M8 10L16 15 24 10M10 15L16 19 22 15M10 20L16 24 22 20',
+  ],
+  [
+    'M4 3 16 10 28 3 24 12 30 29 21 23 16 30 10 23 2 29 8 12Z',
+    'M8 8L16 15 24 8M16 15V24M10 14L7 22M22 14L25 22',
+  ],
+  [
+    'M9 29 7 18 3 9 10 14 9 3 15 12 17 2 20 12 25 4 24 15 30 10 25 21 23 29Z',
+    'M9 22L16 25 24 22M10 14L16 20 24 15',
+  ],
+];
 export function gearIcon(slot, item) {
-  const [shape, trim] = item?.tier >= 2 && ornate[slot] ? ornate[slot] : glyphs[slot];
+  const [shape, trim] = item?.hollow
+    ? hollow[slot]
+    : item?.tier >= 2 && ornate[slot]
+      ? ornate[slot]
+      : glyphs[slot];
   const gem = item ? dyes[item.aspect] : '#8ba1b5';
   return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }
 export function itemInfo(item) {
-  return `<span class="itemInfo"><strong>${item.name}</strong><span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span></span>`;
+  return `<span class="itemInfo"><strong>${item.name}</strong>${item.hollow ? '<small class="setName">Hollow King · Necromancer</small>' : ''}<span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span></span>`;
 }
 export function lootLabel(item, duplicate) {
   return `<span class="lootLabel q${item.tier}">${gearIcon(item.slot, item)}<span>${qualities[item.tier]} · ${item.name}<small>${duplicate ? 'Already owned' : 'Added to Gear'}</small></span></span>`;

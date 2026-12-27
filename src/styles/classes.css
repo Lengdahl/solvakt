@@ -1,12 +1,12 @@
 #panel.classPicker {
   min-width: 0;
-  width: min(780px, calc(100vw - 24px));
+  width: min(640px, calc(100vw - 24px));
   padding: clamp(16px, 3vw, 34px);
   background: radial-gradient(ellipse at 50% 0%, #1d314b, #071325 72%);
 }
 .heroOptions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(5px, 1vw, 15px);
 }
 .heroOptions button {
@@ -246,5 +246,96 @@
   }
   #panel .heroActions .primary {
     height: 42px;
+  }
+}
+#panel.soulTree {
+  --row: clamp(68px, (100dvh - 357px) / 6, 102px);
+  background: linear-gradient(180deg, #211c39f9, #0a1020fc 55%, #161731);
+}
+.soulTree .school0,
+.specBar #gravecaller {
+  --hue: #78ffdc;
+  --glow: #028276;
+  --fog: #16846e33;
+}
+.soulTree.hexbinder .school0,
+.specBar #hexbinder {
+  --hue: #eab2ff;
+  --glow: #a03cc8;
+  --fog: #942ec631;
+}
+.soulTree .school1 {
+  --hue: #ffb1a9;
+  --glow: #ba354d;
+  --fog: #92365323;
+}
+.soulTree .school2 {
+  --hue: #a8b7ff;
+  --glow: #524ad3;
+  --fog: #424ac527;
+}
+.specBar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 6px auto 2px;
+}
+.specBar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 12px;
+  color: #b1b8cf;
+  border-radius: 4px;
+  border: 1px solid #827a9a62;
+  background: #0e1225;
+  width: min(42%, 240px);
+  font-size: 17px;
+  text-align: left;
+}
+.specBar button[aria-pressed='true'] {
+  color: var(--hue);
+  border-color: var(--hue);
+  background: linear-gradient(110deg, var(--fog), #101828);
+  box-shadow: 0 0 10px var(--fog);
+}
+.specBar i {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+}
+.specBar small {
+  display: block;
+  color: #e3e1f3;
+  font-size: 12px;
+}
+.soulTree .gem .graveGlyph svg {
+  position: static;
+  transform: none;
+}
+@media (max-width: 600px) {
+  #panel.soulTree h2 {
+    font-size: clamp(15px, 4vw, 22px);
+    letter-spacing: 0;
+  }
+  .specBar button {
+    width: 48%;
+    font-size: 14px;
+    gap: 5px;
+    padding: 5px 2px;
+  }
+  .specBar i {
+    width: 26px;
+    height: 26px;
+  }
+  #panel.soulTree header button {
+    min-width: 50px;
+    padding: 7px;
+  }
+}
+@media (max-width: 850px) {
+  #panel.soulTree {
+    --row: clamp(64px, (100dvh - 430px)/6, 90px);
   }
 }

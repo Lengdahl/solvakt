@@ -1,4 +1,4 @@
-import { heroes, graveMagic } from './classes.js';
+import { heroes, graveMagic, pathPact } from './classes.js';
 import { pick } from '../core/math.js';
 import { lanceBonus, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
 import { schools } from './gear.js';
@@ -106,6 +106,7 @@ for (const [key, hero] of Object.entries(heroes)) {
       describe: (rank) => describe(values(rank)),
     };
   });
+  // The skull or moon replaces the Fire Pact in the Necromancer tree.
   pools[key] = [...spells, ...shared];
 }
 export const poolForHero = (hero = 'mage') => pools[hero];
@@ -115,7 +116,16 @@ const poolForRanks = (ranks) =>
 
 export function startingRanks(stats, hero) {
   return Object.fromEntries(
-    poolForHero(hero).map((s) => [s.name, s.signature ? 1 : s.talent == null ? 0 : stats[s.talent]]),
+    poolForHero(hero).map((s) => [
+      s.name,
+      s.signature
+        ? 1
+        : s.name === heroes[hero]?.secondary
+          ? stats[pathPact] || 0
+          : s.talent == null
+            ? 0
+            : stats[s.talent],
+    ]),
   );
 }
 

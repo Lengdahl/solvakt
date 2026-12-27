@@ -1,17 +1,27 @@
 import { $ } from '../core/dom.js';
-import { heroes, graveMagic } from '../game/classes.js';
+import { heroes } from '../game/classes.js';
 import { profile, saveProgress } from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
 import { menu } from './lobby.js';
 import { iconArt, panel, button, storageNote } from './panels.js';
 
-export function chooseClass(showBuild) {
-  const cards = Object.entries(heroes)
+export function chooseClass(showBuild, showTree) {
+  const options = [
+    { id: 'mage', name: 'Star Mage', tag: 'Elementalist', key: 'mage', gear: profile.gear },
+    {
+      id: 'necromancer',
+      name: 'Necromancer',
+      tag: 'Soul magic',
+      key: profile.specialization,
+      gear: profile.shroud,
+    },
+  ];
+  const cards = options
     .map(
-      ([key, h]) => `
-    <button id="hero-${key}" style="--soul:${h.color}" aria-pressed="${key === profile.hero}">
-      <canvas id="model-${key}" width="360" height="414" aria-hidden="true"></canvas>
-      <small>${h.starter ? h.name : 'Elementalist'}</small><strong>${h.title}</strong>
+      ({ id, name, tag, key }) => `
+    <button id="hero-${id}" style="--soul:${heroes[key].color}" aria-pressed="${id === profile.classId}">
+      <canvas id="model-${id}" width="360" height="414" aria-hidden="true"></canvas>
+      <small>${tag}</small><strong>${name}</strong>
     </button>`,
     )
     .join('');
@@ -21,47 +31,41 @@ export function chooseClass(showBuild) {
     `
     <div class="heroOptions">${cards}</div>
     <div id="heroInfo" aria-live="polite"></div>
-    <p class="sharedBuild">Both classes share gear, talents and stage progress.</p>
+    <p class="sharedBuild">Each class keeps its build and outfit. Earned points and stage progress carry over.</p>
     ${storageNote()}
     <div class="heroActions">${button('Back', 'cancelClass', true)}${button('Select', 'confirmClass')}${button('My build', 'myBuild', true)}</div>
   `,
     'Character',
   );
   $('panel').classList.add('classPicker');
-  let choice = profile.hero;
-  const preview = (key) => {
-    choice = key;
-    for (const id of Object.keys(heroes))
-      $('hero-' + id).setAttribute('aria-pressed', String(key === id));
-    const h = heroes[key];
-    const kit = h.starter
-      ? [
-          [graveMagic[h.starter].icon, h.starter],
-          [graveMagic[h.secondary].icon, h.secondary],
-        ]
-      : [
-          [25, 'Glacial Lance'],
-          [4, 'Cinder Brand'],
-        ];
-    $('heroInfo').innerHTML = `
-      <div class="signature">${kit.map(([icon, name]) => `<span>${iconArt(icon)}${name}</span>`).join('')}</div>
-      <p>${h.description || 'Fire powerful staff bolts. Learn Glacial Lance to shatter frozen foes or Cinder Brand to burn down a boss.'}</p>
-      <small>${h.bolt} base damage per bolt · ${h.starter ? h.starter + ' uses one of five slots' : 'All five slots open before Pacts'}</small>`;
-    $('confirmClass').textContent = choice === profile.hero ? 'Continue' : 'Select';
-    $('myBuild').disabled = choice !== profile.hero;
+  let choice = profile.classId;
+  const preview = (id) => {
+    choice = id;
+    for (const option of options)
+      $('hero-' + option.id).setAttribute('aria-pressed', String(option.id === id));
+    const necro = id === 'necromancer';
+    $('heroInfo').innerHTML = necro
+      ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
+      <p>Raise a skeletal army or drain life with curses. Choose your specialization in the skill tree.</p>
+      <small>11 damage per bolt · One starting spell · Hollow King gear</small>`
+      : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
+      <p>Fire powerful staff bolts. Shatter frozen foes with Glacial Lance or burn down a boss with Cinder Brand.</p>
+      <small>15 damage per bolt · All five slots open before Pacts</small>`;
+    $('confirmClass').textContent =
+      id !== profile.classId ? 'Select' : necro ? 'Skill Tree' : 'Continue';
+    $('myBuild').disabled = id !== profile.classId;
   };
-  for (const key of Object.keys(heroes)) {
-    portrait($('model-' + key), profile.gear.worn, { value: -0.18 }, key);
-    $('hero-' + key).onclick = () => preview(key);
+  for (const { id, key, gear } of options) {
+    portrait($('model-' + id), gear.worn, { value: -0.18 }, key);
+    $('hero-' + id).onclick = () => preview(id);
   }
   preview(choice);
   $('cancelClass').onclick = menu;
   $('myBuild').onclick = showBuild;
   $('confirmClass').onclick = () => {
-    if (choice !== profile.hero) {
-      profile.hero = choice;
-      saveProgress();
-    }
-    menu();
+    profile.classId = choice;
+    saveProgress();
+    if (choice === 'necromancer') showTree();
+    else menu();
   };
 }

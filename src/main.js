@@ -34,7 +34,7 @@ function startGame() {
     if (mode === 'menu' && openRegion(previewMap)) startRun(previewMap);
   };
   $('gear').onclick = () => equipment(menu);
-  $('mage').onclick = () => chooseClass(mageMenu);
+  $('mage').onclick = () => chooseClass(mageMenu, skillMenu);
   $('skills').onclick = () => skillMenu();
   requestAnimationFrame(frame);
 }

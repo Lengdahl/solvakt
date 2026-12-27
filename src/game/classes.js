@@ -1,10 +1,12 @@
-// Hero choices share the account's talents, equipment and island progress.
+// Combat loadout keys. One Necromancer class has two switchable specializations.
 // Stable keys are used in saves. A missing or unknown choice is the original Mage.
+// Combat rank reserved for the second Necromancer spell, separate from the Mage's Fire Pact.
+export const pathPact = 33;
 export const heroes = {
   mage: { name: 'Star Mage', title: 'Star Mage', color: '#ffce73', bolt: 15 },
   gravecaller: {
     name: 'Necromancer',
-    title: 'Gravecaller',
+    title: 'Summoning',
     color: '#72ffcf',
     bolt: 11,
     starter: 'Grave Guard',
@@ -14,7 +16,7 @@ export const heroes = {
   },
   hexbinder: {
     name: 'Necromancer',
-    title: 'Hexbinder',
+    title: 'Curses',
     color: '#e8a4ff',
     bolt: 11,
     starter: 'Withering Hex',
@@ -69,7 +71,7 @@ export const graveMagic = {
       unit: 'per pulse',
     }),
     describe: (v) =>
-      `Every ${v.delay}s curse up to 3 foes for 4 pulses of ${v.power}. Recover 1 HP per pulse that deals damage.`,
+      `Every ${v.delay}s curse up to ${v.targets ?? 3} foes for ${v.hits} pulses of ${v.power}. Recover ${v.heals} HP per pulse that deals damage.`,
   },
   'Blood Moon': {
     tip: 'Blast enemies around the strongest foe. Pair with Withering Hex for bonus damage.',
@@ -79,6 +81,20 @@ export const graveMagic = {
     role: 'AoE',
     values: (r) => ({ power: 16 + 24 * r, delay: (44 - 4 * r) / 10, radius: 3.1, unit: 'per enemy' }),
     describe: (v) =>
-      `Every ${v.delay}s blast foes around the strongest for ${v.power}. Cursed foes take 35% more.`,
+      `Every ${v.delay}s blast foes around the strongest for ${v.power}. Cursed foes take ${v.moonBonus ?? 35}% more.`,
   },
 };
+
+export function graveValues(name, rank, soul) {
+  const values = graveMagic[name].values(rank);
+  if (!soul) return values;
+  const main = name === 'Grave Guard' || name === 'Withering Hex';
+  values.bonus = main ? soul.mainPower : soul.extraPower;
+  values.power = +(values.power * (1 + values.bonus / 100)).toFixed(3);
+  values.delay = +(values.delay * (main ? soul.mainDelay : soul.extraDelay)).toFixed(3);
+  if (name === 'Grave Guard') values.count += soul.count;
+  if (name === 'Withering Hex')
+    Object.assign(values, { hits: soul.pulses, heals: soul.drain, targets: soul.targets });
+  if (name === 'Blood Moon') values.moonBonus = soul.moonBonus;
+  return values;
+}

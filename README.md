@@ -11,13 +11,30 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 ### Choosing a class
 
-Open **Classes** on the atlas, preview a character and press **Select**. Switch freely between runs. Gear, talents and unlocked stages carry over. Existing saves start as Star Mage.
+Open **Classes** on the atlas, preview **Star Mage** or **Necromancer**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
 
-- **Star Mage** fires bolts for 15 base damage and can learn Glacial Lance and Cinder Brand.
-- **Necromancer · Gravecaller** starts with Grave Guard. Two skeletons hunt the strongest foe and a third joins at rank 3. Frost gear improves their strikes. Learn Soul Pyre for a floating skull that deals Fire damage.
-- **Necromancer · Hexbinder** starts with Withering Hex. Curse up to three foes with Nature damage and heal once per damaging pulse. Learn Blood Moon for a Fire blast that deals 35% extra damage to cursed enemies.
+The Star Mage fires bolts for 15 base damage and can learn Glacial Lance and Cinder Brand. The Necromancer fires bolts for 11 base damage and replaces those two spells with a pair determined by the active specialization.
 
-Each Necromancer path replaces Glacial Lance and Cinder Brand with its two spells. The starting spell uses one of five slots. The other appears in your first level-up choices. Staff bolts deal 11 base damage on both paths.
+### Necromancer skill tree
+
+Switch freely between **Summoning** and **Curses** at the top of **Skill Tree**. Each path remembers how you spent your points, up to 18. Only one path applies to a run. Invest in the first branch for path spells, **Bone** for survival or **Spirit** for movement and staff attacks.
+
+- **Summoning** starts with Grave Guard. Two skeletons hunt the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Frost gear improves their strikes. Learn Soul Pyre for a floating skull that deals Fire damage.
+- **Curses** starts with Withering Hex. Curse up to three foes with Nature damage and heal once per damaging pulse. Learn Blood Moon for a Fire blast that deals 35% extra damage to cursed enemies. Blood Rite raises that bonus to 65%.
+
+Your signature spell occupies one of five slots. Pick the second path spell when you level up or learn Skull Pact or Blood Pact to start with it. Drain Pact and Chill Pact grant Jade Tithe and Rime Needle. All starting spells count toward the five slots in Skyvault too.
+
+### Hollow King gear
+
+Defeat bosses as a Necromancer to collect a scythe, diadem, pauldrons, ribplate, shroud and talons. Any combination of elements and rarities counts. Both specializations share the outfit. Open **Gear** to see your active bonuses.
+
+| Pieces worn | Additional bonus |
+| --- | --- |
+| 2 | +10% damage to both path spells |
+| 4 | +20 maximum HP |
+| 6 | One more skeleton for Summoning or one more pulse per Withering Hex for Curses |
+
+Older saves keep the previous Mage tree and gear. The Necromancer starts with a copy of that gear, with earned points available to spend. Gravecaller saves open Summoning and Hexbinder saves open Curses.
 
 ### Choosing a stage
 

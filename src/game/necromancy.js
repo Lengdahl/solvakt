@@ -2,7 +2,7 @@ import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
 import { spellRange } from './balance.js';
-import { graveMagic } from './classes.js';
+import { graveMagic, graveValues } from './classes.js';
 import { burst, hit, ripple, strongest, targetable } from './combat.js';
 import { heal } from './gear.js';
 
@@ -24,7 +24,7 @@ function link(from, target, color, drain = false) {
 function guards(target, { count, power }) {
   const { minions, player: p } = game;
   while (minions.length < count) {
-    const offset = [-1, 1, 0][minions.length];
+    const offset = [-1, 1, 0, -2, 2][minions.length];
     const ally = { x: p.x + offset * 1.12, z: p.z - 0.8, offset, angle: p.a, stride: 0, swing: 0 };
     minions.push(ally);
     ripple(ally, 0.7, '#5dffcf');
@@ -32,12 +32,17 @@ function guards(target, { count, power }) {
   if (!target) return false;
   const ready = minions.filter((m) => dist(m, target) <= 1.4 + 0.45 * target.s);
   if (!ready.length) return false;
+  let landed = false;
   for (const m of ready) {
     if (!targetable(target)) break;
     m.swing = 0.36;
     link([m.x, 0.96, m.z], target, '#55ffd1');
-    hit(target, power, 'Grave Guard');
+    if (hit(target, power, 'Grave Guard') > 0) {
+      landed = true;
+      if (game.soul.cleave) echo(target, power * 0.5, 'Grave Guard', 2, '#55ffd1');
+    }
   }
+  if (landed && game.soul.bond) heal(game, 1);
   playTone(235, 78, 0.17, 0.025, 'triangle');
   return true;
 }
@@ -53,7 +58,7 @@ function advanceGuards(dt, target) {
     const dx = anchor.x + r * sin(a) - m.x,
       dz = anchor.z + r * cos(a) - m.z;
     const distance = Math.hypot(dx, dz);
-    const step = Math.min(distance, dt * (distance > 5 ? 12 : 7.8));
+    const step = Math.min(distance, dt * (distance > 5 ? 12 : 7.8) * (game.soul.chase ? 1.4 : 1));
     if (distance > 0.02) {
       m.x += (dx * step) / distance;
       m.z += (dz * step) / distance;
@@ -65,6 +70,13 @@ function advanceGuards(dt, target) {
   }
 }
 
+function echo(target, power, name, reach, color) {
+  const other = strongest(game, target, reach, target);
+  if (!other) return;
+  link([target.x, 1, target.z], other, color);
+  hit(other, power, name);
+}
+
 function cast(name, target, values) {
   if (name === 'Grave Guard') return guards(target, values);
   if (!target) return false;
@@ -72,16 +84,21 @@ function cast(name, target, values) {
     const skull = game.skull;
     link([skull.x, skull.y, skull.z], target, '#ff9348');
     burst(target.x, target.z, '#ff9544');
-    hit(target, values.power, name);
+    if (hit(target, values.power, name) > 0 && game.soul.bounce)
+      echo(target, values.power * 0.65, name, 4, '#ff9348');
     playTone(470, 92, 0.24, 0.025);
   } else if (name === 'Withering Hex') {
     const nearby = game.foes
       .filter((f) => f !== target && targetable(f) && dist(target, f) <= 3.6)
       .sort((a, b) => dist(a, target) - dist(b, target))
-      .slice(0, 2);
+      .slice(0, values.targets - 1);
     const victims = [target, ...nearby];
-    for (const f of victims) f.hexUntil = game.time + 2.6;
-    effect('hex', 2.6, { victims, ...values, ticks: 0 });
+    const duration = values.hits * 0.65;
+    for (const f of victims) {
+      f.hexUntil = game.time + duration;
+      if (game.soul.root) f.root = Math.max(f.root || 0, f.type === 3 ? 0.4 : 1.5);
+    }
+    effect('hex', duration, { victims, ...values, ticks: 0 });
     playTone(370, 87, 0.48, 0.028, 'triangle');
   } else if (name === 'Blood Moon') {
     effect('bloodMoon', 0.69, { x: target.x, z: target.z, r: values.radius });
@@ -95,6 +112,10 @@ function cast(name, target, values) {
 export function updateNecromancy(dt) {
   const { player: p, time: t } = game;
   const ranks = p.spellRanks;
+  if (game.soul.regen && t >= game.nextRegen) {
+    game.nextRegen += 5;
+    heal(game, game.soul.regen);
+  }
   if (ranks['Grave Guard']) {
     const target = strongest(game, p, spellRange);
     advanceGuards(dt, target);
@@ -114,7 +135,7 @@ export function updateNecromancy(dt) {
     if (!ranks[name]) continue;
     const left = (p.cooldowns[name] = Math.max(0, (p.cooldowns[name] || 0) - dt));
     if (left) continue;
-    const values = graveMagic[name].values(ranks[name]);
+    const values = graveValues(name, ranks[name], game.soul);
     if (cast(name, strongest(game, p, spellRange), values)) p.cooldowns[name] = values.delay;
   }
   for (const e of game.spells) {

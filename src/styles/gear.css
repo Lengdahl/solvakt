@@ -709,3 +709,30 @@
     font-size: clamp(11px, 3.3vw, 14px);
   }
 }
+.setProgress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 14px;
+  padding: 10px 6px;
+  color: #aab8ca;
+  background: linear-gradient(90deg, transparent, #34234499, transparent);
+}
+.setProgress strong,
+.itemInfo .setName {
+  color: #d8b7ff;
+}
+.setProgress .lit {
+  color: #82ffd3;
+}
+@media (max-width: 600px) {
+  .setProgress {
+    font-size: 12px;
+    gap: 6px 10px;
+  }
+  .setProgress strong {
+    width: 100%;
+  }
+}

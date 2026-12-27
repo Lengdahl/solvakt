@@ -5,6 +5,7 @@ import { playTone } from '../core/audio.js';
 import { regions } from '../game/constants.js';
 import {
   aspects,
+  setCount,
   dyes,
   damageSchool,
   gearStats,
@@ -17,7 +18,7 @@ import {
   poolFor,
   schools,
 } from '../game/gear.js';
-import { adminMode, profile, toggleGear } from '../game/progression.js';
+import { adminMode, profile, activeGear, buildStats, toggleGear } from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
@@ -39,7 +40,7 @@ function changes(item, old) {
 }
 
 function gearRow(item) {
-  const old = itemOf(profile.gear.worn[item.slot]);
+  const old = itemOf(activeGear().worn[item.slot]);
   const equipped = old === item;
   const action = equipped ? 'Unequip' : old ? 'Swap' : 'Equip';
   return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
@@ -58,19 +59,38 @@ function sources(slot) {
     .join('')}<div><span>Prism Titan</span><small>Skyvault · All slots</small></div></div>`;
 }
 
+function setProgress(gear) {
+  const count = setCount(gear);
+  const benefits = [
+    '+10% path spell damage',
+    '+20 max HP',
+    profile.hero === 'gravecaller' ? '+1 skeleton' : '+1 Hex pulse',
+  ];
+  return `<div class="setProgress"><strong>Hollow King · ${count}/6</strong>${benefits
+    .map((text, i) => {
+      const need = (i + 1) * 2;
+      return `<span class="${count >= need ? 'lit' : ''}">${count >= need ? '✓ ' : ''}${need} · ${text}</span>`;
+    })
+    .join('')}</div>`;
+}
 function stats(gear) {
+  const { stats, soul } = buildStats();
   const { hp, bonus } = gearStats(gear);
   const staff = staffAttack(gear);
-  const fixed = Object.keys(schools).filter((name) => !upgrades.some((spell) => spell.name === name));
+  const fixed = Object.keys(schools).filter(
+    (name) =>
+      !upgrades.some((spell) => spell.name === name) &&
+      (!soul || !['Ash Altar', 'Snow Dance', 'Thorn Knot'].includes(name)),
+  );
   const sources = [
     ...fixed,
     ...poolForHero(profile.hero)
       .filter((spell) => spell.damaging)
       .map((spell) => spell.name),
   ];
-  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + profile.ranks[3] * 15 + hp}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
+  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
   <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
-  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your staff sets the damage type of your bolts. A Healing staff or an empty weapon slot keeps them Fire.</p>${aspects
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your bolts. A Healing weapon or an empty weapon slot keeps them Fire.</p>${aspects
     .map(
       (a, i) =>
         `<p><b>${a}</b> · ${
@@ -100,8 +120,11 @@ function presets(gear, sets) {
 
 export function equipment(back, initial = null, returnLabel = 'Atlas') {
   setMode('gear');
-  const gear = profile.gear;
-  const sets = adminMode ? [legendarySet(), ...aspects.map((_, i) => legendarySet(i))] : [];
+  const gear = activeGear();
+  const necro = profile.classId === 'necromancer';
+  const sets = adminMode
+    ? [legendarySet(null, necro), ...aspects.map((_, i) => legendarySet(i, necro))]
+    : [];
   const angle = { value: -0.24 };
   let filter = itemOf(initial)?.slot ?? -1;
   const panel = $('panel');
@@ -121,9 +144,9 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
-    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].title} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
+    panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <button id="leaveGear">‹ ${returnLabel}</button></header>
-      ${adminMode ? presets(gear, sets) : ''}
+      ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
         <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
@@ -139,7 +162,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map(gearRow)
         .join('')}
-      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>Each island boss drops one item. Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;
@@ -190,7 +213,7 @@ export function runLoot(loot) {
       const item = itemOf(id);
       return `<button class="lootRow q${item.tier}" data-loot="${id}">${gearIcon(item.slot, item)}
     <div><small>${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemInfo(item)}</div>
-    <span>${profile.gear.worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
+    <span>${activeGear().worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
     })
     .join('')}</section>`;
 }

@@ -42,7 +42,8 @@ export function damageFor(run, amount, source, target) {
   const school = damageSchool(source, run.staff);
   if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
   if (target) {
-    if (source === 'Blood Moon' && target.hexUntil > run.time) amount *= 1.35;
+    if (source === 'Blood Moon' && target.hexUntil > run.time)
+      amount *= 1 + (run.soul?.moonBonus ?? 35) / 100;
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
     if (run.stats[13] && target.type >= 2) amount *= 1.3;
     if (target.frozen > 0) amount *= 1 + frozenBonus(source, run.stats) / 100;
@@ -72,6 +73,7 @@ function hit(f, amount, source) {
 function hurt(n) {
   let player = game.player;
   if (player.immune > 0) return;
+  if (game.soul?.lastStand && player.hp < player.max / 2) n *= 0.75;
   player.immune = 0.78;
   game.hurt = 0.32;
   game.shake = 0.34;
@@ -88,18 +90,18 @@ function hurt(n) {
     player.hp = Math.ceil(player.max * 0.35);
     player.immune = 2;
     ripple(player, 5, '#fff093');
-    hint('Last Lantern · A second chance', 2);
+    hint((game.soul ? 'Phylactery' : 'Last Lantern') + ' · A second chance', 2);
   }
   playTone(140, 46, 0.26, 0.08, 'triangle');
   burst(player.x, player.z, '#ff4245', 9);
 }
 
 // Single-target spells favor a living boss, then current health, then distance.
-export function strongest(run, origin, range) {
+export function strongest(run, origin, range, exclude = null) {
   let best = null,
     nearestDistance = Infinity;
   for (const f of run.foes) {
-    if (!targetable(f)) continue;
+    if (f === exclude || !targetable(f)) continue;
     const d = dist(origin, f);
     if (d >= range) continue;
     if (f.type === 3) return f;

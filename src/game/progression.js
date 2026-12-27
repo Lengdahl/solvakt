@@ -1,6 +1,7 @@
-import { heroKey } from './classes.js';
+import { soulTree, necroStats, soulBonuses } from './soul-tree.js';
+import { heroKey, pathPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
-import { readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
+import { setCount, readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
 import { finale, stages, regions } from './constants.js';
@@ -88,7 +89,18 @@ const rankCap = 18;
 // A fresh document owns each test session. Never persist its profile, even during save migration.
 export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
-  hero: 'mage',
+  classId: 'mage',
+  specialization: 'gravecaller',
+  get hero() {
+    return this.classId === 'mage' ? 'mage' : this.specialization;
+  },
+  set hero(value) {
+    const key = heroKey(value);
+    this.classId = key === 'mage' ? 'mage' : 'necromancer';
+    if (key !== 'mage') this.specialization = key;
+  },
+  builds: { gravecaller: talents.map(() => 0), hexbinder: talents.map(() => 0) },
+  shroud: readGear(),
   map: 0,
   gear: readGear(),
   earned: 1,
@@ -97,11 +109,33 @@ const profile = {
   legacyEmberfall: false,
   scores: stages.map(() => 0),
 };
+const trees = {
+  mage: { paths, talents },
+  gravecaller: soulTree('gravecaller', lanes),
+  hexbinder: soulTree('hexbinder', lanes),
+};
+export const activeTree = () => trees[profile.hero];
+export const activeRanks = () => profile.builds[profile.hero] ?? profile.ranks;
+export const activeGear = () => (profile.classId === 'mage' ? profile.gear : profile.shroud);
+export function buildStats() {
+  const ranks = activeRanks();
+  if (profile.classId === 'mage') return { stats: ranks.slice(), soul: null };
+  const stats = necroStats(ranks);
+  // Slot 9 is a starting pact. In a Necromancer build it unlocks the second path spell.
+  stats[pathPact] = ranks[9];
+  return { stats, soul: soulBonuses(profile.hero, ranks, setCount(activeGear())) };
+}
+export function specialize(key) {
+  if (profile.classId !== 'necromancer' || !Object.hasOwn(profile.builds, key)) return false;
+  profile.specialization = key;
+  saveProgress();
+  return true;
+}
 let temporary = false;
-const freePoints = () => profile.earned - profile.ranks.reduce((a, b) => a + b, 0);
-const invested = (j, r = profile.ranks, end) => lanes[j].slice(0, end).reduce((n, i) => n + r[i], 0);
+const freePoints = () => profile.earned - activeRanks().reduce((a, b) => a + b, 0);
+const invested = (j, r = activeRanks(), end) => lanes[j].slice(0, end).reduce((n, i) => n + r[i], 0);
 
-function available(i, r = profile.ranks) {
+function available(i, r = activeRanks()) {
   return (
     !r[rival(i)] &&
     (!slotOf(i) || parents(i).some((k) => r[k])) &&
@@ -111,14 +145,14 @@ function available(i, r = profile.ranks) {
 }
 
 function dependent(i) {
-  const trial = profile.ranks.slice();
+  const trial = activeRanks().slice();
   trial[i]--;
   return trial.findIndex((v, k) => v > 0 && !available(k, trial));
 }
 
 function refund(i) {
-  if (!profile.ranks[i] || dependent(i) !== -1) return false;
-  profile.ranks[i]--;
+  if (!activeRanks()[i] || dependent(i) !== -1) return false;
+  activeRanks()[i]--;
   saveProgress();
   return true;
 }
@@ -133,13 +167,28 @@ const openRegion = (i) =>
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
-  profile.hero = heroKey(data?.hero);
+  // Older saves used the specialization as the hero and one shared Mage allocation.
+  profile.specialization = data?.specialization === 'hexbinder' ? 'hexbinder' : 'gravecaller';
+  profile.hero =
+    data?.classId === 'necromancer'
+      ? profile.specialization
+      : data?.classId === 'mage'
+        ? 'mage'
+        : heroKey(data?.hero);
   profile.gear = readGear(data?.gear);
+  profile.shroud = readGear(data?.shroud ?? profile.gear, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
-  for (const i of lanes.flat()) {
-    const n = data.ranks?.[i];
-    if (available(i) && Number.isInteger(n) && n > 0)
-      profile.ranks[i] = Math.min(n, talents[i][2], freePoints());
+  for (const [key, tree] of Object.entries(trees)) {
+    const ranks = profile.builds[key] ?? profile.ranks;
+    const saved = key === 'mage' ? data.ranks : data.builds?.[key];
+    let left = profile.earned;
+    for (const i of lanes.flat()) {
+      const n = saved?.[i];
+      if (available(i, ranks) && Number.isInteger(n) && n > 0) {
+        ranks[i] = Math.min(n, tree.talents[i][2], left);
+        left -= ranks[i];
+      }
+    }
   }
   for (let i = 0; i < stages.length; i++) {
     profile.clears[i] = data.clears?.[i] === true;
@@ -155,7 +204,10 @@ try {
   temporary = true;
 }
 // Set up the test inventory even if normal storage is unavailable or malformed.
-if (adminMode) profile.gear = legendaryGear();
+if (adminMode) {
+  profile.gear = legendaryGear();
+  profile.shroud = legendaryGear(true);
+}
 
 function saveProgress() {
   if (adminMode) return;
@@ -169,15 +221,17 @@ function saveProgress() {
 
 export function collectGear(rank) {
   if (adminMode) return;
-  if (game.region === finale) game.loot.push(...titanLoot(profile.gear));
-  else game.loot.push(rollLoot(profile.gear, game.region, rank));
+  const necro = profile.classId === 'necromancer';
+  const gear = activeGear();
+  if (game.region === finale) game.loot.push(...titanLoot(gear, undefined, necro));
+  else game.loot.push(rollLoot(gear, game.region, rank, undefined, necro));
   saveProgress();
 }
 
 export function toggleGear(id) {
-  if (!profile.gear.owned.includes(id)) return;
+  if (!activeGear().owned.includes(id)) return;
   const { slot } = itemOf(id);
-  const worn = profile.gear.worn;
+  const worn = activeGear().worn;
   worn[slot] = worn[slot] === id ? null : id;
   saveProgress();
 }
@@ -201,9 +255,10 @@ function recordRun(win, n) {
 }
 
 function spend(i) {
-  if (!talents[i] || freePoints() <= 0 || !available(i) || profile.ranks[i] >= talents[i][2])
+  const { talents } = activeTree();
+  if (!talents[i] || freePoints() <= 0 || !available(i) || activeRanks()[i] >= talents[i][2])
     return false;
-  profile.ranks[i]++;
+  activeRanks()[i]++;
   saveProgress();
   return true;
 }
