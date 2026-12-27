@@ -16,7 +16,7 @@ import { heal } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
 import { game, mode } from '../core/session.js';
-import { burst, hit, nearest, ripple } from './combat.js';
+import { burst, hit, nearest, ripple, targetable } from './combat.js';
 import { spellColors } from './constants.js';
 
 const pactNames = spellIds.map(spellName);
@@ -54,7 +54,7 @@ function castSchool(j, target) {
     let count = 0;
     animateSpell('drain', player, 0.8, { j, r: 5 });
     for (let f of game.foes)
-      if (f.hp > 0 && dist(f, player) <= 5) {
+      if (targetable(f) && dist(f, player) <= 5) {
         if (count < 9) animateSpell('thread', f, 0.57, { j });
         count++;
         hit(f, power, 'Jade Tithe');
@@ -93,7 +93,7 @@ function updateSpells(dt) {
       // Sweep the full travel segment so a slow frame can't skip a target.
       e.travel = age * 16;
       for (let f of game.foes) {
-        if (f.hp <= 0 || e.seen.has(f)) continue;
+        if (!targetable(f) || e.seen.has(f)) continue;
         let x = f.x - e.x,
           z = f.z - e.z,
           d = x * e.dx + z * e.dz;
@@ -121,7 +121,7 @@ function updateSpells(dt) {
       }
     } else
       for (let f of game.foes)
-        if (f.hp > 0 && dist(e, f) < e.r) {
+        if (targetable(f) && dist(e, f) < e.r) {
           if (e.j === 2) freezeFoe(f, e.freeze);
           hit(f, e.power, e.j === 0 ? 'Ash Altar' : 'Snow Dance');
         }
@@ -136,7 +136,7 @@ function nova() {
   player.frostTime = game.time;
   game.spells.push({ kind: 'frost', x: player.x, z: player.z, start: game.time, duration: 1.04 });
   for (let f of game.foes)
-    if (dist(player, f) <= 5.15) {
+    if (targetable(f) && dist(player, f) <= 5.15) {
       if (f.trial?.kind === 'freeze') f.trial.interrupted = true;
       f.frozen = f.type === 3 ? 0.65 : 2.6;
       hit(f, novaPower(player.level), 'Winter Bell');
@@ -149,7 +149,7 @@ function updateMeteors(game, dt) {
     rank = player.spellRanks['Falling Sun'];
   if (!rank) return;
   if ((player.meteor -= dt) <= 0) {
-    const targets = game.foes.filter((f) => f.hp > 0 && dist(f, player) < spellRange);
+    const targets = game.foes.filter((f) => targetable(f) && dist(f, player) < spellRange);
     if (targets.length) {
       // Favor clusters and the boss, even if they are behind the mage.
       const radius = meteorRadius(rank);
@@ -180,14 +180,14 @@ function updateMeteors(game, dt) {
   for (let e of game.spells) {
     if (e.kind !== 'meteor' || e.landed) continue;
     const age = game.time - e.start;
-    if (age < 0.4 && e.target.hp > 0) {
+    if (age < 0.4 && targetable(e.target)) {
       e.x = e.target.x;
       e.z = e.target.z;
     }
     if (age < 0.58) continue;
     e.landed = true;
     for (const f of game.foes) {
-      if (f.hp <= 0) continue;
+      if (!targetable(f)) continue;
       const scale = meteorMultiplier(dist(f, e), e.radius);
       if (scale) hit(f, e.damage * scale, 'Falling Sun');
     }

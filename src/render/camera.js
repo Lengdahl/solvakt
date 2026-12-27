@@ -24,10 +24,10 @@ function setView(wide, instant = false) {
   }
 }
 
-function follow(dt) {
+function follow(dt, lift = 0) {
   const ease = 1 - Math.exp(-11 * dt);
-  zoom += (desiredZoom - zoom) * ease;
-  elevation += (desiredPitch - elevation) * ease;
+  zoom += (desiredZoom + 1.2 * lift - zoom) * ease;
+  elevation += (desiredPitch - 0.036 * lift - elevation) * ease;
 }
 
 function resetCamera(isDuel = false) {

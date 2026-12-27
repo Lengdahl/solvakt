@@ -11,7 +11,7 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 ### Skyvault
 
-Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 34,000 HP and fights alone. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
+Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
 
 | Element | Mechanic | How to survive |
 | --- | --- | --- |
@@ -21,6 +21,11 @@ Clear all four islands to unlock the center of the atlas. Existing saves count. 
 | Frost | Winterfall | Stand in the blue ring at impact to avoid damage and a 2.4-second slow. |
 
 Expect a charge after Solar Tide and another after Heartseed. Completing Heartseed or Winterfall staggers the Titan for three seconds and increases your damage by 35%. Below half health, the charge warning drops to 0.55 seconds. Jump three faster fire rings, collect three seeds in 3.95 seconds and reach a smaller frost shelter within 2.05 seconds.
+
+Two markers on the Titan’s health bar show the upcoming phases. Each triggers once, even if the Titan heals past the threshold.
+
+- **65% · Skyfire.** The Titan flies for 15 seconds. Keep attacking while moving out of the marked impact circles. Every fourth volley spreads into three fireballs, and the pace increases halfway through.
+- **30% · Healing wardens.** The Titan becomes immune and stops attacking. Thornweaver marks a green cross to escape. Jump the expanding blue wave from Rime Herald to avoid a chill. Each warden has 2,800 HP and heals the Titan for 216 HP per second. Killing one halves the healing. Killing both immediately breaks the shield. Your staff and spells automatically target the wardens within range.
 
 Faster wins earn higher scores. Each victory awards one Legendary Veilgarden item, prioritizing missing pieces until you have all 24.
 

@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { flightDuration, healingPerWarden } from '../game/titan.js';
 import { objectiveCue } from '../game/boss-objectives.js';
 import { bossCount, waveCount, finale } from '../game/constants.js';
 import { updateActionBar } from './action-bar.js';
@@ -26,6 +27,8 @@ function updateHud() {
   $('xp').parentElement.hidden = game.region === finale;
   bar('xp', player.xp / player.need);
   ui('timer', clock(game.time));
+  const flight = game.boss?.flight;
+  const wardens = game.boss?.wardens;
   const trial = game.boss?.trial;
   const wave =
     game.region === finale
@@ -33,7 +36,18 @@ function updateHud() {
       : game.boss
         ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
         : 'Wave ' + game.wave + ' / ' + waveCount;
-  ui('wave', game.boss?.exposed > 0 ? 'Staggered' : game.boss?.enraged > 0 ? 'Enraged' : wave);
+  ui(
+    'wave',
+    flight
+      ? 'Skyfire'
+      : wardens
+        ? 'Shielded'
+        : game.boss?.exposed > 0
+          ? 'Staggered'
+          : game.boss?.enraged > 0
+            ? 'Enraged'
+            : wave,
+  );
   ui('kills', game.kills);
   $('boss').hidden = !game.boss;
   if (game.boss) {
@@ -43,6 +57,35 @@ function updateHud() {
         (game.boss.titan ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%' : ''),
     );
     bar('bossHP', game.boss.hp / game.boss.max);
+  }
+  const bossBar = $('bossHP').parentElement;
+  bossBar.classList.toggle('skyfireAhead', game.boss?.stage === 0);
+  bossBar.classList.toggle('wardensAhead', game.boss?.stage < 2);
+  bossBar.classList.toggle('protectedTitan', !!wardens);
+  if (flight || wardens) {
+    const hint = $('hint');
+    hint.hidden = false;
+    hint.classList.add('casting');
+    if (flight) {
+      hint.dataset.objective = 'Skyfire · ' + Math.ceil(flightDuration - flight.time) + 's';
+      ui('hint', 'Dodge the fireballs');
+      hint.style.setProperty('--cast-color', '#ff9356');
+      hint.style.setProperty('--cast-progress', 1 - flight.time / flightDuration);
+    } else {
+      const attack = wardens
+        .map((w) => w.cast)
+        .filter((c) => c && c.time < c.end)
+        .map((c) => c.cue);
+      hint.dataset.objective = 'Immune · +' + healingPerWarden * wardens.length + ' HP/s';
+      ui(
+        'hint',
+        attack.join(' · ') || (wardens.length === 2 ? 'Kill both wardens' : 'Kill ' + wardens[0].name),
+      );
+      hint.style.setProperty('--cast-color', '#7affbd');
+      hint.style.setProperty('--cast-progress', wardens.reduce((s, w) => s + w.hp / w.max, 0) / 2);
+    }
+    updateActionBar(game);
+    return;
   }
   const cast = game.boss?.cast;
   const active = cast && cast.time <= cast.end;

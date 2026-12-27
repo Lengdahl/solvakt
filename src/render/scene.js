@@ -1,4 +1,6 @@
 import { drawMarkers, drawObjective } from './objective-effects.js';
+import { drawFireball, drawTitanPhase } from './titan-effects.js';
+import { wardens, wardenPose } from './models/wardens.js';
 import { titan } from './models/titan.js';
 import { guardianPose, drawAttack } from './boss-effects.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
@@ -106,9 +108,11 @@ function radar(game) {
           : '#65f6ff'
         : f.type === 3
           ? '#ffc249'
-          : f.summoner
-            ? '#ffaad9'
-            : '#ff6557',
+          : f.warden
+            ? f.color
+            : f.summoner
+              ? '#ffaad9'
+              : '#ff6557',
     );
   }
   for (const o of game.boss?.trial?.marks || []) {
@@ -193,18 +197,20 @@ function renderScene(game) {
   }
   const heroX = project(p.x, 1.16 + p.y, p.z)[0];
   for (let f of foes) {
-    const q = project(f.x, 0.9 * f.s, f.z);
+    const q = project(f.x, 0.9 * f.s + (f.lift || 0), f.z);
     if (q[2] < 0 || q[2] > 0.5 || q[0] < -fl * f.s * q[2] || q[0] > RW + fl * f.s * q[2]) continue;
     // Keep the line of sight to the mage clear of enemies behind them.
     const behind = (f.z - p.z) * ca - (f.x - p.x) * sa;
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
-    if (gpu) gpu.occluder(f.x, 0.9 * f.s, f.z, 0.34 * f.s, 0.59 * f.s);
-    const body = f.titan
-      ? titan
-      : f.drake
-        ? hatchling
-        : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
-    const bossPose = f.type === 3 ? guardianPose(f, body) : null;
+    if (gpu) gpu.occluder(f.x, 0.9 * f.s + (f.lift || 0), f.z, 0.34 * f.s, 0.59 * f.s);
+    const body = f.warden
+      ? wardens[f.name]
+      : f.titan
+        ? titan
+        : f.drake
+          ? hatchling
+          : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
+    const bossPose = f.warden ? wardenPose(f) : f.type === 3 ? guardianPose(f, body) : null;
     mesh(
       body,
       f.x,
@@ -245,13 +251,13 @@ function renderScene(game) {
       );
   }
   for (let f of foes) {
-    let q = point(f.x, f.s * 1.65 + 0.3, f.z);
+    let q = point(f.x, f.s * (f.warden ? 2.12 : 1.65) + 0.3, f.z);
     if (!q || f.type === 3) continue;
     let [x, y, k] = q,
       w = clamp(k * f.s * 0.98, 19, 66);
     ctx.fillStyle = '#210f24';
     ctx.fillRect(x - w / 2 - 1, y - 2, w + 2, 5);
-    ctx.fillStyle = f.frozen > 0 ? '#84faff' : f.summoner ? '#ffcc53' : '#f25445';
+    ctx.fillStyle = f.frozen > 0 ? '#84faff' : f.warden ? f.color : f.summoner ? '#ffcc53' : '#f25445';
     ctx.fillRect(x - w / 2, y - 1, (w * f.hp) / f.max, 3);
   }
   if (p.immune > 0) ring(p.x, p.z, 0.76, '#67fcff', 0.014);
@@ -292,14 +298,16 @@ function renderScene(game) {
   }
   if (game.boss?.titan) {
     const b = game.boss;
+    drawTitanPhase(b, t);
     if (b.frozen > 0) ring(b.x, b.z, 1.8, '#75eaff', 0.065);
     if (b.flash > 0) {
-      const q = point(b.x + 1.5 * sin(b.a), b.s, b.z + 1.5 * cos(b.a));
+      const q = point(b.x + 1.5 * sin(b.a), b.s + (b.lift || 0), b.z + 1.5 * cos(b.a));
       if (q) glow(ctx, q[0], q[1], 0.74 * q[2], '#ffdc86', b.flash * 9);
     }
   }
   if (game.boss) drawObjective(game.boss, p, t);
   if (game.boss?.cast) drawAttack(game.boss);
+  for (const w of foes) if (w.warden && w.cast) drawAttack(w);
   for (let w of warnings) {
     ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
     ring(
@@ -311,6 +319,7 @@ function renderScene(game) {
       w.ice ? '#65daff80' : '#ff42384f',
     );
   }
+  for (const w of warnings) if (w.fireball) drawFireball(w, t);
   for (let [x, z, b] of motes) {
     let q = point(
       x + sin(t * 0.72 + b),

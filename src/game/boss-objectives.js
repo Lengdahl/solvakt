@@ -94,7 +94,7 @@ const objectives = {
 };
 
 // Search around the mage so the whole formation is reachable even at the rim.
-function formation(b, count, distance, spread, offset = 0) {
+export function formation(b, count, distance, spread, offset = 0) {
   const p = game.player;
   const aim = Math.atan2(b.x - p.x, b.z - p.z) + offset;
   for (let turn = 0; turn < 24; turn++) {
@@ -121,7 +121,7 @@ function summon(b, at, type, spawn) {
 
 export function beginElement(b, move) {
   const seeds = move === 'seeds';
-  const fast = b.hp < b.max / 2;
+  const fast = b.stage === 2 || b.hp < b.max / 2;
   const config = seeds
     ? {
         kind: 'seeds',

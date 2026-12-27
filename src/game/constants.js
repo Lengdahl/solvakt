@@ -44,7 +44,7 @@ export const stages = [
   {
     name: 'Skyvault',
     difficulty: 'Mythic',
-    info: 'Duel the Prism Titan. Jump fire rings, dodge charges, gather seeds and shelter from frost.',
+    info: 'Dodge the Titan’s fireballs at 65% HP. Defeat his healing wardens at 30%.',
     bosses: ['Prism Titan'],
     power: 1,
     pace: 1,

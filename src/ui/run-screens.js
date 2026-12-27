@@ -203,7 +203,7 @@ function prepareDuel() {
     'Prism Titan',
     `
     <div class="duelGuide"><span>Jump fire rings</span><span>Sidestep charges</span><span>Gather seeds</span><span>Shelter in blue</span></div>
-    <p>Level 18 · Choose five max-rank spells. Pact spells stay equipped.</p>
+    <p>Level 18 · Choose five max-rank spells. Pacts stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>
     <div id="duelSpells">${upgrades
       .map(
         (

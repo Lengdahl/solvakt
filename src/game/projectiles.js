@@ -3,7 +3,7 @@ import { boltDamage, boltDelay, boltRange } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
-import { hit, strongest } from './combat.js';
+import { hit, strongest, targetable } from './combat.js';
 import { magePose } from '../render/animation.js';
 import { camYaw } from '../render/camera.js';
 
@@ -46,7 +46,7 @@ function updateShots(dt) {
   for (let b of game.shots) {
     b.life -= dt;
     if ((b.delay -= dt) > 0) continue;
-    if (b.target.hp <= 0) b.target = strongest(game, b, boltRange);
+    if (!targetable(b.target)) b.target = strongest(game, b, boltRange);
     if (!b.target) {
       b.life = 0;
       continue;

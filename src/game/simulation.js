@@ -5,7 +5,8 @@ import { playTone } from '../core/audio.js';
 import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
 import { resolveWarnings, ripple } from './combat.js';
-import { updateEnemies, updateWaves } from './enemies.js';
+import { syncTitan } from './titan.js';
+import { spawn, updateEnemies, updateWaves } from './enemies.js';
 import { movePlayer } from './movement.js';
 import { autoAttack, updateShots } from './projectiles.js';
 import { updateMeteors, updateSpells } from './spells.js';
@@ -74,6 +75,7 @@ function tick(dt) {
   player.dash -= dt;
   updateShots(dt);
   resolveWarnings(dt);
+  syncTitan(game.boss, spawn);
   collectDrops(dt);
   cleanup(dt);
   if (resolveBoss()) return 'victory';

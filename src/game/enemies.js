@@ -1,3 +1,4 @@
+import { updateTitan } from './titan.js';
 import { dashPower } from './balance.js';
 import { updateObjective } from './boss-objectives.js';
 import { bossTurn } from './boss-attacks.js';
@@ -45,6 +46,13 @@ function enemyTurn(f, dt) {
     d = dist(player, f),
     angle = Math.atan2(player.x - f.x, player.z - f.z),
     v = f.speed;
+  if (f.flight || f.wardens) {
+    f.motion += dt;
+    f.a = angle;
+    f.flash -= dt;
+    f.frozen = Math.max(0, f.frozen - dt);
+    return;
+  }
   if (f.root > 0) {
     v = 0;
     f.root -= dt;
@@ -58,13 +66,13 @@ function enemyTurn(f, dt) {
     v = 0;
   }
   if (f.type === 1) angle += 0.44 * sin(game.time * 4 + f.seed);
-  if (f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
+  if (!f.warden && f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
     f.attack = 4.2;
     if (game.warnings.length < 2 && !game.boss)
       game.warnings.push({ x: player.x, z: player.z, r: 1.55, life: 1.42, full: 1.42 });
   }
   let casting = false;
-  if (f.type === 3) {
+  if (f.type === 3 || f.warden) {
     if (f.hp < f.max * 0.5) v *= 1.22;
     if (f.enraged > 0) v *= 1.35;
     casting = bossTurn(f, dt, angle);
@@ -73,7 +81,7 @@ function enemyTurn(f, dt) {
       d = dist(player, f);
     }
   }
-  if (d > (f.titan ? 4.6 : 0.32)) {
+  if (d > (f.titan ? 4.6 : f.warden ? 3.8 : 0.32)) {
     f.x += sin(angle) * v * dt;
     f.z += cos(angle) * v * dt;
   }
@@ -113,6 +121,7 @@ function updateWaves(dt) {
 }
 
 function updateEnemies(dt) {
+  if (game.boss?.titan) updateTitan(game.boss, dt, spawn);
   updateObjective(game.boss, dt, spawn);
   for (let f of game.foes) if (f.hp > 0) enemyTurn(f, dt);
   // Short range separation keeps individual enemies visible within a swarm.
@@ -127,7 +136,7 @@ function updateEnemies(dt) {
       let d = hyp(x, z) || 0.01;
       if (d < m) {
         let r = ((m - d) / d) * Math.min(0.47, dt * 6.5);
-        if (!f.cast && !f.trial && !f.exposed) {
+        if (!f.wardens && !f.cast && !f.trial && !f.exposed) {
           f.x += x * r;
           f.z += z * r;
         }

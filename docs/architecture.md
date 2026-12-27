@@ -59,6 +59,8 @@ The atlas and save arrays use `stages`. Wave encounters and gear tables use the 
 
 [Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Prism Rush, Heartseed, Prism Rush and Winterfall using the same cast and objective clocks as island bosses. The pink lane and charge collision share the path locked at the start of Prism Rush. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
 
+[Titan phases](../src/game/titan.js) owns the once-only transitions at 65% and 30%. Combat caps damage at the next threshold. The simulation checks transitions before enemy actions and after projectiles so a burst cannot skip either event. Skyfire uses the same fixed coordinates and timer for its fireball and ground warning. The two wardens use the regular cast and collision system. The shared `targetable` check excludes their shielded summoner from damage, targeting, drains and previews. Only the Titan can award gear.
+
 ## Adding an island
 
 - Append the region to [constants.js](../src/game/constants.js). Preserve existing island indices and update the unlock rules and save arrays in [progression.js](../src/game/progression.js).

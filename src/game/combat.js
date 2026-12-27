@@ -26,8 +26,11 @@ function ripple(o, r, color) {
   game.fx.push({ x: o.x, z: o.z, r, color, life: 0.43, full: 0.43 });
 }
 
+export const targetable = (f) => f?.hp > 0 && !f.wardens;
+
 // Channeling bosses are guarded except for the bull's damage challenge.
 export function bossMultiplier(f) {
+  if (f?.wardens) return 0;
   if (f?.exposed > 0) return 1.35;
   if (f?.trial && f.trial.kind !== 'rage') return 0.35;
   return 1;
@@ -47,16 +50,18 @@ export function damageFor(run, amount, source, target) {
 }
 
 function hit(f, amount, source) {
-  if (f.hp <= 0) return;
+  if (!targetable(f)) return;
   amount = damageFor(game, amount, source, f);
   // Credit only health removed after bonuses. A finishing blow cannot inflate the report.
-  const dealt = Math.min(amount, f.hp);
+  const dealt = Math.min(amount, f.hp - (f.hpFloor || 0));
+  if (dealt <= 0) return;
   game.damage[source] = (game.damage[source] ?? 0) + dealt;
   f.hp -= dealt;
   f.flash = 0.08;
   if (f.hp <= 0) {
     game.kills++;
     burst(f.x, f.z, '#ffc25e', 8);
+    if (f.warden || f.titan) return;
     game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
     if (rand() < 0.024) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
   } else burst(f.x, f.z, '#ffe9b7', 2);
@@ -92,7 +97,7 @@ export function strongest(run, origin, range) {
   let best = null,
     nearestDistance = Infinity;
   for (const f of run.foes) {
-    if (f.hp <= 0) continue;
+    if (!targetable(f)) continue;
     const d = dist(origin, f);
     if (d >= range) continue;
     if (f.type === 3) return f;
@@ -107,7 +112,7 @@ export function strongest(run, origin, range) {
 function nearest(o, skip, r) {
   let target = null;
   for (let f of game.foes) {
-    if (f.hp <= 0 || skip.has(f)) continue;
+    if (!targetable(f) || skip.has(f)) continue;
     let d = dist(o, f);
     if (d < r) {
       r = d;
@@ -128,7 +133,7 @@ function resolveWarnings(dt) {
           player.chillUntil = game.time + 2.25;
           hint('Chilled · Movement slowed', 2.25);
         }
-        hurt(w.ice ? 18 : 30);
+        hurt(w.fireball ? 23 : w.ice ? 18 : 30);
       }
     }
   }

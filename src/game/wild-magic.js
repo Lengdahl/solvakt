@@ -3,7 +3,7 @@ import { heal } from './gear.js';
 import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
 import { bloomPulse, wildMagic, spellRange } from './balance.js';
-import { hit, nearest, strongest } from './combat.js';
+import { hit, nearest, strongest, targetable } from './combat.js';
 
 function effect(kind, origin, duration, data) {
   game.spells.push({ kind, x: origin.x, z: origin.z, start: game.time, duration, ...data });
@@ -48,7 +48,7 @@ function cast(name, values) {
   } else if (name === 'Briar Snare') {
     effect('briars', target, 1.05, values);
     for (const f of game.foes)
-      if (f.hp > 0 && dist(target, f) <= values.radius) {
+      if (targetable(f) && dist(target, f) <= values.radius) {
         f.root = Math.max(f.root || 0, values.hold * (f.type === 3 ? 0.25 : 1));
         hit(f, values.power, name);
       }
@@ -77,7 +77,7 @@ export function updateWildMagic(dt) {
       }
     }
     if (e.kind !== 'brand') continue;
-    if (e.target.hp <= 0) {
+    if (!targetable(e.target)) {
       e.start = game.time - e.duration;
       continue;
     }

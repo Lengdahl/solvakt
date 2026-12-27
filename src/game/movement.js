@@ -77,7 +77,7 @@ function dash() {
 
 function movePlayer(dt) {
   const player = game.player;
-  follow(dt);
+  follow(dt, game.boss?.flight ? game.boss.lift : 0);
   turnCamera(dt * 2.35 * (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))));
   player.lean +=
     (0.38 * (Number(keys.has('KeyA')) - Number(keys.has('KeyD')) - stickX) - player.lean) * dt * 10;

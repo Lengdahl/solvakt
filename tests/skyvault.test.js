@@ -71,7 +71,7 @@ function startElement(pattern, fast = false) {
   const b = game.boss;
   b.pattern = pattern;
   b.attack = 0;
-  if (fast) b.hp = 10000;
+  if (fast) Object.assign(b, { stage: 2, hpFloor: 0, hp: 10000 });
   bossTurn(b, 1 / 60, 0);
   return b;
 }
@@ -169,10 +169,23 @@ test('a stationary mage in mixed Legendary gear loses without loot during the fi
   profile.gear = readGear();
 });
 
-test('one Titan kill ends the duel and awards one missing Legendary until the collection is full', () => {
+test('only the final Titan kill awards one missing Legendary until the collection is full', () => {
   profile.gear = readGear();
   beginRun(finale);
-  hit(game.boss, 1e6, 'Foxfire Dart');
+  const b = game.boss;
+  game.player.immune = 60;
+  hit(b, 1e6, 'Foxfire Dart');
+  assert.equal(game.damage['Foxfire Dart'], 16800);
+  assert.equal(tick(0.01), undefined);
+  assert.ok(b.flight);
+  hit(b, 1e6, 'Foxfire Dart');
+  for (let i = 0; i < 900; i++) assert.equal(tick(1 / 60), undefined);
+  assert.equal(b.wardens.length, 2);
+  assert.equal(game.loot.length, 0);
+  for (const w of b.wardens) hit(w, 1e6, 'Foxfire Dart');
+  tick(0.01);
+  assert.equal(game.loot.length, 0);
+  hit(b, 1e6, 'Foxfire Dart');
   assert.equal(tick(0.01), 'victory');
   assert.equal(game.bossesDown, 1);
   assert.equal(game.loot.length, 1);
@@ -186,7 +199,7 @@ test('one Titan kill ends the duel and awards one missing Legendary until the co
 test('Prism Rush locks its direction, hits a jumping mage once, and stops at the arena wall', () => {
   changeMode('play');
   const b = startElement(1);
-  assert.equal(b.hp, 34000);
+  assert.equal(b.hp, 48000);
   assert.equal(b.cast.name, 'Prism Rush');
   const lane = b.cast.zones[0];
   assert.ok(lane.charge && lane.at < 0.8);

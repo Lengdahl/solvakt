@@ -88,6 +88,14 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.equal(tree.recordRun(false, 500), false);
   assert.equal(tree.recordRun(true, 1000), false);
   beginRun(4);
+  const { tick } = await import('../src/game/simulation.js');
+  game.player.immune = 60;
+  hit(game.boss, 1e6, 'Foxfire Dart');
+  for (let i = 0; i < 900; i++) tick(1 / 60);
+  hit(game.boss, 1e6, 'Foxfire Dart');
+  tick(0.01);
+  for (const w of game.boss.wardens) hit(w, 1e6, 'Foxfire Dart');
+  tick(0.01);
   hit(game.boss, 1e6, 'Foxfire Dart');
   assert.equal(resolveBoss(), true);
   assert.deepEqual(game.loot, []);

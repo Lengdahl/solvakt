@@ -20,7 +20,7 @@ import {
   thornPower,
   wildMagic,
 } from './balance.js';
-import { damageFor, strongest, bossMultiplier } from './combat.js';
+import { damageFor, strongest, bossMultiplier, targetable } from './combat.js';
 import { airTime } from './constants.js';
 import { aspects, healingFor, schools, staffSpell } from './gear.js';
 import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
@@ -205,11 +205,11 @@ export function spellbook(run) {
 
 // Area spells use a representative enemy. Single-target spells use their own cast range.
 export function previewTarget(run) {
-  if (run.boss?.hp > 0) return run.boss;
+  if (targetable(run.boss)) return run.boss;
   let closest = null,
     range = Infinity;
   for (const f of run.foes) {
-    if (f.hp <= 0) continue;
+    if (!targetable(f)) continue;
     const d = dist(f, run.player);
     if (d < range) {
       closest = f;

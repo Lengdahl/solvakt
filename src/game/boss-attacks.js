@@ -47,7 +47,7 @@ const titanRotation = ['tide', 'charge', 'seeds', 'charge', 'shelter'];
 
 const patterns = {
   'Prism Titan': (b, p, a, move) => {
-    const fast = b.hp < b.max / 2;
+    const fast = b.stage === 2 || b.hp < b.max / 2;
     if (move === 'charge') {
       const lane = chargeLane(b, p, a, 1.4, fast ? 0.55 : 0.72, fast ? 30 : 25);
       return ['Prism Rush', 'Sidestep or dash', '#ff56bc', [lane]];
@@ -57,6 +57,19 @@ const patterns = {
       wave(b, 0.6, reach, 0.9 + i * (fast ? 1 : 1.3), reach / (fast ? 12 : 9.5)),
     );
     return ['Solar Tide', fast ? 'Jump all three rings' : 'Jump both rings', '#ff6329', waves];
+  },
+  Thornweaver: (b, p, a, n) => [
+    'Briar Cage',
+    'Leave the green cross',
+    '#68ff94',
+    [0, 1].map((i) => {
+      const dir = a + (i * PI) / 2 + ((n % 2) * PI) / 4;
+      return strip(offset(p, dir, -7.5), dir, 15, 1.05, 1.08);
+    }),
+  ],
+  'Rime Herald': (b, p) => {
+    const radius = Math.max(10, dist(b, p) + 3);
+    return ['Icebreak', 'Jump the blue wave', '#63deff', [wave(b, 0.6, radius, 0.82, radius / 8.5)]];
   },
   'Bell Keeper': (b, p, a, n) => [
     'Bronze Chime',
@@ -205,6 +218,10 @@ function contains(z, p) {
 function strike(b, z) {
   if (z.hit || (!z.charge && game.player.y > 0.58)) return;
   z.hit = true;
+  if (b.warden) {
+    if (game.player.immune <= 0 && z.from != null) game.player.chillUntil = game.time + 1.4;
+    return hurt(z.from != null ? 24 : 21);
+  }
   if (b.titan) return hurt(z.charge ? 49 : 40);
   const frost = game.region === 1;
   if (frost && game.player.immune <= 0) {
@@ -273,11 +290,9 @@ function bossTurn(b, dt, angle) {
   if (c.time > c.end + (c.zones[0].charge ? 0.86 : 0.34)) {
     b.cast = null;
     b.lift = 0;
-    b.attack = b.titan
-      ? b.hp < b.max / 2
-        ? 0.62
-        : 0.94
-      : (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
+    if (b.warden) b.attack = b.name === 'Thornweaver' ? 2.35 : 1.85;
+    else if (b.titan) b.attack = b.stage === 2 || b.hp < b.max / 2 ? 0.62 : 0.94;
+    else b.attack = (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
   }
   return true;
 }

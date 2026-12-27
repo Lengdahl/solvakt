@@ -329,6 +329,26 @@ h1 {
   height: 100%;
   background: #fd5a43;
 }
+.bar.skyfireAhead::before,
+.bar.wardensAhead::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  box-shadow: 0 0 2px #061426;
+}
+.bar.skyfireAhead::before {
+  left: 65%;
+  background: #ffe599;
+}
+.bar.wardensAhead::after {
+  left: 30%;
+  background: #9affdf;
+}
+.bar.protectedTitan i {
+  background: #62efbe;
+}
 .bar.xp {
   height: 7px;
   padding: 1px;
