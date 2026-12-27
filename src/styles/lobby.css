@@ -817,3 +817,155 @@
   font-size: 15px;
   white-space: nowrap;
 }
+
+#region4 {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: auto;
+  height: auto;
+  min-height: 42px;
+  align-items: center;
+}
+#region4 .caption {
+  background: linear-gradient(#4b346d, #151531);
+  box-shadow:
+    0 0 0 3px #24172f,
+    0 0 19px #e6a3ffb5;
+}
+#region4[aria-pressed='true'] .caption {
+  background: linear-gradient(#b54447, #72182b);
+  box-shadow:
+    0 0 0 3px #ffda80,
+    0 0 23px #ffb456;
+}
+#region4.closed .caption {
+  background: #182136;
+}
+.scene.vaultSky {
+  background:
+    radial-gradient(ellipse at center, #17114555, #1007308c),
+    url(../../assets/images/sky.webp) center/cover;
+  display: grid;
+  place-items: center;
+}
+.vaultSky:before,
+.vaultSky:after {
+  content: '';
+  position: absolute;
+  height: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffc47d;
+  box-shadow:
+    0 0 18px #f7a94c98,
+    inset 0 0 18px #cc914574;
+  background: repeating-conic-gradient(#ffe396aa 0 2deg, transparent 2deg 15deg);
+  mask: radial-gradient(transparent 55%, black 56%);
+}
+.vaultSky:after {
+  height: 24%;
+  border-radius: 8%;
+  transform: rotate(45deg);
+  mask: none;
+  background: linear-gradient(90deg, #ff7230 0 33%, #5affc0 33% 66%, #66cfff 66%);
+}
+#panel.duel {
+  width: min(685px, 100%);
+  padding: clamp(16px, 3vw, 30px);
+}
+#panel.duel h2 {
+  margin-bottom: 14px;
+}
+.duelGuide,
+.duelActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.duelGuide span {
+  color: #ffaf75;
+  font-size: 15px;
+}
+.duelGuide span:nth-child(2) {
+  color: #81ffc1;
+}
+.duelGuide span:last-child {
+  color: #8edfff;
+}
+#panel.duel p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+#duelSpells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#duelSpells button {
+  position: relative;
+  border: 1px solid #40526a;
+  background: #04142a;
+  border-radius: 5px;
+  min-height: 82px;
+  padding: 10px 6px;
+  gap: 8px;
+  font-size: 15px;
+  text-align: left;
+}
+#duelSpells button[aria-pressed='true'] {
+  border-color: var(--hue);
+  background: linear-gradient(140deg, var(--fog), #09152a);
+  color: var(--hue);
+}
+#duelSpells button[aria-pressed='true'] i:after {
+  content: '✓';
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font: 700 13px DM;
+}
+#duelSpells .paint {
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+}
+#duelSpells small {
+  display: block;
+  color: #becfe7;
+  margin-top: 3px;
+}
+#duelSpells button:disabled {
+  cursor: default;
+}
+#panel #duelTip {
+  min-height: 44px;
+  color: #ffdc91;
+}
+#panel.duel .duelActions button {
+  margin: 0;
+}
+#panel.duel .primary:disabled {
+  filter: grayscale(1);
+  cursor: default;
+}
+@media (max-width: 600px) {
+  #duelSpells button {
+    flex-direction: column;
+    text-align: center;
+    gap: 3px;
+    font-size: 13px;
+    padding: 8px 0;
+  }
+  #duelSpells small {
+    font-size: 11px;
+  }
+  .duelGuide span {
+    font-size: 13px;
+  }
+  #panel.duel .primary {
+    width: 180px;
+    font-size: 16px;
+  }
+}

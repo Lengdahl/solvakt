@@ -66,7 +66,8 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.ok(tree.adminMode);
   assert.deepEqual(profile.gear, legendaryGear());
   assert.equal(tree.openRegion(3), true);
-  assert.equal(tree.openRegion(4), false);
+  assert.equal(tree.openRegion(4), true);
+  assert.equal(tree.openRegion(5), false);
   assert.equal(tree.openRegion(-1), false);
   profile.map = 3;
   tree.saveProgress();
@@ -86,11 +87,16 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.equal(profile.gear.owned.length, 24);
   assert.equal(tree.recordRun(false, 500), false);
   assert.equal(tree.recordRun(true, 1000), false);
+  beginRun(4);
+  hit(game.boss, 1e6, 'Foxfire Dart');
+  assert.equal(resolveBoss(), true);
+  assert.deepEqual(game.loot, []);
+  assert.equal(tree.recordRun(true, 18000), false);
   tree.setBest(1000);
   assert.equal(tree.best, 456);
   assert.equal(profile.earned, 3);
   assert.equal(game.earned, 0);
-  assert.deepEqual(profile.scores, [123, 0, 0, 0]);
+  assert.deepEqual(profile.scores, [123, 0, 0, 0, 0]);
   assert.ok(profile.clears.every((clear) => !clear));
   assert.deepEqual(writes, []);
   // Simulate loading the regular entry point after exiting Admin.

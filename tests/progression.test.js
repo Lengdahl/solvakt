@@ -54,7 +54,7 @@ test('load a 0.9 save, enforce prerequisites, and persist the first win', async 
   recordRun(true, 1420);
   assert.ok(openRegion(3));
   assert.equal(openRegion(4), false);
-  assert.equal(profile.scores.length, 4);
+  assert.equal(profile.scores.length, 5);
 
   saved = JSON.stringify({ earned: 9, clears: [true, false, false], map: 2, scores: [20, 0, 1800] });
   const old = await import('../src/game/progression.js?old');
@@ -64,7 +64,7 @@ test('load a 0.9 save, enforce prerequisites, and persist the first win', async 
   assert.equal(old.openRegion(3), false);
   const reloaded = await import('../src/game/progression.js?reload');
   assert.ok(reloaded.openRegion(2));
-  assert.deepEqual(reloaded.profile.scores, [20, 0, 1800, 0]);
+  assert.deepEqual(reloaded.profile.scores, [20, 0, 1800, 0, 0]);
 });
 
 test('a full pre-expansion build survives reload, refunds and the 18-point limit', async (t) => {

@@ -112,6 +112,16 @@ export function legendaryGear() {
   return readGear({ owned, worn: legendarySet() });
 }
 
+// The Titan awards an actual Veilgarden Legendary and prefers missing pieces.
+export function titanLoot(gear, random = rand) {
+  const all = legendaryGear().owned;
+  const fresh = all.filter((id) => !gear.owned.includes(id));
+  const options = fresh.length ? fresh : all;
+  const id = options[Math.floor(random() * options.length)];
+  if (fresh.length) gear.owned.push(id);
+  return { id, duplicate: !fresh.length };
+}
+
 export function gearStats(gear) {
   const result = { hp: 0, bonus: [0, 0, 0, 0] };
   for (const id of gear.worn) {

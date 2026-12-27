@@ -90,6 +90,26 @@ export function startingRanks(stats) {
   return Object.fromEntries(upgrades.map((s) => [s.name, s.talent == null ? 0 : stats[s.talent]]));
 }
 
+// Pact spells reserve their usual slots. Fill the rest with the player's picks
+// or a balanced default, without touching permanent talents or normal drafts.
+export function duelRanks(stats, selection = []) {
+  const ranks = startingRanks(stats);
+  const picks = new Set(learnedSpells(ranks).map((s) => s.name));
+  for (const name of [
+    ...selection,
+    'Glacial Lance',
+    'Cinder Brand',
+    'Spirit Bloom',
+    'Falling Sun',
+    'Jade Tithe',
+  ]) {
+    if (picks.size >= spellLimit) break;
+    if (Object.hasOwn(ranks, name)) picks.add(name);
+  }
+  for (const s of upgrades) if (picks.has(s.name)) ranks[s.name] = s.max;
+  return ranks;
+}
+
 export function learnedSpells(ranks) {
   return upgrades.filter((s) => ranks[s.name] > 0);
 }

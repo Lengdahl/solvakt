@@ -4,9 +4,10 @@ import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { game, hint, mode } from '../core/session.js';
 import { damageReport } from './damage-report.js';
-import { regions, bossCount, waveCount } from '../game/constants.js';
+import { stages, finale, bossCount, waveCount } from '../game/constants.js';
 import {
   adminMode,
+  profile,
   best,
   branchOf,
   iconOf,
@@ -17,7 +18,7 @@ import {
   spellName,
 } from '../game/progression.js';
 import { beginRun } from '../game/run.js';
-import { learnedSpells, spellLimit } from '../game/upgrades.js';
+import { learnedSpells, spellLimit, upgrades, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
 import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
@@ -28,6 +29,7 @@ import { button, iconArt, spellClass, panel, setMode, storageNote } from './pane
 import { skillMenu } from './skill-tree.js';
 
 function score(win = false) {
+  if (game.region === finale) return win ? 10000 + Math.max(0, 10000 - Math.floor(game.time * 30)) : 0;
   return Math.floor(game.time) * 2 + game.kills * 10 + (win ? 1000 : 0);
 }
 
@@ -85,7 +87,7 @@ function pause() {
     adminMode ? 'Paused · Admin' : 'Paused',
     (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
       '<b>' +
-      regions[game.region].name +
+      stages[game.region].name +
       '</b>' +
       summary() +
       spellSummary() +
@@ -119,9 +121,10 @@ function finish(win) {
     setBest(n);
   }
   playTone(win ? 330 : 190, win ? 1100 : 45, 0.85, 0.1, 'triangle');
+  const vaultOpen = openRegion(finale);
   const wasOpen = openRegion(game.region + 1);
   const first = recordRun(win, n),
-    region = regions[game.region],
+    region = stages[game.region],
     id = game.region;
   const reward = game.earned
     ? '<p class="points">✦ +' +
@@ -130,22 +133,31 @@ function finish(win) {
       (game.earned === 1 ? '' : 's') +
       ' this run</p>'
     : '';
-  const unlocked = first && !wasOpen && openRegion(id + 1);
-  const unlock = unlocked
-    ? '<p><b>' + regions[id + 1].name + ' unlocked!</b></p>'
-    : first && id === regions.length - 1
-      ? '<p><b>Veilgarden conquered!</b></p>'
-      : '';
+  const unlocked =
+    !vaultOpen && openRegion(finale) ? finale : first && !wasOpen && openRegion(id + 1) ? id + 1 : null;
+  const unlock =
+    unlocked != null
+      ? '<p><b>' + stages[unlocked].name + ' unlocked!</b></p>'
+      : first && id === finale
+        ? '<p><b>Skyvault conquered!</b></p>'
+        : '';
   // Opening the backpack and returning must not grant rewards a second time.
   function showResult() {
     const progress =
-      region.name +
-      ' · ' +
-      game.bossesDown +
-      ' / ' +
-      bossCount +
-      ' bosses' +
-      (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount);
+      id === finale
+        ? region.name +
+          ' · ' +
+          region.bosses[0] +
+          (win
+            ? ''
+            : ' · ' + (game.boss ? Math.ceil((game.boss.hp / game.boss.max) * 100) : 0) + '% HP left')
+        : region.name +
+          ' · ' +
+          game.bossesDown +
+          ' / ' +
+          bossCount +
+          ' bosses' +
+          (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount);
     panel(
       'end',
       win ? 'Victory' : 'Defeat',
@@ -182,17 +194,72 @@ function finish(win) {
   showResult();
 }
 
-function startRun(region = 0) {
+let lastPicks = [];
+function prepareDuel() {
+  const ranks = duelRanks(profile.ranks, lastPicks);
+  const selected = new Set(learnedSpells(ranks).map((s) => s.name));
+  panel(
+    'duel',
+    'Prism Titan',
+    `
+    <div class="duelGuide"><span>Jump the rings</span><span>Gather both seeds</span><span>Shelter in blue</span></div>
+    <p>Level 18 · Choose five max-rank spells. Pact spells stay equipped.</p>
+    <div id="duelSpells">${upgrades
+      .map(
+        (
+          s,
+          i,
+        ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${profile.ranks[s.talent] ? 'disabled' : ''}>
+      ${iconArt(s.icon)}<span>${s.name}<small>${profile.ranks[s.talent] ? 'Pact' : s.role}</small></span><i></i></button>`,
+      )
+      .join('')}</div>
+    <p id="duelTip" aria-live="polite"></p>
+    <div class="duelActions">${button('Atlas', 'back', true)}${button('Fight', 'duelStart')}</div>`,
+    'Skyvault · Mythic',
+  );
+  $('panel').classList.add('duel');
+  const buttons = $('duelSpells').querySelectorAll('button');
+  function refresh(message) {
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(selected.has(upgrades[i].name))));
+    $('duelTip').textContent = message;
+    $('duelStart').disabled = selected.size !== spellLimit;
+    $('duelStart').textContent =
+      selected.size === spellLimit ? 'Fight Titan' : selected.size + ' / ' + spellLimit + ' spells';
+  }
+  refresh(adminMode ? 'Admin test · No rewards' : 'Victory awards one Legendary item.');
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        const s = upgrades[i];
+        if (selected.has(s.name)) selected.delete(s.name);
+        else if (selected.size < spellLimit) selected.add(s.name);
+        else return refresh('Remove a selected spell first to make space.');
+        refresh(s.describe(s.max));
+      }),
+  );
+  $('back').onclick = menu;
+  $('duelStart').onclick = () => {
+    lastPicks = [...selected];
+    startRun(finale, lastPicks);
+  };
+}
+
+function startRun(region = 0, selection) {
   if (!openRegion(region)) return;
+  if (region === finale && !selection) return prepareDuel();
   loadRegion(region);
 
-  resetCamera();
+  resetCamera(region === finale);
   enableAudio();
   playTone(250, 780, 0.39, 0.066);
   setMode('play');
-  beginRun(region);
+  beginRun(region, selection);
   hint(
-    touch ? 'Left side to move · Right side to look' : 'WASD to move · Space to jump · Shift to dash',
+    region === finale
+      ? 'Prism Titan · Jump the fire rings'
+      : touch
+        ? 'Left side to move · Right side to look'
+        : 'WASD to move · Space to jump · Shift to dash',
     4,
   );
   updateHud();

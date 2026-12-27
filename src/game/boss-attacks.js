@@ -1,6 +1,7 @@
 import { game, hint } from '../core/session.js';
 import { PI, TAU, sin, cos, dist, hyp, clamp } from '../core/math.js';
 import { playTone } from '../core/audio.js';
+import { beginElement } from './boss-objectives.js';
 import { arena, regions } from './constants.js';
 import { hurt, burst, ripple } from './combat.js';
 
@@ -37,6 +38,14 @@ function charge(b, p, a, burning) {
   return zones;
 }
 const patterns = {
+  'Prism Titan': (b, p, a, n) => {
+    const fast = b.hp < b.max / 2;
+    const reach = 20 + hyp(b.x, b.z);
+    const waves = Array.from({ length: fast ? 3 : 2 }, (_, i) =>
+      wave(b, 0.6, reach, 1.05 + i * (fast ? 1.18 : 1.55), reach / (fast ? 10 : 8)),
+    );
+    return ['Solar Tide', fast ? 'Jump all three rings' : 'Jump both rings', '#ff6329', waves];
+  },
   'Bell Keeper': (b, p, a, n) => [
     'Bronze Chime',
     'Jump the ring',
@@ -169,6 +178,7 @@ function contains(z, p) {
 function strike(b, z) {
   if (z.hit || (!z.charge && game.player.y > 0.58)) return;
   z.hit = true;
+  if (b.titan) return hurt(40);
   const frost = game.region === 1;
   if (frost && game.player.immune <= 0) {
     game.player.chillUntil = game.time + 1.6;
@@ -208,7 +218,7 @@ function applyZone(b, z, c, dt) {
       z.r = r + 0.44;
       z.inner = Math.max(0, r - 0.44);
     }
-    if (contains(z, p)) strike(b, z);
+    if (contains(z, p) || (b.titan && z.inner < 0.5 && dist(p, z) < 0.6)) strike(b, z);
   }
   if (u === 1) {
     z.done = true;
@@ -224,15 +234,26 @@ function applyZone(b, z, c, dt) {
 function bossTurn(b, dt, angle) {
   b.motion += dt;
   if (b.trial || b.exposed > 0) return true;
-  if (!b.cast && (b.attack -= dt * (b.enraged > 0 ? 2 : 1)) <= 0 && !(b.root > 0)) beginAttack(b, angle);
+  if (!b.cast) {
+    b.attack -= dt * (b.enraged > 0 ? 2 : 1);
+    if (b.attack > 0 || (!b.titan && b.root > 0)) return false;
+    if (b.titan && b.pattern % 3 !== 0) {
+      beginElement(b);
+      return true;
+    }
+    beginAttack(b, angle);
+  }
   const c = b.cast;
-  if (!c) return false;
   c.time += dt;
   for (const z of c.zones) applyZone(b, z, c, dt);
   if (c.time > c.end + (c.zones[0].charge ? 0.86 : 0.34)) {
     b.cast = null;
     b.lift = 0;
-    b.attack = (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
+    b.attack = b.titan
+      ? b.hp < b.max / 2
+        ? 0.9
+        : 1.4
+      : (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
   }
   return true;
 }

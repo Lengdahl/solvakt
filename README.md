@@ -9,17 +9,31 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
 
+### Skyvault
+
+Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 24,500 HP and fights alone. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
+
+| Element | Mechanic | How to survive |
+| --- | --- | --- |
+| Fire | Solar Tide | Jump each expanding ring as it reaches you. |
+| Nature | Heartseed | Collect both green seeds. Each missed seed hurts you and heals the Titan for 2.5% of its maximum HP. |
+| Frost | Winterfall | Stand in the blue ring at impact to avoid damage and a 2.4-second slow. |
+
+Completing Heartseed or Winterfall staggers the Titan for three seconds and increases your damage by 35%. Below half health, the Titan casts three faster fire rings and gives you less time for both challenges.
+
+Faster wins earn higher scores. Each victory awards one Legendary Veilgarden item, prioritizing missing pieces until you have all 24.
+
 ### Testing Legendary gear
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands are available. In **Gear**, choose Mixed, Fire, Frost, Nature or Healing, or swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands and Skyvault are available. In **Gear**, choose Mixed, Fire, Frost, Nature or Healing, or swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
 
 ### Collecting gear
 
-Every defeated boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
+Every defeated island boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
 
 The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 

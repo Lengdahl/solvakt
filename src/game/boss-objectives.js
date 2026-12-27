@@ -94,9 +94,9 @@ const objectives = {
 };
 
 // Search around the mage so the whole formation is reachable even at the rim.
-function formation(b, count, distance, spread) {
+function formation(b, count, distance, spread, offset = 0) {
   const p = game.player;
-  const aim = Math.atan2(b.x - p.x, b.z - p.z);
+  const aim = Math.atan2(b.x - p.x, b.z - p.z) + offset;
   for (let turn = 0; turn < 24; turn++) {
     const angle = aim + ((turn % 2 ? 1 : -1) * Math.ceil(turn / 2) * TAU) / 24;
     const points = Array.from({ length: count }, (_, i) => {
@@ -119,11 +119,33 @@ function summon(b, at, type, spawn) {
   return f;
 }
 
-function begin(b, spawn) {
+// The Titan alternates two interactive trials with its fire attack.
+export function beginElement(b) {
+  const seeds = b.pattern++ % 3 === 1;
+  const fast = b.hp < b.max / 2;
+  const config = seeds
+    ? {
+        kind: 'seeds',
+        name: 'Heartseed',
+        cue: 'Collect both seeds',
+        color: '#65ff95',
+        duration: fast ? 3.9 : 5.2,
+      }
+    : {
+        kind: 'shelter',
+        name: 'Winterfall',
+        cue: 'Be in the blue ring at impact',
+        color: '#69dfff',
+        duration: fast ? 2.45 : 3.2,
+      };
+  begin(b, null, config);
+}
+
+function begin(b, spawn, config = objectives[b.name]) {
   const p = game.player;
   b.objectiveUsed = true;
   const t = (b.trial = {
-    ...objectives[b.name],
+    ...config,
     time: 0,
     initial: b.hp,
     progress: 0,
@@ -133,6 +155,14 @@ function begin(b, spawn) {
     z: p.z,
   });
   switch (t.kind) {
+    case 'seeds':
+      t.marks = formation(b, 2, 4.6, 1.58);
+      t.radius = 1.28;
+      break;
+    case 'shelter':
+      t.marks = formation(b, 1, 5.5, 0, Math.PI / 3);
+      t.radius = 1.95;
+      break;
     case 'seal':
       t.marks = formation(b, 1, 3.8, 0);
       t.radius = 1.6;
@@ -178,6 +208,16 @@ function complete(b, success, spawn) {
     message = 'Staggered · +35% damage for 3s';
     burst(b.x, b.z, '#ffec82', 21);
     playTone(550, 1100, 0.35, 0.054);
+  } else if (t.kind === 'seeds') {
+    const missed = t.marks.filter((o) => !o.done).length;
+    b.hp = Math.min(b.max, b.hp + Math.round(b.max * 0.025 * missed));
+    hurt(22 * missed);
+    message = 'Seeds drained · Titan heals ' + 2.5 * missed + '%';
+    ripple(b, b.s, t.color);
+  } else if (t.kind === 'shelter') {
+    hurt(44);
+    game.player.chillUntil = game.time + 2.4;
+    message = 'Winterfall · Chilled for 2.4s';
   } else if (t.kind === 'eggs') {
     const left = t.marks.filter((o) => !o.done);
     for (const o of left) summon(b, { x: o.x, z: o.z }, 1, spawn);
@@ -243,7 +283,13 @@ export function updateObjective(b, dt, spawn) {
   const p = game.player;
   t.time += dt;
   let success = false;
-  if (t.marks.length) success = touchMarks(b, t, dt);
+  if (t.kind === 'shelter') {
+    t.progress = dist(p, t.marks[0]) <= t.radius ? 1 : 0;
+    if (t.time < t.duration) return;
+    success = !!t.progress;
+    ripple(t.marks[0], 9, t.color);
+    burst(p.x, p.z, t.color, 22);
+  } else if (t.marks.length) success = touchMarks(b, t, dt);
   else if (t.adds.length) {
     t.progress = t.adds.filter((f) => f.hp <= 0).length / t.adds.length;
     success = t.progress === 1;
@@ -281,6 +327,13 @@ export function updateObjective(b, dt, spawn) {
 
 export function objectiveCue(t) {
   let extra = '';
+  if (t.kind === 'shelter')
+    return (
+      (t.progress ? 'Sheltered · Stay inside' : 'Enter the blue ring') +
+      ' · ' +
+      (t.duration - t.time).toFixed(1) +
+      's'
+    );
   if (t.adds.length || t.marks.length > 1) {
     const count = t.adds.length || t.marks.length;
     extra = ' ' + Math.round(count * t.progress) + '/' + count;

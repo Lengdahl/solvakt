@@ -1,6 +1,6 @@
 import { $ } from '../core/dom.js';
 import { objectiveCue } from '../game/boss-objectives.js';
-import { bossCount, waveCount } from '../game/constants.js';
+import { bossCount, waveCount, finale } from '../game/constants.js';
 import { updateActionBar } from './action-bar.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -23,17 +23,25 @@ function updateHud() {
   ui('level', 'Level ' + player.level);
   ui('health', player.hp + ' / ' + player.max);
   bar('hp', player.hp / player.max);
+  $('xp').parentElement.hidden = game.region === finale;
   bar('xp', player.xp / player.need);
   ui('timer', clock(game.time));
   const trial = game.boss?.trial;
-  const wave = game.boss
-    ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
-    : 'Wave ' + game.wave + ' / ' + waveCount;
+  const wave =
+    game.region === finale
+      ? 'Skyvault'
+      : game.boss
+        ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
+        : 'Wave ' + game.wave + ' / ' + waveCount;
   ui('wave', game.boss?.exposed > 0 ? 'Staggered' : game.boss?.enraged > 0 ? 'Enraged' : wave);
   ui('kills', game.kills);
   $('boss').hidden = !game.boss;
   if (game.boss) {
-    ui('bossName', game.boss.name);
+    ui(
+      'bossName',
+      game.boss.name +
+        (game.boss.titan ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%' : ''),
+    );
     bar('bossHP', game.boss.hp / game.boss.max);
   }
   const cast = game.boss?.cast;
@@ -48,7 +56,20 @@ function updateHud() {
     hint.style.setProperty('--cast-progress', Math.max(0, 1 - trial.time / trial.duration));
   } else if (active) {
     hint.style.setProperty('--cast-color', cast.color);
-    hint.style.setProperty('--cast-progress', Math.min(1, cast.time / cast.zones[0].at));
+    let progress = cast.time / cast.zones[0].at;
+    if (game.boss.titan) {
+      // Count down to each ring reaching the mage, including travel time.
+      const distance = Math.hypot(player.x - game.boss.x, player.z - game.boss.z);
+      let previous = 0;
+      for (const ring of cast.zones) {
+        const impact =
+          ring.at + (Math.max(0, distance - ring.from) * ring.duration) / (ring.to - ring.from);
+        progress = (cast.time - previous) / (impact - previous);
+        if (cast.time < impact) break;
+        previous = impact;
+      }
+    }
+    hint.style.setProperty('--cast-progress', Math.min(1, progress));
   }
   if (!trial && hint.dataset.objective) delete hint.dataset.objective;
   hint.classList.toggle('casting', !!(trial || active));

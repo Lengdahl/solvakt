@@ -3,18 +3,21 @@ import { heal } from './gear.js';
 import { game, hint } from '../core/session.js';
 import { playTone } from '../core/audio.js';
 import { sin, cos, TAU } from '../core/math.js';
-import { regions, bossCount } from './constants.js';
+import { stages, finale } from './constants.js';
 
 // Wave time is suspended during each duel. Moving on always requires a kill.
 function startBoss(spawn) {
   const { player, region, bossesDown: rank } = game;
-  const stage = regions[region];
+  const stage = stages[region];
   const boss = spawn(3, Math.atan2(-player.z, -player.x), 7.4);
   boss.name = stage.bosses[rank];
   boss.rank = rank;
   boss.hp = boss.max = Math.round([1650, 4350, 8750][rank] * stage.power);
   boss.s = [1.57, 1.8, 2.1][rank];
   boss.speed = [1.66, 1.86, 2.04][rank] * stage.pace;
+  if (region === finale) {
+    Object.assign(boss, { x: 0, z: 0, a: 0, s: 2.85, speed: 2.72, hp: 24500, max: 24500, titan: true });
+  }
   boss.attack = 1.35;
   boss.pattern = 0;
   boss.motion = 0;
@@ -77,7 +80,7 @@ function advanceWave() {
 function resolveBoss() {
   const { boss, player } = game;
   if (!boss || boss.hp > 0) return false;
-  collectGear(boss.rank);
+  if (!boss.titan || player.hp > 0) collectGear(boss.rank);
   game.bossesDown++;
   game.warnings = [];
   // Expire summons along with their owner, without granting kills or drops.
@@ -86,7 +89,7 @@ function resolveBoss() {
   boss.trial = null;
   game.boss = null;
   if (player.hp <= 0) return false;
-  if (game.bossesDown === bossCount) return true;
+  if (game.bossesDown === stages[game.region].bosses.length) return true;
   advanceWave();
   game.nextStorm = game.time + 8;
   game.spawn = 2.25;

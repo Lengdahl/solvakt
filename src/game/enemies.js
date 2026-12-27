@@ -6,7 +6,7 @@ import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
 import { hit, hurt } from './combat.js';
 import { startBoss, islandHazard, advanceWave } from './encounters.js';
-import { regions, waveSeconds, wavesPerBoss } from './constants.js';
+import { stages, finale, waveSeconds, wavesPerBoss } from './constants.js';
 
 function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
   let player = game.player,
@@ -18,7 +18,7 @@ function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
     if (hyp(x, z) < 18.8) break;
     angle += 2.4;
   }
-  const stage = regions[game.region];
+  const stage = stages[game.region];
   const scale = 1 + (game.wave - 1) * 0.15;
   const hp = Math.round(
     [16, 15, 54, 1][type] * [1, 1.46, 2.05, 2.74, 3.38, 4.12][game.wave - 1] * stage.power,
@@ -53,7 +53,9 @@ function enemyTurn(f, dt) {
   f.flash -= dt;
   if (f.frozen > 0) {
     f.frozen -= dt;
-    return;
+    // A freeze still boosts frost combos, but cannot delay a committed Titan attack.
+    if (!f.titan) return;
+    v = 0;
   }
   if (f.type === 1) angle += 0.44 * sin(game.time * 4 + f.seed);
   if (f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
@@ -71,7 +73,7 @@ function enemyTurn(f, dt) {
       d = dist(player, f);
     }
   }
-  if (d > 0.32) {
+  if (d > (f.titan ? 4.6 : 0.32)) {
     f.x += sin(angle) * v * dt;
     f.z += cos(angle) * v * dt;
   }
@@ -83,7 +85,8 @@ function enemyTurn(f, dt) {
 }
 
 function updateWaves(dt) {
-  const stage = regions[game.region];
+  if (game.region === finale) return;
+  const stage = stages[game.region];
   if (!game.boss) {
     game.waveTime += dt;
     if (game.waveTime >= waveSeconds - 1e-8) {

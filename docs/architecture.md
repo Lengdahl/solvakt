@@ -53,6 +53,12 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 [animation.js](../src/render/animation.js) computes the mage pose, including the staff tip. [Projectiles](../src/game/projectiles.js) use that position when they launch. Keep the two in sync when changing the model or the casting animation.
 
+## Skyvault
+
+The atlas and save arrays use `stages`. Wave encounters and gear tables use the four islands in `regions`. Skyvault occupies the `finale` index. Preserve that save slot or migrate it when adding islands.
+
+[Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Heartseed and Winterfall using the same cast and objective clocks as island bosses. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
+
 ## Adding an island
 
 - Append the region to [constants.js](../src/game/constants.js). Preserve existing island indices and update the unlock rules and save arrays in [progression.js](../src/game/progression.js).

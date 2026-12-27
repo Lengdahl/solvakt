@@ -31,11 +31,25 @@ pillar(bell, 0, 0.27, 0, 0.54, 0.47, 0.27, '#ed8624', 10);
 stone(bell, 0, 0.79, 0, 0.56, 0.32, 0.56, '#ffa733');
 stone(bell, 0, 0.13, 0, 0.25, 0.26, 0.25, '!#fff69c');
 
+const seed = model();
+stone(seed, 0, 0.39, 0, 0.6, 0.89, 0.6, '!#c8ff6a');
+for (let i = 0; i < 5; i++) {
+  const a = (i * TAU) / 5;
+  section(seed, [0, 0, 0], [0.61 * sin(a), 0.66, 0.61 * cos(a)], 0.22, 0.003, '#16d67b', 5, 0.48);
+}
+
 export function drawMarkers(t, time) {
   for (const o of t.marks) {
     if (o.done) continue;
     const a = time * 2 + o.startX;
-    if (t.kind === 'eggs') mesh(egg, o.x, 0.04, o.z, a * 0.25, 1 + 0.045 * sin(a * 5));
+    if (t.kind === 'seeds') {
+      mesh(seed, o.x, 0.45 + 0.12 * sin(a), o.z, a, 1);
+    } else if (t.kind === 'shelter') {
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * TAU) / 6;
+        mesh(crystal, o.x + t.radius * sin(angle), 0, o.z + t.radius * cos(angle), angle, 0.6);
+      }
+    } else if (t.kind === 'eggs') mesh(egg, o.x, 0.04, o.z, a * 0.25, 1 + 0.045 * sin(a * 5));
     else if (t.kind === 'locks') mesh(crystal, o.x, 0.32 + sin(a) * 0.13, o.z, a, 1);
     else if (t.kind === 'seal') mesh(bell, o.x, 0.5 + sin(a) * 0.15, o.z, a, 1);
   }
@@ -103,6 +117,11 @@ export function drawObjective(b, p, time) {
       const size = clamp(q[2] * (t.kind === 'wisps' ? 0.45 : 0.19), 6, 34);
       glow(ctx, q[0], q[1], size * 1.9, color, 0.85);
       flare(q[0], q[1], size, color, 1, time);
+    }
+    if (t.kind === 'seeds') tether(o, b, color, time);
+    if (t.kind === 'shelter') {
+      arcRing(o.x, 0.08, o.z, t.radius + 7 * (1 - t.time / t.duration), color, 0.85, 0.055);
+      sweep(o.x, 0.15, o.z, t.radius, time * 3, 5.9, 1.4, color, 0.045, 0.92);
     }
     if (t.kind === 'wisps') tether(o, b, color, time);
   }

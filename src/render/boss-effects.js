@@ -1,9 +1,11 @@
 import { cos, sin, TAU, clamp } from '../core/math.js';
+import { titanPose } from './models/titan.js';
 import { dragonPose } from './dragon-pose.js';
 import { ring, seg } from './drawing.js';
 import { ctx, project, scale } from './viewport.js';
 
 function guardianPose(b, body) {
+  if (b.titan) return titanPose(b);
   if (b.name === 'Ash Tyrant') return dragonPose(b, body);
   const t = b.motion,
     c = b.cast,
@@ -109,6 +111,7 @@ function drawAttack(b) {
   const [mx, my, mz] = b.name === 'Ash Tyrant' ? dragonPose(b).mouth : [b.x, 1.24, b.z];
   for (const z of c.zones) {
     const t = c.time - z.at;
+    if (b.titan && t < -1.05) continue;
     if (c.time < z.trackUntil || t > (z.duration || 0) + 0.23 || (t > 0 && z.charge && z.done)) continue;
     const active = t >= 0;
     const bright = t > -0.27;
@@ -143,6 +146,16 @@ function drawAttack(b) {
       floorShape([...arc(z, 0, TAU, z.r), ...arc(z, TAU, 0, z.inner)], fill, col);
       ring(z.x, z.z, z.inner, c.color, 0.056);
       ring(z.x, z.z, z.r, c.color, 0.056);
+      if (b.titan) {
+        const radius = z.r - 0.44;
+        ring(z.x, z.z, radius, '#ffc347', 0.085);
+        for (let i = 0; i < 40; i++) {
+          const a = (i * TAU) / 40 + c.time;
+          const x = z.x + radius * sin(a),
+            y = z.z + radius * cos(a);
+          seg(x, y, 0.07, x, y, 0.31 + 0.14 * sin(23 * a + c.time * 9), '#ff7327', 0.09);
+        }
+      }
     } else {
       ring(z.x, z.z, z.r, col, 0.045, fill);
       const u = 1 + Math.min(0, t) / (z.at - (z.trackUntil || 0));

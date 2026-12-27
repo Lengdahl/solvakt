@@ -37,6 +37,19 @@ const regions = [
     pace: 1.21,
   },
 ];
+// The finale is a separate stage, outside the four wave and loot tables.
+export const finale = regions.length;
+export const stages = [
+  ...regions,
+  {
+    name: 'Skyvault',
+    difficulty: 'Mythic',
+    info: 'Face the Prism Titan alone. Jump fire rings, gather seeds and shelter from frost.',
+    bosses: ['Prism Titan'],
+    power: 1,
+    pace: 1,
+  },
+];
 const bossCount = regions[0].bosses.length;
 const waveCount = wavesPerBoss * bossCount;
 const spellColors = ['#ff722b', '#5bffab', '#59caff'];

@@ -1,8 +1,8 @@
 import { spellPower, spellDelay } from './balance.js';
-import { readGear, rollLoot, itemOf, legendaryGear } from './gear.js';
+import { readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
-import { regions } from './constants.js';
+import { finale, stages, regions } from './constants.js';
 
 const paths = ['Arcana', 'Vitality', 'Finesse'];
 // The first nine IDs keep the same meaning and rank limits as the original save.
@@ -91,9 +91,9 @@ const profile = {
   gear: readGear(),
   earned: 1,
   ranks: talents.map(() => 0),
-  clears: regions.map(() => false),
+  clears: stages.map(() => false),
   legacyEmberfall: false,
-  scores: regions.map(() => 0),
+  scores: stages.map(() => 0),
 };
 let temporary = false;
 const freePoints = () => profile.earned - profile.ranks.reduce((a, b) => a + b, 0);
@@ -123,8 +123,11 @@ function refund(i) {
 const openRegion = (i) =>
   Number.isInteger(i) &&
   i >= 0 &&
-  i < regions.length &&
-  (adminMode || i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall));
+  i < stages.length &&
+  (adminMode ||
+    (i === finale
+      ? regions.every((_, index) => profile.clears[index])
+      : i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall)));
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
@@ -135,7 +138,7 @@ try {
     if (available(i) && Number.isInteger(n) && n > 0)
       profile.ranks[i] = Math.min(n, talents[i][2], freePoints());
   }
-  for (let i = 0; i < regions.length; i++) {
+  for (let i = 0; i < stages.length; i++) {
     profile.clears[i] = data.clears?.[i] === true;
     profile.scores[i] = Math.max(0, Number(data.scores?.[i]) || 0);
   }
@@ -163,7 +166,9 @@ function saveProgress() {
 
 export function collectGear(rank) {
   if (adminMode) return;
-  game.loot.push(rollLoot(profile.gear, game.region, rank));
+  game.loot.push(
+    game.region === finale ? titanLoot(profile.gear) : rollLoot(profile.gear, game.region, rank),
+  );
   saveProgress();
 }
 

@@ -6,7 +6,8 @@ let camYaw = 0,
 
 // Orbit around the character. Shoulder offset is measured in world units
 // along the camera's right vector, never in the character's movement axes.
-let wideView = false,
+let duel = false,
+  wideView = false,
   desiredZoom = zoom,
   desiredPitch = elevation;
 try {
@@ -15,8 +16,8 @@ try {
 
 function setView(wide, instant = false) {
   wideView = wide;
-  desiredZoom = wide ? 6.6 : 4.32;
-  desiredPitch = wide ? 0.33 : 0.12;
+  desiredZoom = duel ? (wide ? 12 : 9.8) : wide ? 6.6 : 4.32;
+  desiredPitch = duel ? (wide ? 0.47 : 0.3) : wide ? 0.33 : 0.12;
   if (instant) {
     zoom = desiredZoom;
     elevation = desiredPitch;
@@ -29,7 +30,8 @@ function follow(dt) {
   elevation += (desiredPitch - elevation) * ease;
 }
 
-function resetCamera() {
+function resetCamera(isDuel = false) {
+  duel = isDuel;
   camYaw = 0;
   setView(wideView, true);
 }
@@ -40,7 +42,7 @@ function turnCamera(yaw, pitch = 0) {
 }
 
 function scrollZoom(delta) {
-  desiredZoom = clamp(desiredZoom + 0.004 * delta, 3.8, 8.2);
+  desiredZoom = clamp(desiredZoom + 0.004 * delta, 3.8, duel ? 14 : 8.2);
 }
 
 export { camYaw, elevation, follow, resetCamera, scrollZoom, setView, turnCamera, wideView, zoom };

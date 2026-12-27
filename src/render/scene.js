@@ -1,8 +1,9 @@
 import { drawMarkers, drawObjective } from './objective-effects.js';
+import { titan } from './models/titan.js';
 import { guardianPose, drawAttack } from './boss-effects.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
 import { mode } from '../core/session.js';
-import { arena } from '../game/constants.js';
+import { finale, arena } from '../game/constants.js';
 import { magePose } from './animation.js';
 import { camYaw, zoom } from './camera.js';
 import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
@@ -59,7 +60,8 @@ function panorama() {
     ctx.save();
     ctx.translate(offset + i * sw + (i % 2 ? sw : 0), y);
     if (i % 2) ctx.scale(-1, 1);
-    if (regionId === 3 && gardenSky.naturalWidth) ctx.drawImage(gardenSky, 0, 0, sw + 1, sh);
+    if (regionId === finale) ctx.drawImage(sky, 0, 0, sw + 1, sh);
+    else if (regionId === 3 && gardenSky.naturalWidth) ctx.drawImage(gardenSky, 0, 0, sw + 1, sh);
     else if (regionId && skies.naturalWidth)
       ctx.drawImage(skies, 0, regionId === 1 ? 0 : 515, 1536, 507, 0, 0, sw + 1, sh);
     else ctx.drawImage(sky, 0, 0, sw + 1, sh);
@@ -197,7 +199,11 @@ function renderScene(game) {
     const behind = (f.z - p.z) * ca - (f.x - p.x) * sa;
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
     if (gpu) gpu.occluder(f.x, 0.9 * f.s, f.z, 0.34 * f.s, 0.59 * f.s);
-    const body = f.drake ? hatchling : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
+    const body = f.titan
+      ? titan
+      : f.drake
+        ? hatchling
+        : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
     const bossPose = f.type === 3 ? guardianPose(f, body) : null;
     mesh(
       body,
@@ -206,8 +212,8 @@ function renderScene(game) {
       f.z,
       f.a,
       f.s,
-      f.flash > 0,
-      f.frozen > 0,
+      !f.titan && f.flash > 0,
+      !f.titan && f.frozen > 0,
       bossPose,
     );
   }
@@ -283,6 +289,14 @@ function renderScene(game) {
       if (q) circ(ctx, q[0], q[1], f.size * q[2], f.color);
     }
     ctx.globalAlpha = 1;
+  }
+  if (game.boss?.titan) {
+    const b = game.boss;
+    if (b.frozen > 0) ring(b.x, b.z, 1.8, '#75eaff', 0.065);
+    if (b.flash > 0) {
+      const q = point(b.x + 1.5 * sin(b.a), b.s, b.z + 1.5 * cos(b.a));
+      if (q) glow(ctx, q[0], q[1], 0.74 * q[2], '#ffdc86', b.flash * 9);
+    }
   }
   if (game.boss) drawObjective(game.boss, p, t);
   if (game.boss?.cast) drawAttack(game.boss);

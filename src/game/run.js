@@ -1,13 +1,15 @@
 import { dressedMage } from '../render/models/mage.js';
 import { gearStats, staffAttack } from './gear.js';
 import { PI, rand } from '../core/math.js';
-import { setRun } from '../core/session.js';
+import { game, setRun } from '../core/session.js';
+import { finale } from './constants.js';
+import { startBoss } from './encounters.js';
 import { spawn } from './enemies.js';
 import { profile } from './progression.js';
 import { prepareMagic } from './spells.js';
-import { startingRanks } from './upgrades.js';
+import { startingRanks, duelRanks } from './upgrades.js';
 
-function beginRun(region) {
+function beginRun(region, selection) {
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const stats = profile.ranks.slice(),
     gear = gearStats(profile.gear),
@@ -70,6 +72,12 @@ function beginRun(region) {
     },
   });
   prepareMagic();
+  if (region === finale) {
+    // No wave XP or level-up rewards in a duel.
+    Object.assign(game.player, { z: 6.4, level: 18, spellRanks: duelRanks(stats, selection) });
+    startBoss(spawn);
+    return;
+  }
   for (let a of [-1.12, -0.64, -0.26, 0.33, 0.79, 1.31, 2.88]) spawn(0, a - PI / 2, 5.4 + rand() * 1.7);
   spawn(1, 0.6, 8);
 }
