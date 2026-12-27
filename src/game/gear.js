@@ -112,14 +112,39 @@ export function legendaryGear() {
   return readGear({ owned, worn: legendarySet() });
 }
 
-// The Titan awards an actual Veilgarden Legendary and prefers missing pieces.
+// Use the last island's actual drop pools, excluding retired slot assignments.
+export const titanBonusChance = 0.4;
+const titanPools = new Map(
+  [2, 3].map((tier) => [
+    tier,
+    [...catalogue.values()]
+      .filter(
+        (item) =>
+          item.tier === tier &&
+          item.region === regions.length - 1 &&
+          poolFor(item.region, item.rank).includes(item.slot),
+      )
+      .map((item) => item.id),
+  ]),
+);
+
 export function titanLoot(gear, random = rand) {
-  const all = legendaryGear().owned;
-  const fresh = all.filter((id) => !gear.owned.includes(id));
-  const options = fresh.length ? fresh : all;
-  const id = options[Math.floor(random() * options.length)];
-  if (fresh.length) gear.owned.push(id);
-  return { id, duplicate: !fresh.length };
+  const bonusTier = random() < titanBonusChance ? 3 : 2;
+  const rewards = [];
+  for (const tier of [3, bonusTier]) {
+    // Even a full collection should never see the same item twice in one chest.
+    const options = titanPools.get(tier).filter((id) => id !== rewards[0]?.id);
+    const fresh = options.filter((id) => !gear.owned.includes(id));
+    const available = fresh.length ? fresh : options;
+    const otherSlots = rewards.length
+      ? available.filter((id) => itemOf(id).slot !== itemOf(rewards[0].id).slot)
+      : [];
+    const pool = otherSlots.length ? otherSlots : available;
+    const id = pool[Math.floor(random() * pool.length)];
+    if (fresh.length) gear.owned.push(id);
+    rewards.push({ id, duplicate: !fresh.length, source: 'Prism Titan', bonus: rewards.length === 1 });
+  }
+  return rewards;
 }
 
 export function gearStats(gear) {

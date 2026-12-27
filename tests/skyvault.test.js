@@ -169,7 +169,7 @@ test('a stationary mage in mixed Legendary gear loses without loot during the fi
   profile.gear = readGear();
 });
 
-test('only the final Titan kill awards one missing Legendary until the collection is full', () => {
+test('only the final Titan kill awards a Legendary plus an Epic or Legendary bonus', () => {
   profile.gear = readGear();
   beginRun(finale);
   const b = game.boss;
@@ -188,12 +188,49 @@ test('only the final Titan kill awards one missing Legendary until the collectio
   hit(b, 1e6, 'Foxfire Dart');
   assert.equal(tick(0.01), 'victory');
   assert.equal(game.bossesDown, 1);
-  assert.equal(game.loot.length, 1);
+  assert.equal(game.loot.length, 2);
+  assert.ok(itemOf(game.loot[1].id).tier >= 2);
+  assert.ok(game.loot[1].bonus);
+  assert.deepEqual(
+    readGear(profile.gear).owned,
+    game.loot.map((drop) => drop.id),
+  );
   assert.equal(itemOf(game.loot[0].id).tier, 3);
   assert.equal(recordRun(true, 17000), true);
-  for (let i = 1; i < 24; i++) assert.equal(titanLoot(profile.gear).duplicate, false);
-  assert.equal(titanLoot(profile.gear).duplicate, true);
-  assert.equal(new Set(profile.gear.owned).size, 24);
+});
+
+test('the bonus has exactly 40% Legendary odds and never reduces the primary reward', () => {
+  let count = 0;
+  for (let i = 0; i < 100; i++) {
+    const [main, bonus] = titanLoot(readGear(), () => i / 100);
+    assert.equal(itemOf(main.id).tier, 3);
+    assert.equal(itemOf(bonus.id).tier, i < 40 ? 3 : 2);
+    assert.notEqual(main.id, bonus.id);
+    assert.notEqual(itemOf(main.id).slot, itemOf(bonus.id).slot);
+    if (itemOf(bonus.id).tier === 3) count++;
+  }
+  assert.equal(count, 40);
+});
+
+test('Titan chests prioritize unowned gear per tier and avoid repeat IDs when full', () => {
+  const gear = readGear();
+  for (let i = 0; i < 24; i++) {
+    const drops = titanLoot(gear, () => 0.8);
+    for (const drop of drops) {
+      assert.equal(drop.duplicate, false);
+      assert.equal(itemOf(drop.id).region, 3);
+    }
+  }
+  assert.equal(gear.owned.length, 48);
+  for (const roll of [0, 0.9]) {
+    const [first, second] = titanLoot(gear, () => roll);
+    assert.ok(first.duplicate && second.duplicate);
+    assert.notEqual(first.id, second.id);
+  }
+  assert.equal(gear.owned.length, 48);
+  const empty = readGear();
+  for (let i = 0; i < 12; i++) assert.ok(titanLoot(empty, () => 0).every((d) => !d.duplicate));
+  assert.equal(empty.owned.length, 24);
 });
 
 test('Prism Rush locks its direction, hits a jumping mage once, and stops at the arena wall', () => {

@@ -51,6 +51,8 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 [graphics.js](../src/render/graphics.js) selects the quality budget and initializes [WebGL](../src/render/webgl.js). [drawing.js](../src/render/drawing.js) includes the software fallback. Both paths use [viewport.js](../src/render/viewport.js) for projection. Coordinates use X and Z for the arena floor and Y for height.
 
+[Boss geometry](../src/render/models/boss-geometry.js) builds continuous surfaces for bodies, armor and horns. [Smooth normals](../src/render/smooth-normals.js) uses the current pose for both WebGL and software lighting. Leave caps and thin wing membranes flat. Other characters and scenery use the original geometry helpers.
+
 [animation.js](../src/render/animation.js) computes the mage pose, including the staff tip. [Projectiles](../src/game/projectiles.js) use that position when they launch. Keep the two in sync when changing the model or the casting animation.
 
 ## Skyvault
@@ -59,7 +61,7 @@ The atlas and save arrays use `stages`. Wave encounters and gear tables use the 
 
 [Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Prism Rush, Heartseed, Prism Rush and Winterfall using the same cast and objective clocks as island bosses. The pink lane and charge collision share the path locked at the start of Prism Rush. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
 
-[Titan phases](../src/game/titan.js) owns the once-only transitions at 65% and 30%. Combat caps damage at the next threshold. The simulation checks transitions before enemy actions and after projectiles so a burst cannot skip either event. Skyfire uses the same fixed coordinates and timer for its fireball and ground warning. The two wardens use the regular cast and collision system. The shared `targetable` check excludes their shielded summoner from damage, targeting, drains and previews. Only the Titan can award gear.
+[Titan phases](../src/game/titan.js) owns the once-only transitions at 65% and 30%. Combat caps damage at the next threshold. The simulation checks transitions before enemy actions and after projectiles so a burst cannot skip either event. Skyfire uses the same fixed coordinates and timer for its fireball and ground warning. The two wardens use the regular cast and collision system. The shared `targetable` check excludes their shielded summoner from damage, targeting, drains and previews. Only the Titan can award gear in Skyvault. Its two items are rolled together and saved in one update. Island bosses still use the separate single-item loot table.
 
 ## Adding an island
 

@@ -27,7 +27,7 @@ Two markers on the Titan’s health bar show the upcoming phases. Each triggers 
 - **65% · Skyfire.** The Titan flies for 15 seconds. Keep attacking while moving out of the marked impact circles. Every fourth volley spreads into three fireballs, and the pace increases halfway through.
 - **30% · Healing wardens.** The Titan becomes immune and stops attacking. Thornweaver marks a green cross to escape. Jump the expanding blue wave from Rime Herald to avoid a chill. Each warden has 2,800 HP and heals the Titan for 216 HP per second. Killing one halves the healing. Killing both immediately breaks the shield. Your staff and spells automatically target the wardens within range.
 
-Faster wins earn higher scores. Each victory awards one Legendary Veilgarden item, prioritizing missing pieces until you have all 24.
+Faster wins earn higher scores. Each victory awards two Veilgarden items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
 
 ### Testing Legendary gear
 
@@ -41,7 +41,7 @@ Test sessions skip loot, permanent skill points, clears and high scores. Reload 
 
 Every defeated island boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the mage to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
 
-The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
+The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each island boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 
 Your weapon sets the element of every basic attack, including extra bolts from Fourfold. Ember Staff fires Foxfire Dart, Rime Staff fires Frost Dart and Grove Staff fires Nature Dart. Bolts use the total matching damage bonus from all equipped pieces. A Dawn Staff or empty weapon slot keeps Foxfire Dart. Healing bonuses only improve healing. Other spells keep their own elements.
 

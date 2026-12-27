@@ -1,6 +1,6 @@
 // Software Z-buffer. Inverse camera depth is linear across the projected triangle.
 
-function triangle(a, b, c, col, RW, RH, depth, pix) {
+function triangle(a, b, c, col, RW, RH, depth, pix, smooth = false) {
   const x0 = a[0],
     y0 = a[1],
     x1 = b[0],
@@ -13,6 +13,14 @@ function triangle(a, b, c, col, RW, RH, depth, pix) {
     yh = Math.min(RH - 1, Math.floor(Math.max(y0, y1, y2)));
   let dzx = ((b[2] - a[2]) * (y2 - y0) - (c[2] - a[2]) * (y1 - y0)) / det,
     dzy = ((x1 - x0) * (c[2] - a[2]) - (x2 - x0) * (b[2] - a[2])) / det;
+  // Interpolate vertex light over curved boss surfaces. Other triangles retain
+  // the flat-color path, including the mage preview and the arena.
+  let lx = 0,
+    ly = 0;
+  if (smooth) {
+    lx = ((b[3] - a[3]) * (y2 - y0) - (c[3] - a[3]) * (y1 - y0)) / det;
+    ly = ((x1 - x0) * (c[3] - a[3]) - (x2 - x0) * (b[3] - a[3])) / det;
+  }
   for (let y = yl; y <= yh; y++) {
     let l, r;
     if (y0 <= y != y1 <= y) {
@@ -38,7 +46,14 @@ function triangle(a, b, c, col, RW, RH, depth, pix) {
     for (; x <= last; x++, idx++, z += dzx)
       if (z > depth[idx]) {
         depth[idx] = z;
-        pix[idx] = col;
+        if (smooth) {
+          const l = a[3] + (x - x0) * lx + (y - y0) * ly;
+          pix[idx] =
+            0xff000000 |
+            (Math.min(255, ((col >> 16) & 255) * l) << 16) |
+            (Math.min(255, ((col >> 8) & 255) * l) << 8) |
+            Math.min(255, (col & 255) * l);
+        } else pix[idx] = col;
       }
   }
 }

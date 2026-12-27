@@ -1,3 +1,4 @@
+import { smoothNormals } from './smooth-normals.js';
 import { triangle, tint } from './raster.js';
 import { TAU, clamp, cos, sin } from '../core/math.js';
 import { zoom } from './camera.js';
@@ -31,20 +32,33 @@ function mesh(m, x, y, z, a, s = 1, flash = false, frozen = false, pose = null) 
   let u = cos(a),
     v = sin(a),
     fog = clamp(((x - X0) * sa - (z - Z0) * ca - 9) * 0.018, 0, 0.68);
-  let pts = m.p.map((p, i) => {
-    if (pose) p = pose.vertex(p, i);
-    return project(x + (p[0] * u + p[2] * v) * s, y + p[1] * s, z + (p[2] * u - p[0] * v) * s);
+  const skin = m.rounded && !flash;
+  const posed = skin && pose ? m.p.map((p, i) => pose.vertex(p, i)) : m.p;
+  const normals = skin ? smoothNormals(m, posed) : null;
+  const pts = posed.map((p, i) => {
+    if (!skin && pose) p = pose.vertex(p, i);
+    const q = project(x + (p[0] * u + p[2] * v) * s, y + p[1] * s, z + (p[2] * u - p[0] * v) * s);
+    if (normals) {
+      const j = 3 * i;
+      const nx = normals[j] * u + normals[j + 2] * v,
+        ny = normals[j + 1],
+        nz = normals[j + 2] * u - normals[j] * v;
+      q.push(0.59 + 0.59 * Math.max(0, -nx * 0.54 + ny * 0.72 + nz * 0.43) + 0.13 * Math.max(0, ny));
+    }
+    return q;
   });
   for (let f of m.f) {
     let [i, j, k] = f.normal,
       nx = i * u + k * v,
       nz = k * u - i * v;
     let l = 0.59 + 0.59 * Math.max(0, -nx * 0.54 + j * 0.72 + nz * 0.43) + 0.13 * Math.max(0, j);
+    const smooth = skin && f.smooth && (frozen || f.color[0] !== '!');
+    if (smooth) l = 1;
     let c = flash ? 0xffbeeeff : tint(frozen ? '#65ddff' : f.color, l, fog);
     if (pose && pose.blink > 0) c = tint(j > 0.35 ? '#d9b3ff' : '#8c53ef', l, 0);
     let ids = f.ids;
     for (let i = 2; i < ids.length; i++)
-      triangle(pts[ids[0]], pts[ids[i - 1]], pts[ids[i]], c, RW, RH, depth, pix);
+      triangle(pts[ids[0]], pts[ids[i - 1]], pts[ids[i]], c, RW, RH, depth, pix, smooth);
   }
 }
 

@@ -17,6 +17,7 @@ import {
   setBest,
   spellName,
 } from '../game/progression.js';
+import { titanBonusChance } from '../game/gear.js';
 import { beginRun } from '../game/run.js';
 import { learnedSpells, spellLimit, upgrades, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
@@ -226,7 +227,11 @@ function prepareDuel() {
     $('duelStart').textContent =
       selected.size === spellLimit ? 'Fight Titan' : selected.size + ' / ' + spellLimit + ' spells';
   }
-  refresh(adminMode ? 'Admin test · No rewards' : 'Victory awards one Legendary item.');
+  refresh(
+    adminMode
+      ? 'Admin test · No rewards'
+      : `Guaranteed Legendary + a bonus Epic with a ${titanBonusChance * 100}% chance to upgrade to Legendary.`,
+  );
   buttons.forEach(
     (b, i) =>
       (b.onclick = () => {

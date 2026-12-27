@@ -166,9 +166,8 @@ function saveProgress() {
 
 export function collectGear(rank) {
   if (adminMode) return;
-  game.loot.push(
-    game.region === finale ? titanLoot(profile.gear) : rollLoot(profile.gear, game.region, rank),
-  );
+  if (game.region === finale) game.loot.push(...titanLoot(profile.gear));
+  else game.loot.push(rollLoot(profile.gear, game.region, rank));
   saveProgress();
 }
 

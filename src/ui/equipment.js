@@ -53,7 +53,7 @@ function sources(slot) {
       const boss = map.bosses.find((_, rank) => poolFor(i, rank).includes(slot));
       return `<div><span>${boss}</span><small>${map.name}</small></div>`;
     })
-    .join('')}</div>`;
+    .join('')}<div><span>Prism Titan</span><small>Skyvault · All slots</small></div></div>`;
 }
 
 function stats(gear) {
@@ -130,7 +130,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map(gearRow)
         .join('')}
-      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>Each boss drops one item. Keep it even if you fall later in the run.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>Each island boss drops one item. Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;
@@ -177,10 +177,10 @@ export function runLoot(loot) {
   if (!loot.length) return '';
   return `<section class="runLoot"><header><h3>Boss loot</h3><small>Choose an item to manage</small></header>
   ${loot
-    .map(({ id, duplicate }) => {
+    .map(({ id, duplicate, source, bonus }) => {
       const item = itemOf(id);
       return `<button class="lootRow q${item.tier}" data-loot="${id}">${gearIcon(item.slot, item)}
-    <div><small>${item.boss} · ${qualities[item.tier]}</small>${itemInfo(item)}</div>
+    <div><small>${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemInfo(item)}</div>
     <span>${profile.gear.worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
     })
     .join('')}</section>`;
