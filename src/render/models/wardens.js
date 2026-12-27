@@ -1,6 +1,5 @@
 import { TAU, sin, cos } from '../../core/math.js';
-import { model, joint } from '../geometry.js';
-import { pillar, stone, section } from './boss-geometry.js';
+import { model, pillar, stone, section, joint } from '../geometry.js';
 
 // The two wardens share the Titan's brass trim. A flower mantle and a floating
 // ice crown keep their silhouettes distinct even on a small screen.

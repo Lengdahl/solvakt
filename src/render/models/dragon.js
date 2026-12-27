@@ -1,6 +1,5 @@
 import { cross, diff, unit } from '../../core/math.js';
-import { joint, model } from '../geometry.js';
-import { section, stone, block, horn } from './boss-geometry.js';
+import { joint, model, section, stone, block } from '../geometry.js';
 
 const basalt = '#362638',
   shell = '#682837',
@@ -86,8 +85,7 @@ function head(m) {
   for (const d of [-1, 1]) {
     const at = (x, y, z) => [d * x, y, z];
     rod(m, at(0.24, 1.77, 0.37), at(0.54, 2.04, -0.06), 0.155, crimson, 0.085);
-    horn(m, at(0.5, 2, -0.01), at(0.74, 2.173, -0.26), at(0.592, 2.368, -0.56), 0.095, bone);
-    horn(m, at(0.287, 1.398, 1.026), at(0.316, 1.244, 1.154), at(0.231, 1.134, 1.08), 0.067, bone);
+    rod(m, at(0.54, 2.04, -0.06), at(0.63, 2.27, -0.42), 0.087, bone, 0.003);
     for (let i = 0; i < 3; i++)
       rod(
         m,
@@ -97,9 +95,8 @@ function head(m) {
         shell,
         0.005,
       );
-    rod(m, at(0.09, 1.595, 0.987), at(0.392, 1.726, 0.808), 0.061, '!#ffe82e', 0.034);
-    stone(m, ...at(0.203, 1.634, 0.978), 0.038, 0.106, 0.045, basalt);
-    horn(m, at(0.043, 1.671, 0.988), at(0.246, 1.811, 0.942), at(0.51, 1.898, 0.55), 0.072, crimson);
+    rod(m, at(0.115, 1.61, 0.89), at(0.39, 1.73, 0.712), 0.066, '!#ffe82e', 0.031);
+    rod(m, at(0.09, 1.68, 0.861), at(0.47, 1.87, 0.62), 0.073, crimson, 0.01);
     stone(m, ...at(0.159, 1.581, 1.2), 0.102, 0.079, 0.147, basalt);
     for (let i = 0; i < 3; i++)
       rod(

@@ -1,4 +1,3 @@
-import { smoothNormals } from './smooth-normals.js';
 import { cos, sin } from '../core/math.js';
 import { floor, regionId } from './environment.js';
 import { RH, RW, X0, Y0, Z0, ca, cp, fl, project, sa, sp } from './viewport.js';
@@ -152,7 +151,6 @@ function makeRenderer() {
   const ground = quad(25),
     shade = quad(1);
   function bake(m, pts, reuse) {
-    const normals = m.rounded ? smoothNormals(m, pts) : null;
     const a = reuse?.data || new Float32Array(m.f.reduce((n, f) => n + 30 * (f.ids.length - 2), 0));
     let i = 0;
     for (const f of m.f) {
@@ -165,7 +163,7 @@ function makeRenderer() {
       let nx = f.normal[0],
         ny = f.normal[1],
         nz = f.normal[2];
-      if (pts !== m.p && !f.smooth) {
+      if (pts !== m.p) {
         // Avoid short-lived arrays for every moving face. The shader normalizes N.
         const A = pts[ids[0]],
           B = pts[ids[1]],
@@ -182,13 +180,7 @@ function makeRenderer() {
       }
       for (let j = 2; j < ids.length; j++) {
         for (let k = 0; k < 3; k++) {
-          const id = ids[k === 0 ? 0 : j + k - 2];
-          const v = pts[id];
-          if (f.smooth) {
-            nx = normals[id * 3];
-            ny = normals[id * 3 + 1];
-            nz = normals[id * 3 + 2];
-          }
+          const v = pts[ids[k === 0 ? 0 : j + k - 2]];
           a[i++] = v[0];
           a[i++] = v[1];
           a[i++] = v[2];

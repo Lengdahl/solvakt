@@ -1,6 +1,5 @@
 import { sin, cos, TAU, clamp } from '../../core/math.js';
-import { joint, model } from '../geometry.js';
-import { section, pillar, stone, horn } from './boss-geometry.js';
+import { joint, model, section, pillar, stone } from '../geometry.js';
 
 // The three lenses travel around the halo as one rigid ring. Two floating
 // gauntlets rise independently, then slam down on the first fire pulse.
@@ -46,7 +45,7 @@ for (const d of [-1, 1]) {
     for (let i = -1; i <= 1; i++) {
       const u = x + i * 0.15;
       section(m, [u, 0.38, 0.52], [u, 0.146, 0.5], 0.092, 0.078, brass, 5);
-      horn(m, [u, 0.17, 0.5], [u, 0.023, 0.47], [u, 0.065, 0.285], 0.08, c);
+      section(m, [u, 0.146, 0.5], [u, 0.09, 0.36], 0.078, 0.005, c, 5);
     }
     stone(m, x, 0.63, 0.515, 0.15, 0.17, 0.09, c);
   });
@@ -57,10 +56,7 @@ stone(m, 0, 1.51, 0.08, 0.68, 0.63, 0.6, black, 8);
 for (const d of [-1, 1]) {
   section(m, [0, 1.52, 0.39], [0.27 * d, 1.59, 0.28], 0.042, 0.02, gold, 4);
   section(m, [0, 1.6, 0.34], [d * 0.46, 1.85, -0.11], 0.106, 0.06, brass, 5);
-  horn(m, [d * 0.41, 1.814, -0.067], [d * 0.628, 1.948, -0.16], [d * 0.52, 2.17, -0.265], 0.074, gold);
-  horn(m, [d * 0.04, 1.574, 0.408], [d * 0.23, 1.66, 0.379], [d * 0.38, 1.69, 0.13], 0.056, plate);
-  horn(m, [d * 0.268, 1.415, 0.28], [d * 0.256, 1.276, 0.407], [d * 0.09, 1.217, 0.439], 0.043, brass);
-  horn(m, [d * 0.884, 1.281, 0], [d * 1.189, 1.33, 0.092], [d * 1.214, 1.67, 0.04], 0.114, brass);
+  section(m, [d * 0.46, 1.85, -0.11], [d * 0.53, 2.1, -0.25], 0.06, 0.002, gold, 5);
   section(m, [d * 0.32, 1.61, 0.2], [d * 0.14, 1.27, 0.36], 0.104, 0.022, plate, 4);
 }
 pillar(m, 0, 1.6, 0.32, 0.43, 0.1, 0.005, brass, 5);

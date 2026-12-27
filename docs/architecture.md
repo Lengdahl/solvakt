@@ -51,8 +51,6 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 [graphics.js](../src/render/graphics.js) selects the quality budget and initializes [WebGL](../src/render/webgl.js). [drawing.js](../src/render/drawing.js) includes the software fallback. Both paths use [viewport.js](../src/render/viewport.js) for projection. Coordinates use X and Z for the arena floor and Y for height.
 
-[Boss geometry](../src/render/models/boss-geometry.js) builds continuous surfaces for bodies, armor and horns. [Smooth normals](../src/render/smooth-normals.js) uses the current pose for both WebGL and software lighting. Leave caps and thin wing membranes flat. Other characters and scenery use the original geometry helpers.
-
 [animation.js](../src/render/animation.js) computes the mage pose, including the staff tip. [Projectiles](../src/game/projectiles.js) use that position when they launch. Keep the two in sync when changing the model or the casting animation.
 
 ## Skyvault
