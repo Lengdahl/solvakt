@@ -66,7 +66,7 @@ The atlas and save arrays use `stages`. Wave encounters and gear tables use the 
 - Append the region to [constants.js](../src/game/constants.js). Preserve existing island indices and update the unlock rules and save arrays in [progression.js](../src/game/progression.js).
 - Add terrain and props in [environment.js](../src/render/environment.js), enemy variants in [models/enemies.js](../src/render/models/enemies.js), and the sky in [scene.js](../src/render/scene.js).
 - Define the island hazard in [encounters.js](../src/game/encounters.js). Update [combat.js](../src/game/combat.js) if the hazard needs new damage rules.
-- Add the map details and preview in [lobby.js](../src/ui/lobby.js), [index.html](../index.html), and [lobby.css](../src/styles/lobby.css). Check the win and unlock messages in [run-screens.js](../src/ui/run-screens.js).
+- Set the stage’s `art` key in [constants.js](../src/game/constants.js) and style its thumbnail and scenery in [lobby.css](../src/styles/lobby.css). The [atlas](../src/ui/lobby.js) lists `regions` under Islands and subsequent stages under Challenges. No manual positioning is needed. Check the win and unlock messages in [run-screens.js](../src/ui/run-screens.js).
 
 ## Browser checklist
 

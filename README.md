@@ -9,9 +9,13 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 | Emberfall | Cinder Bull | Pyre Kite | Ash Tyrant |
 | Veilgarden | Rootbinder | Dusk Moth | Violet Empress |
 
+### Choosing a stage
+
+Choose **Islands** or **Challenges** on the atlas. Swipe or scroll the stage row to browse. With a stage focused, use Left, Right, Home or End. Locked stages show their unlock requirements without replacing your saved playable stage.
+
 ### Skyvault
 
-Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
+Clear all four islands to unlock Skyvault under **Challenges**. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
 
 | Element | Mechanic | How to survive |
 | --- | --- | --- |

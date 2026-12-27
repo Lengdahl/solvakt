@@ -6,6 +6,7 @@ const waveSeconds = 30,
 const regions = [
   {
     name: 'Moonlit Shrine',
+    art: 'shrine',
     difficulty: 'Normal',
     info: 'Dodge eruptions in the maple grove.',
     bosses: ['Bell Keeper', 'Redwing', 'Oni King'],
@@ -14,6 +15,7 @@ const regions = [
   },
   {
     name: 'Frostspire',
+    art: 'frost',
     difficulty: 'Hard',
     info: 'Escape frost circles before they slow you.',
     bosses: ['Rime Stag', 'Snow Harrier', 'Glacier Warden'],
@@ -22,6 +24,7 @@ const regions = [
   },
   {
     name: 'Emberfall',
+    art: 'ember',
     difficulty: 'Expert',
     info: 'Outrun trails of volcanic fire.',
     bosses: ['Cinder Bull', 'Pyre Kite', 'Ash Tyrant'],
@@ -30,6 +33,7 @@ const regions = [
   },
   {
     name: 'Veilgarden',
+    art: 'veil',
     difficulty: 'Master',
     info: 'Find the gaps between blooming spirit seals.',
     bosses: ['Rootbinder', 'Dusk Moth', 'Violet Empress'],
@@ -43,6 +47,7 @@ export const stages = [
   ...regions,
   {
     name: 'Skyvault',
+    art: 'vault',
     difficulty: 'Mythic',
     info: 'Dodge the Titan’s fireballs at 65% HP. Defeat his healing wardens at 30%.',
     bosses: ['Prism Titan'],

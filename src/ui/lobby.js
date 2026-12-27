@@ -1,7 +1,7 @@
 import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
 import { mode, setRun } from '../core/session.js';
-import { stages, finale } from '../game/constants.js';
+import { stages, regions, finale, waveCount } from '../game/constants.js';
 import { adminMode, freePoints, openRegion, profile, saveProgress } from '../game/progression.js';
 import { H, W, circ, ctx, glow } from '../render/viewport.js';
 import { button, panel, setMode } from './panels.js';
@@ -9,128 +9,127 @@ import { button, panel, setMode } from './panels.js';
 // Previewing a locked destination never changes the last playable selection.
 let previewMap = profile.map;
 
-function testStatus() {
-  const count = profile.gear.worn.filter(Boolean).length;
-  return `<div class="mapStats testStatus"><div><span><small>Admin mode</small>${count} / ${profile.gear.worn.length} Legendary</span></div>
-    <button id="leaveTest">Exit Admin</button></div>`;
-}
-
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
+const groupFor = (i) => (i < regions.length ? 'islands' : 'challenges');
+const lastPreview = { islands: 0, challenges: finale };
+
+function stageStats(i) {
+  if (adminMode) {
+    const worn = profile.gear.worn;
+    return `<div class="mapStats testStatus">Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
+      <button id="leaveTest">Exit Admin</button></div>`;
+  }
+  const score = profile.scores[i];
+  return `<div class="mapStats">
+    <div>${symbolFor('oni')}<span><small>Final boss</small>${stages[i].bosses.at(-1)}</span></div>
+    <div>${symbolFor('cup')}<span><small>Best score</small>${score ? score.toLocaleString('en-US') : '—'}</span></div>
+  </div>`;
+}
 
 function showMap(i, remember = false) {
   if (!stages[i] || mode !== 'menu') return;
   const r = stages[i],
-    { difficulty, info: description } = r,
     locked = !openRegion(i);
   previewMap = i;
+  lastPreview[groupFor(i)] = i;
   if (remember && !locked && profile.map !== i) {
     profile.map = i;
     saveProgress();
   }
-  const scenes = $('scenery').children;
-  stages.forEach((_, n) => {
-    scenes[n].classList.toggle('current', n === i);
-    $('region' + n).setAttribute('aria-pressed', String(n === i));
-  });
-  const points = profile.scores[i];
-  $('mapDetails').innerHTML =
-    '<div class="eyebrow">' +
-    (i === finale ? 'Final duel' : 'Isle 0' + (i + 1)) +
-    '<i></i>' +
-    difficulty +
-    '</div>' +
-    '<h2>' +
-    r.name +
-    '</h2><p>' +
-    (i === finale ? '' : 'Six waves · Three bosses. ') +
-    description +
-    '</p>' +
-    (adminMode
-      ? testStatus()
-      : '<div class="mapStats">' +
-        '<div>' +
-        symbolFor('oni') +
-        '<span><small>Final boss</small>' +
-        r.bosses.at(-1) +
-        '</span></div>' +
-        '<div>' +
-        symbolFor('cup') +
-        '<span><small>Map best</small>' +
-        (points ? points.toLocaleString('en-US') + ' pts' : '—') +
-        '</span></div></div>');
-  if (adminMode)
+
+  for (const card of $('mapList').children) {
+    card.setAttribute('aria-pressed', String(card.id === 'region' + i));
+  }
+  $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('scenery').className = r.art || 'shrine';
+  const format = i === finale ? 'Boss duel' : `${waveCount} waves · ${r.bosses.length} bosses`;
+  $('mapDetails').innerHTML = `
+    <div class="eyebrow"><span>${r.difficulty}</span><i></i>${format}</div>
+    <h2>${r.name}</h2><p>${r.info}</p>${stageStats(i)}`;
+  if (adminMode) {
     $('leaveTest').onclick = () => {
       const url = new URL(location.href);
       url.searchParams.delete('admin');
       location.replace(url.href);
     };
-  $('start').disabled = locked;
-  $('start').innerHTML =
-    symbolFor(locked ? 'lockIcon' : 'playIcon') +
-    '<span>' +
-    (locked ? 'Locked' : adminMode ? 'Start Test' : 'Start Run') +
-    '</span>';
+  }
   const requirement = !locked
     ? ''
     : i === finale
-      ? 'Clear all four islands first.'
+      ? 'Clear all islands first.'
       : 'Clear ' + stages[i - 1].name + ' first.';
+  const label = locked ? 'Locked' : adminMode ? 'Start Test' : 'Start Run';
+  $('start').disabled = locked;
+  $('start').innerHTML = symbolFor(locked ? 'lockIcon' : 'playIcon') + '<span>' + label + '</span>';
+  $('start').setAttribute('aria-label', locked ? 'Locked. ' + requirement : label + ' in ' + r.name);
   $('requirement').textContent = requirement;
   $('requirement').hidden = !locked;
-  $('start').setAttribute(
-    'aria-label',
-    locked ? 'Locked. ' + requirement : (adminMode ? 'Start Test in ' : 'Start Run in ') + r.name,
-  );
+}
+
+function stageCard(i, indices) {
+  const r = stages[i],
+    locked = !openRegion(i),
+    cleared = profile.clears[i];
+  const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
+  const card = document.createElement('button');
+  card.id = 'region' + i;
+  card.className = 'destination ' + (r.art || 'shrine') + (locked ? ' closed' : '');
+  card.setAttribute('aria-label', [r.name, status, r.difficulty].join(', '));
+  card.innerHTML = `<span class="thumbnail"></span>
+    <span class="caption">${r.name}<small>${r.difficulty}</small></span>
+    ${locked ? symbolFor('lockIcon') : cleared ? symbolFor('cup') : ''}`;
+  card.onclick = () => showMap(i, true);
+  card.onkeydown = (e) => {
+    const n = indices.length,
+      j = indices.indexOf(i);
+    const next = { ArrowLeft: (j + n - 1) % n, ArrowRight: (j + 1) % n, Home: 0, End: n - 1 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    const k = indices[next];
+    $('region' + k).focus({ preventScroll: true });
+    showMap(k, true);
+  };
+  return card;
+}
+
+function showGroup(group, remember = false) {
+  const indices = stages.map((_, i) => i).filter((i) => groupFor(i) === group);
+  for (const button of $('stageGroups').children) {
+    button.setAttribute('aria-pressed', String(button.id === group));
+  }
+  const count = indices.filter((i) => openRegion(i)).length;
+  $('unlocked').textContent = adminMode
+    ? 'Test only · No progress saved'
+    : group === 'challenges' && indices.length === 1 && count === 0
+      ? regions.filter((_, i) => profile.clears[i]).length + ' / ' + regions.length + ' islands cleared'
+      : count + ' / ' + indices.length + ' unlocked';
+  $('mapList').replaceChildren(...indices.map((i) => stageCard(i, indices)));
+  showMap(lastPreview[group], remember);
 }
 
 function refreshLobby() {
   updateBadge();
-  const count = stages.filter((_, i) => openRegion(i)).length;
-  $('unlocked').textContent = adminMode
-    ? 'Test only · No progress saved'
-    : count + ' / ' + stages.length + ' unlocked';
-  $('mapList').innerHTML = stages
-    .map((r, i) => {
-      const locked = !openRegion(i),
-        cleared = profile.clears[i];
-      const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
-      return (
-        '<button class="destination' +
-        (locked ? ' closed' : '') +
-        '" id="region' +
-        i +
-        '" aria-label="' +
-        r.name +
-        ', ' +
-        status +
-        ', ' +
-        r.difficulty +
-        '">' +
-        '<span class="caption">' +
-        symbolFor(locked ? 'lockIcon' : cleared ? 'cup' : 'mapIcon') +
-        r.name +
-        '</span></button>'
-      );
-    })
-    .join('');
-  stages.forEach((r, i) => {
-    const el = $('region' + i);
-    el.onclick = () => showMap(i, true);
-    el.onkeydown = (e) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      e.preventDefault();
-      const n = stages.length,
-        k =
-          e.key === 'Home'
-            ? 0
-            : e.key === 'End'
-              ? n - 1
-              : (i + (e.key === 'ArrowRight' ? 1 : -1) + n) % n;
-      $('region' + k).focus();
-      showMap(k, true);
+  lastPreview[groupFor(previewMap)] = previewMap;
+  showGroup(groupFor(previewMap));
+}
+
+function bindStagePicker() {
+  for (const button of $('stageGroups').children) {
+    button.onclick = () => {
+      if (groupFor(previewMap) !== button.id) showGroup(button.id, true);
     };
-  });
-  showMap(previewMap);
+  }
+  const list = $('mapList');
+  list.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.shiftKey || event.deltaX || list.scrollWidth <= list.clientWidth)
+        return;
+      event.preventDefault();
+      list.scrollLeft += event.deltaY * (event.deltaMode ? 30 : 1);
+    },
+    { passive: false },
+  );
 }
 
 const sparks = Array.from({ length: 95 }, () => [rand(), rand(), rand(), rand()]);
@@ -164,7 +163,7 @@ function showHelp() {
   panel(
     'help',
     'Star Mage',
-    '<div class="guide"><p>On each island, survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. Clear all four islands to enter Skyvault. Choose five max-rank spells and defeat the Prism Titan for a guaranteed Legendary and a bonus Epic or Legendary. At two-thirds health each island boss starts a timed challenge. The Titan charges down a pink lane between elemental attacks. Sidestep or dash out of its path. Below half health, expect faster charges, three fire rings, three seeds and a smaller frost shelter. At 65% HP he flies and fires for 15 seconds. At 30%, kill the two wardens to break his shield. Each heals him for 216 HP per second. Leave the green cross and jump the blue wave. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. Your staff automatically targets the strongest enemy in range, even behind you. Fire, Frost and Nature staves make bolts use the matching damage bonus. Single-target spells prioritize bosses.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Pair <b>Glacial Lance</b> with a freeze for extra damage. <b>Spirit Bloom</b> heals you even away from enemies. <b>Windstride</b> gives a burst of speed while moving. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Mix branches freely within the 18-point limit. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
+    '<div class="guide"><p>On each island, survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. Clear all four islands to unlock Skyvault under Challenges. Choose five max-rank spells and defeat the Prism Titan for a guaranteed Legendary and a bonus Epic or Legendary. At two-thirds health each island boss starts a timed challenge. The Titan charges down a pink lane between elemental attacks. Sidestep or dash out of its path. Below half health, expect faster charges, three fire rings, three seeds and a smaller frost shelter. At 65% HP he flies and fires for 15 seconds. At 30%, kill the two wardens to break his shield. Each heals him for 216 HP per second. Leave the green cross and jump the blue wave. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. Your staff automatically targets the strongest enemy in range, even behind you. Fire, Frost and Nature staves make bolts use the matching damage bonus. Single-target spells prioritize bosses.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>Winter Bell (Q)</b> freezes nearby enemies. <b>Veilstep (Shift)</b> dashes through enemies and damages them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Pair <b>Glacial Lance</b> with a freeze for extra damage. <b>Spirit Bloom</b> heals you even away from enemies. <b>Windstride</b> gives a burst of speed while moving. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Mix branches freely within the 18-point limit. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
       '</p></div>' +
       button('Back', 'back'),
@@ -174,6 +173,7 @@ function showHelp() {
 }
 
 function bindLobby() {
+  bindStagePicker();
   if (adminMode) {
     document.title = 'Admin · ' + document.title;
     $('life').querySelector('header').textContent = 'Admin test';
