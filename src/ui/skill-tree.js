@@ -1,4 +1,5 @@
-import { heroes, graveMagic } from '../game/classes.js';
+import { soulGrants } from '../game/soul-tree.js';
+import { heroes, graveMagic, soulControls } from '../game/classes.js';
 import { enableAudio, playTone } from '../core/audio.js';
 import { gearStats, staffAttack } from '../game/gear.js';
 import { $ } from '../core/dom.js';
@@ -19,7 +20,6 @@ import {
   activeRanks,
   activeGear,
   buildStats,
-  specialize,
   profile,
   rankCap,
   refund,
@@ -39,13 +39,14 @@ const spots = rows.flatMap((xs, row) => xs.map((x) => [x, (100 * (row + 0.5)) / 
 const choiceLabels = [6, 9].map((k) => `<div class="or" style="top:${spots[k][1]}%">or</div>`).join('');
 
 const treeIcon = (i) => activeTree().icons?.[i] ?? iconOf(i);
-const grantName = (i) =>
-  i === 9 && profile.classId === 'necromancer' ? heroes[profile.hero].secondary : spellName(i);
+const grantName = (i) => (profile.classId === 'necromancer' ? soulGrants[i] : spellName(i));
 function talentStatus(i) {
   const { talents, paths } = activeTree();
   const r = activeRanks(),
     s = slotOf(i),
     other = rival(i);
+  if (profile.classId === 'necromancer' && ((branchOf(i) === 0 && r[6]) || (branchOf(i) === 2 && r[0])))
+    return 'Refund ' + (r[6] ? 'Hexcraft' : 'Raise Dead') + ' to unlock this branch.';
   if (r[other]) return 'Refund ' + talents[other][0] + ' to switch.';
   if (s && !parents(i).some((k) => r[k]))
     return (
@@ -146,16 +147,12 @@ function skillLane(j, selected) {
   );
 }
 
-function skillMenu(i = 0, confirm = false) {
+function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, confirm = false) {
   const { talents, paths } = activeTree();
   const necro = profile.classId === 'necromancer';
   const spec = necro
-    ? `<div class="specBar" role="group" aria-label="Specialization">
-    <button id="gravecaller" aria-pressed="${profile.hero === 'gravecaller'}">${iconArt(36)}<span>Summoning<small>Grave Guard</small></span></button>
-    <button id="hexbinder" aria-pressed="${profile.hero === 'hexbinder'}">${iconArt(38)}<span>Curses<small>Withering Hex</small></span></button>
-    </div>`
+    ? `<div class="soulChoice" aria-live="polite">${profile.hero === 'gravecaller' ? 'Summoning · Grave Guard learned' : profile.hero === 'hexbinder' ? 'Curses · Withering Hex learned' : 'Learn Raise Dead for skeletons or Hexcraft for curses.'} <span>Soulcraft supports both.</span></div>`
     : '';
-
   const prev = mode === 'skills' ? $('overlay').scrollTop : 0;
   if (mode !== 'skills') {
     panel('skills', 'Skill Tree', '');
@@ -166,17 +163,19 @@ function skillMenu(i = 0, confirm = false) {
     [name, desc, max] = talents[i],
     r = activeRanks()[i];
   const type =
-    s > 8
-      ? 'Ultimate upgrade'
-      : s === 8
-        ? 'Ultimate'
-        : s === 2
-          ? 'Starting spell'
-          : s >= 6
-            ? necro
-              ? 'Choice'
-              : 'Specialization'
-            : 'Passive';
+    necro && (i === 0 || i === 6)
+      ? 'Path talent'
+      : s > 8
+        ? 'Ultimate upgrade'
+        : s === 8
+          ? 'Ultimate'
+          : s === 2
+            ? 'Starting spell'
+            : s >= 6
+              ? necro
+                ? 'Choice'
+                : 'Specialization'
+              : 'Passive';
   const tabs = paths
     .map(
       (path, k) =>
@@ -259,7 +258,7 @@ function skillMenu(i = 0, confirm = false) {
     (adminMode
       ? 'Test builds reset on reload. Refunds are free.'
       : necro
-        ? 'Switch freely. Each path saves its own talents. Only the active path applies.'
+        ? 'Refund the outer branch to change paths. Soulcraft stays learned. Reset Tree refunds everything.'
         : profile.earned === rankCap
           ? 'All 18 points earned. Refunds are free. Choose one upgrade per ultimate.'
           : 'Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.') +
@@ -277,14 +276,6 @@ function skillMenu(i = 0, confirm = false) {
     };
     return;
   }
-  if (necro)
-    for (const key of ['gravecaller', 'hexbinder'])
-      $(key).onclick = () => {
-        if (key === profile.hero) return;
-        specialize(key);
-        skillMenu();
-        $(key).focus({ preventScroll: true });
-      };
   const select = (k) => {
     skillMenu(k);
     $('node' + k).focus({ preventScroll: true });
@@ -313,11 +304,11 @@ function mageMenu() {
   const { talents, paths } = activeTree();
   const { soul } = buildStats();
   const s = activeRanks();
-  const staff = staffAttack(activeGear());
+  const staff = staffAttack(activeGear(), !!soul);
   const spells = [
     [staff.label, staff.icon],
-    ['Winter Bell', 22],
-    ['Veilstep', 26],
+    soul ? soulControls['Winter Bell'] : ['Winter Bell', 22],
+    soul ? soulControls.Veilstep : ['Veilstep', 26],
   ];
   for (const [j, id] of spellIds.entries()) {
     const ult = lanes[j][8];
@@ -353,7 +344,7 @@ function mageMenu() {
     'mage',
     hero.title,
     '<div class="mageStats"><div>Max health<b>' +
-      (100 + 15 * s[3] + gearStats(activeGear()).hp + (soul?.hp || 0)) +
+      (100 + (soul ? 0 : 15 * s[3]) + gearStats(activeGear()).hp + (soul?.hp || 0)) +
       '</b></div><div>Skill points left<b>' +
       freePoints() +
       '</b></div><div>Best score<b>' +

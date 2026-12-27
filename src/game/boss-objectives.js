@@ -344,5 +344,11 @@ export function objectiveCue(t) {
     const count = t.adds.length || t.marks.length;
     extra = ' ' + Math.round(count * t.progress) + '/' + count;
   } else if (!['dash', 'freeze'].includes(t.kind)) extra = ' ' + Math.floor(100 * t.progress) + '%';
-  return t.cue + extra + ' · ' + Math.ceil(t.duration - t.time) + 's';
+  return (
+    (game?.soul && t.kind === 'freeze' ? 'Use Grave Chill near the kite' : t.cue) +
+    extra +
+    ' · ' +
+    Math.ceil(t.duration - t.time) +
+    's'
+  );
 }

@@ -1,3 +1,4 @@
+import { soulControls } from '../game/classes.js';
 import { dyes, staffSpell } from '../game/gear.js';
 import { iconOf } from '../game/progression.js';
 import { poolForHero } from '../game/upgrades.js';
@@ -20,8 +21,8 @@ function damageRows(run) {
     if (damaging && (run.player.spellRanks[name] || run.damage[name])) active.push([name, icon, color]);
   return active
     .map(([name, icon, color]) => ({
-      name: name === staffSpell ? run.staff.label : name,
-      icon,
+      name: name === staffSpell ? run.staff.label : run.soul ? (soulControls[name]?.[0] ?? name) : name,
+      icon: run.soul ? (soulControls[name]?.[1] ?? icon) : icon,
       color,
       value: run.damage[name] || 0,
     }))

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { game, changeMode } from '../src/core/session.js';
 import { heroes } from '../src/game/classes.js';
 import { finale } from '../src/game/constants.js';
-import { profile } from '../src/game/progression.js';
+import { profile, spend } from '../src/game/progression.js';
 import { beginRun } from '../src/game/run.js';
 import { tick } from '../src/game/simulation.js';
 import { updateNecromancy } from '../src/game/necromancy.js';
@@ -23,7 +23,9 @@ import { dressedMage } from '../src/render/models/mage.js';
 import { guardPose, guard } from '../src/render/models/undead.js';
 
 function setup(hero) {
-  profile.hero = hero;
+  profile.classId = 'necromancer';
+  profile.soulRanks.fill(0);
+  assert.ok(spend(hero === 'gravecaller' ? 0 : 6));
   changeMode('play');
   beginRun(0);
   game.spawn = Infinity;
@@ -43,7 +45,8 @@ test('old and invalid saves select Mage, valid choices reload with gear and prog
   t.after(() => delete globalThis.localStorage);
   const old = await import('../src/game/progression.js?oldClass');
   assert.equal(old.profile.hero, 'mage');
-  old.profile.hero = 'gravecaller';
+  old.profile.classId = 'necromancer';
+  assert.ok(old.spend(0));
   old.saveProgress();
   const next = await import('../src/game/progression.js?newClass');
   assert.deepEqual(next.profile, old.profile);
@@ -72,7 +75,9 @@ for (const hero of ['gravecaller', 'hexbinder']) {
   test(
     hero + ' respects the shield and targets living wardens, with real timers and report entries',
     () => {
-      profile.hero = hero;
+      profile.classId = 'necromancer';
+      profile.soulRanks.fill(0);
+      assert.ok(spend(hero === 'gravecaller' ? 0 : 6));
       beginRun(finale);
       const titan = game.boss;
       const warden = { x: 1, z: 2, s: 1, hp: 2200, max: 2200, warden: true, type: 2 };
@@ -92,7 +97,7 @@ for (const hero of ['gravecaller', 'hexbinder']) {
         assert.equal(damageRows(game).find((row) => row.name === name).value, game.damage[name]);
         assert.doesNotMatch(tipContent(game, slot), /NaN|undefined|Infinity/);
       }
-      profile.hero = 'mage';
+      profile.classId = 'mage';
       beginRun(0);
       assert.equal(game.minions.length, 0);
       assert.equal(game.skull, undefined);

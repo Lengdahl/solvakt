@@ -1,4 +1,4 @@
-import { heroes, graveMagic, pathPact } from './classes.js';
+import { heroes, graveMagic, pathPact, soulPact, soulSpells } from './classes.js';
 import { pick } from '../core/math.js';
 import { lanceBonus, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
 import { schools } from './gear.js';
@@ -87,11 +87,10 @@ export const upgrades = [
   ),
 ];
 
-const shared = upgrades.filter((s) => !['Cinder Brand', 'Glacial Lance'].includes(s.name));
 const pools = { mage: upgrades };
 for (const [key, hero] of Object.entries(heroes)) {
-  if (!hero.starter) continue;
-  const spells = [hero.starter, hero.secondary].map((name) => {
+  if (key === 'mage') continue;
+  const spells = [hero.starter, hero.secondary, ...soulSpells].filter(Boolean).map((name) => {
     const { icon, color, role, school, describe, values } = graveMagic[name];
     return {
       name,
@@ -100,19 +99,24 @@ for (const [key, hero] of Object.entries(heroes)) {
       role,
       school,
       max: 4,
-      offensive: true,
-      damaging: true,
+      companion: name === hero.secondary,
+      offensive: !['Soul Rend', 'Bone Prison', 'Mistwalk'].includes(name),
+      damaging: name !== 'Mistwalk',
       signature: name === hero.starter,
       describe: (rank) => describe(values(rank)),
     };
   });
-  // The skull or moon replaces the Fire Pact in the Necromancer tree.
-  pools[key] = [...spells, ...shared];
+  pools[key] = spells;
 }
 export const poolForHero = (hero = 'mage') => pools[hero];
 const poolForRanks = (ranks) =>
-  Object.values(pools).find((pool) => pool.some((s) => s.signature && Object.hasOwn(ranks, s.name))) ||
-  upgrades;
+  Object.hasOwn(ranks, 'Grave Guard')
+    ? pools.gravecaller
+    : Object.hasOwn(ranks, 'Withering Hex')
+      ? pools.hexbinder
+      : Object.hasOwn(ranks, 'Soul Rend')
+        ? pools.necromancer
+        : upgrades;
 
 export function startingRanks(stats, hero) {
   return Object.fromEntries(
@@ -120,11 +124,13 @@ export function startingRanks(stats, hero) {
       s.name,
       s.signature
         ? 1
-        : s.name === heroes[hero]?.secondary
-          ? stats[pathPact] || 0
-          : s.talent == null
-            ? 0
-            : stats[s.talent],
+        : s.name === 'Soul Rend'
+          ? stats[soulPact] || 0
+          : s.name === heroes[hero]?.secondary
+            ? stats[pathPact] || 0
+            : s.talent == null
+              ? 0
+              : stats[s.talent],
     ]),
   );
 }
@@ -137,6 +143,11 @@ export function duelRanks(stats, selection = [], hero = 'mage') {
   for (const name of [
     ...selection,
     heroes[hero].secondary,
+    'Marrow Spike',
+    'Funeral Flame',
+    'Soul Rend',
+    'Bone Prison',
+    'Death Chain',
     'Glacial Lance',
     'Cinder Brand',
     'Spirit Bloom',
@@ -171,12 +182,12 @@ export function spellChoices(ranks) {
     pool.splice(pool.indexOf(spell), 1);
   }
   if (!count) {
-    // Each school has three spells. Fire covers offense and Nature covers survival.
+    // Offer one spell per school on an empty bar.
     for (const school of [0, 1, 2]) take(pool.filter((s) => s.school === school));
   } else {
     take(pool.filter((s) => ranks[s.name]));
     // Offer the companion spell on the first draft, even with three pacts.
-    const companion = pool.find((s) => !ranks[s.name] && graveMagic[s.name]);
+    const companion = pool.find((s) => !ranks[s.name] && s.companion);
     if (companion && available.some((s) => s.signature && ranks[s.name] === 1)) take([companion]);
     else take(pool.filter((s) => !ranks[s.name] && s.offensive));
     take(pool.filter((s) => !ranks[s.name] && !s.offensive));

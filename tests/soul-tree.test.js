@@ -9,7 +9,8 @@ import {
   freePoints,
   profile,
   refund,
-  specialize,
+  lanes,
+  talents,
   spend,
   toggleGear,
 } from '../src/game/progression.js';
@@ -18,24 +19,31 @@ import { graveValues } from '../src/game/classes.js';
 import { beginRun } from '../src/game/run.js';
 import { finale } from '../src/game/constants.js';
 import { updateNecromancy } from '../src/game/necromancy.js';
-import { learnedSpells } from '../src/game/upgrades.js';
+import { tipContent } from '../src/ui/action-bar.js';
+import { damageRows } from '../src/ui/damage-report.js';
+import { poolForHero, upgrades, spellChoices, learnSpell, learnedSpells } from '../src/game/upgrades.js';
 import { spellbook, spellDetails } from '../src/game/spellbook.js';
 
 function setup(path, ids = [], gear = readGear()) {
   profile.earned = 18;
-  profile.hero = path;
+  profile.classId = 'necromancer';
   profile.shroud = gear;
   activeRanks().fill(0);
+  const root = path === 'hexbinder' ? 6 : 0;
+  if (path !== 'necromancer' && !ids.includes(root)) assert.ok(spend(root));
   for (const id of ids) assert.ok(spend(id), 'learn ' + id);
   beginRun(0);
 }
 
-test('migration keeps the Mage, separate Necromancer allocations, old gear and new class loot', async (t) => {
+test('old saves keep the active path, refund retired nodes and preserve Mage ranks and both outfits', async (t) => {
   let data = JSON.stringify({
-    hero: 'hexbinder',
+    classId: 'necromancer',
+    specialization: 'hexbinder',
+    builds: { gravecaller: [2], hexbinder: [1, 1, 0, 1, 1] },
     earned: 4,
     ranks: [2],
     gear: legendaryGear(),
+    shroud: legendaryGear(true),
     clears: [true],
   });
   globalThis.localStorage = {
@@ -46,42 +54,39 @@ test('migration keeps the Mage, separate Necromancer allocations, old gear and n
   };
   t.after(() => delete globalThis.localStorage);
   const before = await import('../src/game/progression.js?oldSoul');
-  assert.equal(before.profile.classId, 'necromancer');
-  assert.equal(before.profile.specialization, 'hexbinder');
-  assert.equal(before.freePoints(), 4);
-  assert.deepEqual(before.activeGear(), legendaryGear());
+  assert.equal(before.profile.hero, 'hexbinder');
+  assert.equal(before.activeRanks()[6], 1);
+  assert.equal(before.activeRanks()[7], 1);
+  assert.equal(before.freePoints(), 1);
+  assert.equal(before.spend(0), false);
+  assert.ok(before.refund(7));
+  assert.ok(before.refund(6));
+  assert.equal(before.profile.hero, 'necromancer');
   assert.ok(before.spend(0));
-  assert.ok(before.specialize('gravecaller'));
-  assert.ok(before.spend(3));
-  before.profile.shroud = legendaryGear(true);
-  before.saveProgress();
   const after = await import('../src/game/progression.js?newSoul');
+  assert.equal(after.profile.hero, 'gravecaller');
   assert.equal(setCount(after.activeGear()), 6);
   assert.equal(after.activeRanks()[3], 1);
-  assert.ok(after.specialize('hexbinder'));
-  assert.equal(after.activeRanks()[0], 1);
-  assert.equal(after.activeRanks()[3], 0);
+  assert.equal(after.activeRanks()[6], 0);
   after.profile.classId = 'mage';
   assert.equal(after.activeRanks()[0], 2);
   assert.equal(after.freePoints(), 2);
   assert.deepEqual(after.activeGear(), legendaryGear());
   assert.equal(after.profile.clears[0], true);
-  assert.equal(after.specialize('gravecaller'), false);
 });
-test('both paths enforce prerequisites, exclusive choices and an independent 18-point ceiling', () => {
-  for (const key of ['gravecaller', 'hexbinder']) {
-    setup(key, [0, 0, 1, 1, 9, 11, 13, 14, 27, 3, 3, 4, 6, 6, 7, 8, 24, 26]);
+test('both paths enforce prerequisites, exclusive choices and one 18-point ceiling', () => {
+  for (const path of ['gravecaller', 'hexbinder']) {
+    const lane = lanes[path === 'gravecaller' ? 0 : 2];
+    const branch = [0, 0, 1, 1, 2, 3, 4, 5, 7, 8, 9].map((k) => lane[k]);
+    setup(path, [...branch, 3, 3, 4, 4, 15, 5, 16]);
     assert.equal(activeTree().talents.length, 33);
     assert.equal(freePoints(), 0);
-    assert.equal(spend(5), false);
-    assert.equal(refund(14), false);
-    assert.equal(refund(27), true);
-    assert.equal(spend(12), false);
-    assert.equal(spend(28), true);
-    assert.equal(game.stats[14], 0);
-    assert.equal(game.stats[26], 0);
-    assert.equal(game.stats[12], 1);
-    assert.equal(game.stats[9], 0);
+    assert.equal(spend(17), false);
+    assert.equal(refund(lane[8]), false);
+    assert.equal(refund(lane[9]), true);
+    assert.equal(spend(lane[6]), false);
+    assert.equal(spend(lane[10]), true);
+    assert.ok(game.stats.slice(0, 33).every((n) => n === 0));
   }
 });
 test('Hollow King set thresholds use equipped pieces and keep active runs unchanged', () => {
@@ -117,11 +122,11 @@ test('Legion and a full set raise five guards with separate positions, cleave an
   assert.ok(p.hp > 70);
   assert.ok(game.damage['Soul Pyre'] > 0);
   assert.ok(game.foes.every((f) => f.hp < 5000));
-  assert.equal(p.spellRanks.Ashwing, 0);
+  assert.ok(!('Ashwing' in p.spellRanks));
   assert.equal(spellbook(game).find((s) => s.name === 'Grave Guard').count, 5);
 });
 test('Curses can root five foes, heal once per pulse and empower Blood Moon without any summons', () => {
-  setup('hexbinder', [0, 1, 9, 10, 2, 12, 14, 28], legendaryGear(true));
+  setup('hexbinder', [6, 7, 21, 22, 8, 24, 26, 32], legendaryGear(true));
   game.foes = Array.from({ length: 6 }, (_, i) => ({
     x: i * 0.2,
     z: -3,
@@ -145,14 +150,14 @@ test('Curses can root five foes, heal once per pulse and empower Blood Moon with
 });
 test('Pacts stay in five slots for Skyvault with the selected path', () => {
   for (const path of ['gravecaller', 'hexbinder']) {
-    setup(path, [0, 9, 3, 15, 6, 21]);
-    beginRun(finale, ['Spirit Bloom']);
+    setup(path, [...(path === 'gravecaller' ? [0, 9] : [6, 21]), 3, 15]);
+    beginRun(finale, ['Mistwalk', 'Bone Prison']);
     const names = learnedSpells(game.player.spellRanks).map((s) => s.name);
     assert.equal(names.length, 5);
     for (const name of [
-      'Spirit Bloom',
-      'Jade Tithe',
-      'Rime Needle',
+      'Mistwalk',
+      'Soul Rend',
+      'Bone Prison',
       path === 'gravecaller' ? 'Soul Pyre' : 'Blood Moon',
     ])
       assert.ok(names.includes(name));
@@ -173,8 +178,94 @@ test('island and Titan rewards follow the class, keep rarity rules and remain we
   }
   assert.deepEqual(readGear(profile.shroud, true), profile.shroud);
   assert.equal(readGear(profile.shroud).owned.length, 0);
-  profile.hero = 'mage';
+  profile.classId = 'mage';
   beginRun(0);
   collectGear(0);
   assert.ok(!itemOf(game.loot[0].id).hollow);
+});
+
+test('only Raise Dead enables summons, even in Skyvault or after a refund', () => {
+  setup('necromancer', [3, 15]);
+  for (const id of [null, 6, 0]) {
+    if (id != null) assert.ok(spend(id));
+    for (const stage of [0, finale]) {
+      beginRun(stage, ['Grave Guard', 'Soul Pyre', 'Withering Hex', 'Blood Moon']);
+      updateNecromancy(1 / 60);
+      assert.equal(game.minions.length > 0, id === 0);
+      assert.equal('Soul Pyre' in game.player.spellRanks, id === 0);
+      assert.equal('Blood Moon' in game.player.spellRanks, id === 6);
+      assert.equal('Withering Hex' in game.player.spellRanks, id === 6);
+      assert.ok(game.player.spellRanks['Soul Rend']);
+      if (stage === finale) assert.equal(learnedSpells(game.player.spellRanks).length, 5);
+    }
+    if (id != null) assert.ok(refund(id));
+  }
+});
+
+test('all Necromancer drafts, descriptions, icons, tooltips and report labels use the class kit', () => {
+  const mageNames = [
+    ...talents.map((t) => t[0]),
+    ...upgrades.map((s) => s.name),
+    'Winter Bell',
+    'Veilstep',
+    'Foxfire Dart',
+  ];
+  for (const key of ['necromancer', 'hexbinder', 'gravecaller']) {
+    setup(key);
+    const tree = activeTree();
+    const text = [...tree.talents.flat()];
+    assert.ok(tree.icons.every((n) => n >= 36));
+    const p = game.player;
+    for (const s of poolForHero(key)) {
+      assert.ok(learnSpell(p, s) || p.spellRanks[s.name]);
+      text.push(
+        s.name,
+        s.describe(1),
+        ...spellbook(game).map((slot) => tipContent(game, slot)),
+        ...damageRows(game).map((row) => row.name),
+      );
+      p.spellRanks[s.name] = s.signature ? 1 : 0;
+    }
+    for (const word of mageNames) assert.equal(text.join(' ').includes(word), false, word);
+    assert.doesNotMatch(text.join(' '), /undefined|NaN|Infinity/);
+    for (let n = 0; n < 40; n++) {
+      const choices = spellChoices(p.spellRanks);
+      if (!choices.length) break;
+      assert.ok(learnSpell(p, choices[0]));
+    }
+    assert.equal(learnedSpells(p.spellRanks).length, 5);
+  }
+});
+
+test('Soulcraft applies its own drain, healing and control without activating any Mage talent', () => {
+  setup('necromancer', [3, 4, 15, 16, 17]);
+  const p = game.player;
+  p.hp = 50;
+  game.foes = Array.from({ length: 6 }, (_, i) => ({
+    x: i * 0.2,
+    z: -3,
+    s: 1,
+    type: 1,
+    hp: 5000,
+    max: 5000,
+  }));
+  updateNecromancy(1 / 60);
+  assert.equal(p.hp, 60);
+  assert.equal(game.damage['Soul Rend'], 5 * 27.6);
+  assert.equal(game.foes.filter((f) => f.hp < 5000).length, 5);
+  assert.equal(game.gear.bonus[3], 5);
+  Object.assign(p.spellRanks, {
+    'Bone Prison': 1,
+    'Marrow Spike': 1,
+    'Funeral Flame': 1,
+    'Death Chain': 1,
+  });
+  updateNecromancy(1 / 60);
+  assert.ok(game.foes.every((f) => f.root > 0));
+  for (const name of ['Bone Prison', 'Marrow Spike', 'Funeral Flame', 'Death Chain'])
+    assert.ok(game.damage[name] > 0);
+  p.moving = true;
+  p.spellRanks.Mistwalk = 1;
+  updateNecromancy(1 / 60);
+  assert.equal(p.windSpeed, 30);
 });

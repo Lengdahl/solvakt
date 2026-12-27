@@ -13,20 +13,21 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 Open **Classes** on the atlas, preview **Star Mage** or **Necromancer**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
 
-The Star Mage fires bolts for 15 base damage and can learn Glacial Lance and Cinder Brand. The Necromancer fires bolts for 11 base damage and replaces those two spells with a pair determined by the active specialization.
+The Star Mage fires bolts for 15 base damage. The Necromancer fires Soul Bolt for 11 base damage, freezes nearby enemies with Grave Chill and dashes with Wraith Step.
 
 ### Necromancer skill tree
 
-Switch freely between **Summoning** and **Curses** at the top of **Skill Tree**. Each path remembers how you spent your points, up to 18. Only one path applies to a run. Invest in the first branch for path spells, **Bone** for survival or **Spirit** for movement and staff attacks.
+Spend up to **18 points** in one tree. The first talent in either outer branch unlocks its starting spell and its companion spell in level-up choices. To switch paths, refund the outer branch from the bottom up. Soulcraft stays learned. Reset Tree refunds all three branches.
 
-- **Summoning** starts with Grave Guard. Two skeletons hunt the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Frost gear improves their strikes. Learn Soul Pyre for a floating skull that deals Fire damage.
-- **Curses** starts with Withering Hex. Curse up to three foes with Nature damage and heal once per damaging pulse. Learn Blood Moon for a Fire blast that deals 35% extra damage to cursed enemies. Blood Rite raises that bonus to 65%.
+- **Summoning** begins with **Raise Dead**. Grave Guard sends two skeletons after the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Skull Pact starts your run with Soul Pyre.
+- **Curses** begins with **Hexcraft**. Withering Hex drains life and amplifies Blood Moon against affected enemies. Blood Pact starts your run with Blood Moon. Curses and Summoning are mutually exclusive.
+- **Soulcraft** supports either branch. Soul Pact grants Soul Rend. Reap adds two targets and Blood Price doubles its base healing per hit.
 
-Your signature spell occupies one of five slots. Pick the second path spell when you level up or learn Skull Pact or Blood Pact to start with it. Drain Pact and Chill Pact grant Jade Tithe and Rime Needle. All starting spells count toward the five slots in Skyvault too.
+Without either outer talent you can still learn Soul Rend, Bone Prison, Marrow Spike, Funeral Flame, Mistwalk and Death Chain. All starting spells count toward the five slots on islands and in Skyvault. Summons require Raise Dead.
 
 ### Hollow King gear
 
-Defeat bosses as a Necromancer to collect a scythe, diadem, pauldrons, ribplate, shroud and talons. Any combination of elements and rarities counts. Both specializations share the outfit. Open **Gear** to see your active bonuses.
+Defeat bosses as a Necromancer to collect a scythe, diadem, pauldrons, ribplate, shroud and talons. Any combination of elements and rarities counts. All Necromancer builds share the outfit. Open **Gear** to see your active bonuses.
 
 | Pieces worn | Additional bonus |
 | --- | --- |
@@ -34,7 +35,7 @@ Defeat bosses as a Necromancer to collect a scythe, diadem, pauldrons, ribplate,
 | 4 | +20 maximum HP |
 | 6 | One more skeleton for Summoning or one more pulse per Withering Hex for Curses |
 
-Older saves keep the previous Mage tree and gear. The Necromancer starts with a copy of that gear, with earned points available to spend. Gravecaller saves open Summoning and Hexbinder saves open Curses.
+Older saves keep the Mage tree, gear, earned points and stage progress. The previous Necromancer path maps to its matching branch. Replaced and incompatible nodes return their points. Only one Necromancer allocation is stored.
 
 ### Choosing a stage
 
@@ -145,7 +146,7 @@ At 67% health or lower, each guardian can start one timed challenge after its cu
 | Dusk Moth | Stop moving and stay grounded for 1.5 seconds. | Heals 7%. |
 | Violet Empress | Kill both linked guards. Pull them away from the boss to focus your single-target spells. | Heals 5% for each living guard. |
 
-### Skill tree
+### Star Mage skill tree
 
 New characters start with one talent point. Earn another at level 4 each run, one on victory and one extra on the first clear of each island. Existing saves retain unlocked islands and talents.
 

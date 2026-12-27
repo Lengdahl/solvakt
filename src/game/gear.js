@@ -88,9 +88,10 @@ export const setCount = (gear) => gear.worn.filter((id) => catalogue.get(id)?.ho
 export const itemOf = (id) => catalogue.get(id);
 
 // The default attack and the healing staff use Fire. Only the weapon selects the element.
-export function staffAttack(gear) {
+export function staffAttack(gear, necro = false) {
   const aspect = itemOf(gear.worn[0])?.aspect;
   const school = aspect === 1 || aspect === 2 ? aspect : schools[staffSpell];
+  if (necro) return { school, icon: 46, label: 'Soul Bolt' };
   return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };
 }
 

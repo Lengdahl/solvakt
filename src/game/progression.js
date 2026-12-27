@@ -1,5 +1,5 @@
-import { soulTree, necroStats, soulBonuses } from './soul-tree.js';
-import { heroKey, pathPact } from './classes.js';
+import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
+import { heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
 import { setCount, readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
 import { clamp } from '../core/math.js';
@@ -90,16 +90,10 @@ const rankCap = 18;
 export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
   classId: 'mage',
-  specialization: 'gravecaller',
+  soulRanks: talents.map(() => 0),
   get hero() {
-    return this.classId === 'mage' ? 'mage' : this.specialization;
+    return this.classId === 'mage' ? 'mage' : soulPath(this.soulRanks);
   },
-  set hero(value) {
-    const key = heroKey(value);
-    this.classId = key === 'mage' ? 'mage' : 'necromancer';
-    if (key !== 'mage') this.specialization = key;
-  },
-  builds: { gravecaller: talents.map(() => 0), hexbinder: talents.map(() => 0) },
   shroud: readGear(),
   map: 0,
   gear: readGear(),
@@ -111,31 +105,29 @@ const profile = {
 };
 const trees = {
   mage: { paths, talents },
-  gravecaller: soulTree('gravecaller', lanes),
-  hexbinder: soulTree('hexbinder', lanes),
+  necromancer: soulTree(lanes),
 };
-export const activeTree = () => trees[profile.hero];
-export const activeRanks = () => profile.builds[profile.hero] ?? profile.ranks;
+export const activeTree = () => trees[profile.classId];
+export const activeRanks = () => (profile.classId === 'mage' ? profile.ranks : profile.soulRanks);
 export const activeGear = () => (profile.classId === 'mage' ? profile.gear : profile.shroud);
 export function buildStats() {
   const ranks = activeRanks();
   if (profile.classId === 'mage') return { stats: ranks.slice(), soul: null };
-  const stats = necroStats(ranks);
-  // Slot 9 is a starting pact. In a Necromancer build it unlocks the second path spell.
-  stats[pathPact] = ranks[9];
-  return { stats, soul: soulBonuses(profile.hero, ranks, setCount(activeGear())) };
-}
-export function specialize(key) {
-  if (profile.classId !== 'necromancer' || !Object.hasOwn(profile.builds, key)) return false;
-  profile.specialization = key;
-  saveProgress();
-  return true;
+  // Never copy a Necromancer rank into a Mage passive or spell.
+  const stats = ranks.map(() => 0);
+  stats[pathPact] = ranks[9] || ranks[21];
+  stats[soulPact] = ranks[15];
+  return {
+    stats,
+    soul: soulBonuses(profile.hero, ranks, setCount(activeGear()), lanes[ranks[0] ? 0 : 2]),
+  };
 }
 let temporary = false;
 const freePoints = () => profile.earned - activeRanks().reduce((a, b) => a + b, 0);
 const invested = (j, r = activeRanks(), end) => lanes[j].slice(0, end).reduce((n, i) => n + r[i], 0);
 
-function available(i, r = activeRanks()) {
+function available(i, r = activeRanks(), necro = profile.classId === 'necromancer') {
+  if (necro && ((i === 0 && r[6]) || (i === 6 && r[0]))) return false;
   return (
     !r[rival(i)] &&
     (!slotOf(i) || parents(i).some((k) => r[k])) &&
@@ -168,23 +160,20 @@ const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
   // Older saves used the specialization as the hero and one shared Mage allocation.
-  profile.specialization = data?.specialization === 'hexbinder' ? 'hexbinder' : 'gravecaller';
-  profile.hero =
-    data?.classId === 'necromancer'
-      ? profile.specialization
-      : data?.classId === 'mage'
-        ? 'mage'
-        : heroKey(data?.hero);
+  profile.classId =
+    data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
+      ? 'necromancer'
+      : 'mage';
   profile.gear = readGear(data?.gear);
   profile.shroud = readGear(data?.shroud ?? profile.gear, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
-    const ranks = profile.builds[key] ?? profile.ranks;
-    const saved = key === 'mage' ? data.ranks : data.builds?.[key];
+    const ranks = key === 'mage' ? profile.ranks : profile.soulRanks;
+    const saved = key === 'mage' ? data.ranks : migrateSoul(data, lanes);
     let left = profile.earned;
     for (const i of lanes.flat()) {
       const n = saved?.[i];
-      if (available(i, ranks) && Number.isInteger(n) && n > 0) {
+      if (available(i, ranks, key === 'necromancer') && Number.isInteger(n) && n > 0) {
         ranks[i] = Math.min(n, tree.talents[i][2], left);
         left -= ranks[i];
       }

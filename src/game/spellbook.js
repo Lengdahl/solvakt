@@ -1,4 +1,4 @@
-import { graveMagic, graveValues } from './classes.js';
+import { graveMagic, graveValues, soulControls } from './classes.js';
 import { dist } from '../core/math.js';
 import {
   boltDamage,
@@ -38,19 +38,25 @@ function runSpell(s, p, stats, rank, soul) {
       ...values,
       remaining: () => p.cooldowns[name] ?? 0,
       text:
-        name === 'Grave Guard'
-          ? values.count +
-            ' skeletons hunt the strongest foe.' +
-            (soul?.cleave ? ' Cleave deals half damage to a second foe.' : '') +
-            (soul?.bond ? ' Heal 1 HP per volley.' : '')
-          : name === 'Withering Hex'
-            ? 'Curse up to ' +
-              (values.targets ?? 3) +
-              ' enemies.' +
-              (soul?.root ? ' Roots cursed enemies.' : '')
-            : graveMagic[name].tip +
-              (name === 'Soul Pyre' && soul?.bounce ? ' Jumps for 65% damage.' : ''),
-      range: spellRange,
+        name === 'Mistwalk'
+          ? graveMagic[name].describe(values)
+          : name === 'Soul Rend'
+            ? 'Drain up to ' + values.targets + ' foes within 5 m of the strongest target.'
+            : name === 'Bone Prison'
+              ? graveMagic[name].tip + ' Other foes are rooted for ' + values.hold + 's.'
+              : name === 'Grave Guard'
+                ? values.count +
+                  ' skeletons hunt the strongest foe.' +
+                  (soul?.cleave ? ' Cleave deals half damage to a second foe.' : '') +
+                  (soul?.chase ? ' Pursuit increases chase speed by 40%.' : '')
+                : name === 'Withering Hex'
+                  ? 'Curse up to ' +
+                    (values.targets ?? 3) +
+                    ' enemies.' +
+                    (soul?.root ? ' Roots cursed enemies.' : '')
+                  : graveMagic[name].tip +
+                    (name === 'Soul Pyre' && soul?.bounce ? ' Jumps for 65% damage.' : ''),
+      range: name === 'Mistwalk' ? undefined : spellRange,
     };
   }
   if (name === 'Falling Sun')
@@ -222,13 +228,11 @@ export function spellbook(run) {
       text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
     },
   );
-  if (run.soul) {
-    for (const slot of slots)
-      slot.text = slot.text
-        .replace('Fourfold', 'Reaper')
-        .replace('Trident', 'Shards')
-        .replace('Root Bind', 'Grasp');
-  }
+  if (run.soul)
+    for (const slot of slots) {
+      const control = soulControls[slot.name];
+      if (control) [slot.label, slot.icon] = control;
+    }
   return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
 }
 
@@ -290,15 +294,20 @@ export function spellDetails(
         '+' + frozenBonus(s.name, stats) + '% vs frozen foes' + (stats[25] ? ' including Thin Ice' : ''),
       );
     else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
-    if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
+    if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing');
+    if (s.name === 'Marrow Spike') conditions.push('+40% below 35% HP');
     if (s.name === 'Blood Moon') conditions.push('+' + (s.moonBonus ?? 35) + '% vs cursed foes');
+    if (s.name === 'Funeral Flame')
+      notes.push('Heal ' + formatValue(healingFor(run, 1)) + ' HP per kill');
+    if (s.name === 'Grave Guard' && run.soul?.bond)
+      notes.push('Heal ' + formatValue(healingFor(run, 1)) + ' HP per damaging volley');
     if (s.name === 'Withering Hex')
       notes.push(
         'Heal ' + formatValue(healingFor(run, s.heals)) + ' HP per damaging pulse, once per pulse',
       );
     else if (s.heals)
       notes.push(
-        `Heal ${formatValue(healingFor(run, s.heals))} HP per foe, up to ${formatValue(healingFor(run, s.heals * 3))} HP`,
+        `Heal ${formatValue(healingFor(run, s.heals))} HP per foe, up to ${formatValue(healingFor(run, s.heals * (s.targets ?? 3)))} HP`,
       );
     return {
       normal,

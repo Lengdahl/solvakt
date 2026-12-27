@@ -1,9 +1,20 @@
-// Combat loadout keys. One Necromancer class has two switchable specializations.
+// Combat loadout keys are derived from spent talents.
 // Stable keys are used in saves. A missing or unknown choice is the original Mage.
 // Combat rank reserved for the second Necromancer spell, separate from the Mage's Fire Pact.
-export const pathPact = 33;
+export const pathPact = 33,
+  soulPact = 34;
+export const soulSpells = [
+  'Soul Rend',
+  'Bone Prison',
+  'Marrow Spike',
+  'Funeral Flame',
+  'Mistwalk',
+  'Death Chain',
+];
+export const soulControls = { 'Winter Bell': ['Grave Chill', 41], Veilstep: ['Wraith Step', 44] };
 export const heroes = {
   mage: { name: 'Star Mage', title: 'Star Mage', color: '#ffce73', bolt: 15 },
+  necromancer: { name: 'Necromancer', title: 'Soulcraft', color: '#9bdbff', bolt: 11 },
   gravecaller: {
     name: 'Necromancer',
     title: 'Summoning',
@@ -32,6 +43,77 @@ export function heroKey(value) {
 
 // The same values drive the spell draft, action bar, combat and duel.
 export const graveMagic = {
+  'Soul Rend': {
+    icon: 40,
+    school: 2,
+    color: '#82fbd8',
+    role: 'Life drain',
+    tip: 'Pull life from the strongest foe and nearby enemies.',
+    values: (r) => ({ power: 14 + 10 * r, delay: 5.5 - 0.5 * r, targets: 3, heals: 1, unit: 'per foe' }),
+    describe: (v) =>
+      `Drain up to ${v.targets} foes for ${v.power} every ${v.delay}s. Heal ${v.heals} HP per foe damaged.`,
+  },
+  'Bone Prison': {
+    icon: 41,
+    school: 1,
+    color: '#8ecbff',
+    role: 'Control',
+    tip: 'Trap foes within 2.8 m of the strongest target. Bosses break free after 0.4s.',
+    values: (r) => ({
+      power: 20 + 14 * r,
+      delay: 6 - 0.5 * r,
+      hold: 1 + r * 0.25,
+      radius: 2.8,
+      unit: 'per foe',
+    }),
+    describe: (v) =>
+      `Every ${v.delay}s deal ${v.power} in a circle and root foes for ${v.hold}s. Bosses break free sooner.`,
+  },
+  'Marrow Spike': {
+    icon: 42,
+    school: 1,
+    color: '#cceaff',
+    role: 'Execution',
+    tip: 'Impale the strongest enemy. Deal 40% extra damage below 35% health.',
+    values: (r) => ({ power: 16 + 12 * r, delay: (315 - 20 * r) / 100, unit: 'per strike' }),
+    describe: (v) =>
+      `Strike the strongest for ${v.power} every ${v.delay}s. Deal 40% more below 35% HP.`,
+  },
+  'Funeral Flame': {
+    icon: 43,
+    school: 0,
+    color: '#ff9361',
+    role: 'Area',
+    tip: 'Burn enemies around the strongest foe and recover health on kills.',
+    values: (r) => ({
+      power: 16 + 14 * r,
+      delay: 5.5 - 0.5 * r,
+      radius: 2.5 + 0.25 * r,
+      unit: 'per foe',
+    }),
+    describe: (v) =>
+      `Every ${v.delay}s deal ${v.power} within ${v.radius} m of the strongest. Each kill restores 1 HP.`,
+  },
+  Mistwalk: {
+    icon: 44,
+    school: 2,
+    color: '#66eec8',
+    role: 'Mobility',
+    tip: 'Slip into mist while moving. Dashes keep their normal speed.',
+    values: (r) => ({ power: 0, delay: 8, speed: 25 + 5 * r, duration: 3 + 0.5 * r }),
+    describe: (v) => `While moving gain ${v.speed}% speed for ${v.duration}s every 8s.`,
+  },
+  'Death Chain': {
+    icon: 45,
+    school: 0,
+    color: '#ff7098',
+    role: 'Chain',
+    tip: 'Bind the strongest foe to two more nearby enemies with spectral chains.',
+    values: (r) => ({ power: 12 + 13 * r, delay: 4 - 0.25 * r, unit: 'per foe' }),
+    describe: (v) =>
+      `Every ${v.delay}s deal ${v.power} to the strongest foe and up to two others within 5 m.`,
+  },
+
   'Grave Guard': {
     tip: 'Skeletons chase the strongest foe and strike in melee. A third joins at rank 3.',
     icon: 36,
@@ -88,6 +170,15 @@ export const graveMagic = {
 export function graveValues(name, rank, soul) {
   const values = graveMagic[name].values(rank);
   if (!soul) return values;
+  if (soulSpells.includes(name)) {
+    if (name === 'Soul Rend') {
+      values.targets = soul.rendTargets;
+      values.heals = soul.rendHeal;
+      values.bonus = soul.rendPower;
+      values.power = +(values.power * (1 + values.bonus / 100)).toFixed(3);
+    }
+    return values;
+  }
   const main = name === 'Grave Guard' || name === 'Withering Hex';
   values.bonus = main ? soul.mainPower : soul.extraPower;
   values.power = +(values.power * (1 + values.bonus / 100)).toFixed(3);

@@ -311,6 +311,32 @@ function graveEffects(e, u, t) {
       for (const d of [-1, 1]) strand([a, [f.x + 0.25 * d, h, f.z], b], '#f4baff', 0.035, alpha);
       aura([f.x, h, f.z], 0.34, '#b122ff', alpha);
     }
+  } else if (e.kind === 'boneSpikes') {
+    const h = sin(PI * u) ** 0.5;
+    for (let i = 0; i < 10; i++) {
+      const a = (i * PI) / 5,
+        x = e.x + e.r * cos(a),
+        z = e.z + e.r * sin(a);
+      const tip = [x - 0.22 * cos(a), h * (1.55 + 0.33 * (i % 2)), z - 0.22 * sin(a)];
+      strand([[x, 0.03, z], tip], '#76caff', 0.15 * (1 - u), 1 - u);
+      strand([[x, 0.03, z], tip], '#ecffff', 0.05, 1 - u);
+    }
+    sweep(e.x, 0.12, e.z, e.r, t, 6.28, 0, '#83deff', 0.05, 1 - u);
+  } else if (e.kind === 'pyreRing') {
+    shatter([e.x, 0.48, e.z], u, '#e13428', '#ffea79', e.r);
+    for (let i = 0; i < 3; i++)
+      sweep(
+        e.x,
+        0.16 + 0.28 * i,
+        e.z,
+        e.r * (1 - u * 0.4),
+        t * 4 + i * 2,
+        4.2,
+        0.6,
+        '#ff9348',
+        0.09,
+        1 - u,
+      );
   } else if (e.kind === 'bloodMoon') {
     const r = e.r * (1 - (1 - u) ** 5);
     for (let j = 0; j < 4; j++)

@@ -67,10 +67,25 @@ const graveGlyphs = [
   'M16 30Q-1 24 8 10L10 15Q16 10 14 2Q23 6 22 15L26 11Q32 24 16 30ZM12 21Q10 26 15 25L19 25Q23 24 20 19L16 14Z',
   'M4 13L9 5L8 10L16 2L24 10L23 5L28 13L16 29ZM8 14Q16 5 24 14Q16 24 8 14ZM16 9L19 14L16 19L13 14Z',
   'M26 8A13 13 0 1 0 26 24A11 11 0 0 1 26 8ZM22 10Q12 23 22 23Q31 23 22 10Z',
+
+  'M16 3C11 11 5 15 5 20A11 11 0 0 0 27 20Q27 14 16 3ZM16 10Q12 17 10 20Q10 26 16 25Q12 23 16 10Z',
+  'M4 28 3 12 7 4 10 12 8 25 14 25 12 7 16 2 20 7 18 25 24 25 22 12 25 4 29 12 28 28Z',
+  'M3 29 12 10 29 3 21 21ZM9 24 24 8 15 13Z',
+  'M16 2Q27 12 24 17L29 12Q30 27 16 30Q3 28 3 14L10 19Q8 10 16 2ZM16 13Q8 24 16 27Q24 24 16 13Z',
+  'M2 25 12 9 22 5 29 8 22 9 29 16 20 18 14 27 15 20ZM16 12 23 12 19 15Z',
+  'M5 26Q0 21 6 16L13 9 16 12 8 20Q6 24 11 24L19 16 22 19 15 26Q10 31 5 26ZM27 6Q32 11 26 16L19 23 16 20 24 12Q26 8 21 8L13 16 10 13 17 6Q22 1 27 6Z',
+  'M3 29 13 16 9 13 29 3 20 16 24 19ZM18 10 13 13 17 15Z',
+  'M4 7 16 2 28 7 26 20 16 30 6 20ZM8 10 16 7 24 10 22 19 16 25 10 19ZM14 11H18V21H14Z',
+  'M16 3 20 12 28 16 20 20 16 29 12 20 4 16 12 12ZM16 10 13 16 16 22 19 16Z',
+  'M5 4H27V8H24V11L19 16 24 21V24H27V28H5V24H8V21L13 16 8 11V8H5ZM11 8V10L16 15 21 10V8ZM11 24H21L16 19Z',
+  'M3 5 11 13 16 4 21 13 29 5 25 24H7ZM7 26H25V29H7ZM16 13 13 18 16 22 19 18Z',
+  'M14 4H18V27H14ZM12 6 4 9 4 14 12 11ZM20 6 28 9 28 14 20 11ZM12 14 5 17 6 22 12 19ZM20 14 27 17 26 22 20 19ZM12 22 8 24 12 29ZM20 22 24 24 20 29Z',
+  'M16 2A14 14 0 1 0 30 16A12 12 0 0 1 16 2ZM21 7 24 14 30 16 24 18 21 25 18 18 12 16 18 14Z',
+  'M10 3H22V7H20V11L26 16 24 28H8L6 16 12 11V7H10ZM16 13 11 20 16 26 21 20Z',
 ];
 function iconArt(n) {
   if (n >= 36)
-    return `<i class="paint graveGlyph" aria-hidden="true" style="--soul:${['#6dffdb', '#ff9952', '#d696ff', '#ff5876'][n - 36]}"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${graveGlyphs[n - 36]}"/></svg></i>`;
+    return `<i class="paint graveGlyph" aria-hidden="true" style="--soul:${['#6dffdb', '#ff9952', '#d696ff', '#ff5876', '#71efca', '#7ccffa', '#ceeaff', '#ff985e', '#86f4cb', '#ff719d', '#ddaeff', '#ebd6b7', '#83f4f3', '#c1abff', '#ffe8a4', '#ffe3cc', '#ff929b', '#c695ff'][n - 36]}"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${graveGlyphs[n - 36]}"/></svg></i>`;
   if (n >= 30) {
     const [shape, detail] = masteryGlyphs[n - 30];
     return `<i class="paint masteryArt" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${shape}"/><path d="${detail}"/></svg></i>`;

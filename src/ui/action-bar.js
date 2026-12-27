@@ -93,7 +93,7 @@ function bind(run, spell, button) {
   );
   if (spell.control) {
     const label = document.createElement('span');
-    label.textContent = touch ? spell.name : spell.kind;
+    label.textContent = touch ? (spell.label ?? spell.name) : spell.kind;
     button.append(label);
   }
   const slot = {

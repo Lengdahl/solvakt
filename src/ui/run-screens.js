@@ -1,3 +1,4 @@
+import { graveMagic, graveValues } from '../game/classes.js';
 import { equipment, runLoot } from './equipment.js';
 import { enableAudio, muted, playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
@@ -199,7 +200,7 @@ function finish(win) {
 const lastPicks = {};
 function prepareDuel() {
   const upgrades = poolForHero(profile.hero);
-  const { stats } = buildStats();
+  const { stats, soul } = buildStats();
   const starting = startingRanks(stats, profile.hero);
   const ranks = duelRanks(stats, lastPicks[profile.hero], profile.hero);
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
@@ -215,7 +216,7 @@ function prepareDuel() {
           s,
           i,
         ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${starting[s.name] ? 'disabled' : ''}>
-      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature ? 'Class' : starting[s.name] ? 'Pact' : s.role}</small></span><i></i></button>`,
+      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature ? 'Talent' : starting[s.name] ? 'Pact' : s.role}</small></span><i></i></button>`,
       )
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
@@ -243,7 +244,11 @@ function prepareDuel() {
         if (selected.has(s.name)) selected.delete(s.name);
         else if (selected.size < spellLimit) selected.add(s.name);
         else return refresh('Remove a selected spell first to make space.');
-        refresh(s.describe(s.max));
+        refresh(
+          graveMagic[s.name]
+            ? graveMagic[s.name].describe(graveValues(s.name, s.max, soul))
+            : s.describe(s.max),
+        );
       }),
   );
   $('back').onclick = menu;

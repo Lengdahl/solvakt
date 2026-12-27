@@ -1,7 +1,7 @@
-// Each path has its own saved allocation. Both use the same second and third lanes.
+// The outer roots grant mutually exclusive spells. Soulcraft works with either root.
 // IDs share the Mage layout so links, refunds, exclusivity and the cap use one validator.
 const summons = [
-  ['Bone Edge', 'Skeletons deal 10% more damage per rank.', 2],
+  ['Raise Dead', 'Start with Grave Guard and unlock Soul Pyre. Rank 2 adds 20% skeleton damage.', 2],
   ['War Drums', 'Skeleton attack cooldown falls by 7% per rank.', 2],
   ['Skull Pact', 'Your floating skull blasts the strongest foe with Fire.', 1],
   ['Pursuit', 'Skeletons run 40% faster.', 1],
@@ -9,12 +9,12 @@ const summons = [
   ['Soulfire', 'Soul Pyre deals 20% more damage.', 1],
   ['Soul Bond', 'Recover 1 HP when your skeletons land a volley of strikes.', 1],
   ['Twin Flame', 'Soul Pyre jumps to one nearby enemy for 65% damage.', 1],
-  ['Legion', 'Raise one additional skeleton at every Grave Guard rank.', 1],
+  ['Legion', 'Add one skeleton to your squad at all spell ranks.', 1],
   ['Frenzy', 'Reduce the skeleton attack cooldown by another 12%.', 1],
   ['Inferno', 'Reduce Soul Pyre’s cooldown by 20%.', 1],
 ];
 const curses = [
-  ['Malice', 'Withering Hex deals 10% more damage per rank.', 2],
+  ['Hexcraft', 'Start with Withering Hex and unlock Blood Moon. Rank 2 adds 20% Hex damage.', 2],
   ['Quick Rot', 'Withering Hex cooldown falls by 7% per rank.', 2],
   ['Blood Pact', 'Blast a group with Fire. Cursed enemies take extra damage.', 1],
   ['Contagion', 'Withering Hex spreads to two more nearby enemies.', 1],
@@ -26,78 +26,93 @@ const curses = [
   ['Torment', 'Add a sixth pulse and another 0.65s to the curse.', 1],
   ['Blood Rite', 'Blood Moon deals 65% extra damage to cursed enemies, up from 35%.', 1],
 ];
-const bone = [
-  ['Bone Mail', 'Gain 15 maximum health per rank.', 2],
-  ['Blood Feast', 'Recover 5 more HP per level, per rank.', 2],
-  ['Drain Pact', 'Drain nearby foes and recover up to 6 HP per cast.', 1],
-  ['Ossify', 'Take 10% less damage.', 1],
-  ['Vessels', 'Green crystals restore 15 extra health.', 1],
-  ['Grasp', 'Jade Tithe roots foes for 2s and bosses for 0.5s.', 1],
+const souls = [
+  ['Soul Vessel', 'Gain 10 max HP and 5% more healing per rank.', 2],
+  ['Sanguine', 'Soul Rend deals 15% more damage per rank.', 2],
+  ['Soul Pact', 'Siphon up to three enemies at range. Recover 1 HP per foe damaged.', 1],
+  ['Ossify', 'Take 15% less damage while an enemy is within 3 m.', 1],
+  ['Blood Price', 'Soul Rend heals 1 more HP per foe damaged.', 1],
+  ['Reap', 'Soul Rend drains two more targets per cast.', 1],
   ['Last Stand', 'Take 25% less damage while below half health.', 1],
-  ['Phylactery', 'Once per run, survive a fatal hit with 35% health and 2s of immunity.', 1],
+  [
+    'Phylactery',
+    'Survive one fatal hit per run with 25% HP. Freeze foes within 5 m for 2s, bosses for 0.5s.',
+    1,
+  ],
   ['Undying', 'Regenerate 3 HP every 5 seconds.', 1],
   ['Renewal', 'Regenerate 5 HP every 5 seconds instead of 3.', 1],
   ['Colossus', 'Gain 25 maximum health.', 1],
 ];
-const spirit = [
-  ['Wraithwalk', 'Move 6% faster per rank.', 2],
-  ['Veil Slip', 'Reduce Veilstep’s cooldown by 0.25s per rank.', 2],
-  ['Chill Pact', 'Pierce foes with ice and freeze them for 1.4s. Bosses thaw sooner.', 1],
-  ['Deathchill', 'Reduce Winter Bell’s cooldown by 2s.', 1],
-  ['Harvest', 'Attract crystals from 50% farther away.', 1],
-  ['Shards', 'Rime Needle fires three spears in a fan.', 1],
-  ['Haunt', 'Halve Veilstep’s cooldown and double its damage.', 1],
-  ['Shatter', 'Deal 50% more damage to frozen targets.', 1],
-  ['Reaper', 'Every fourth staff cast fires two extra bolts.', 1],
-  ['Ruin', 'All staff bolts deal 24% more damage.', 1],
-  ['Haste', 'Increase staff firing rate by 14%.', 1],
-];
 
-export function soulTree(hero, lanes) {
-  const summoning = hero === 'gravecaller';
-  const talents = [];
-  const icons = [];
+export const soulGrants = {
+  0: 'Grave Guard',
+  6: 'Withering Hex',
+  9: 'Soul Pyre',
+  15: 'Soul Rend',
+  21: 'Blood Moon',
+};
+export function soulTree(lanes) {
+  const talents = [],
+    icons = [];
   const art = [
-    summoning ? [36, 1, 37, 20, 7, 2, 10, 5, 36, 30, 37] : [38, 1, 39, 13, 10, 2, 15, 34, 38, 30, 39],
-    [16, 11, 13, 12, 14, 15, 17, 36, 39, 32, 31],
-    [20, 21, 23, 22, 24, 25, 26, 27, 38, 30, 35],
+    [36, 49, 37, 44, 47, 43, 40, 48, 50, 45, 46],
+    [51, 39, 40, 47, 52, 45, 41, 53, 49, 48, 50],
+    [38, 49, 39, 45, 40, 43, 41, 52, 46, 42, 53],
   ];
-  [summoning ? summons : curses, bone, spirit].forEach((list, j) =>
+  [summons, souls, curses].forEach((list, j) =>
     list.forEach((v, k) => {
       talents[lanes[j][k]] = v;
       icons[lanes[j][k]] = art[j][k];
     }),
   );
-  return { talents, paths: [summoning ? 'Gravecraft' : 'Affliction', 'Bone', 'Spirit'], icons };
+  return { talents, paths: ['Summoning', 'Soulcraft', 'Curses'], icons };
+}
+export function soulPath(r) {
+  return r[0] ? 'gravecaller' : r[6] ? 'hexbinder' : 'necromancer';
 }
 
-// Only forward shared combat effects. A Necromancer node must never activate a Mage ultimate.
-export function necroStats(ranks) {
-  const stats = ranks.map(() => 0);
-  for (const id of [3, 4, 5, 6, 7, 8, 15, 16, 17, 19, 21, 22, 23, 24, 25]) stats[id] = ranks[id];
-  stats[12] = ranks[26];
-  stats[0] = 2 * ranks[31];
-  stats[1] = 2 * ranks[32];
-  return stats;
+// Keep the previously active path. Replaced nodes return their points to the player.
+export function migrateSoul(data, lanes) {
+  if (Array.isArray(data.soulRanks)) return data.soulRanks;
+  const key = data.specialization ?? data.hero;
+  const old = data.builds?.[key] ?? [];
+  const next = [];
+  if (!['gravecaller', 'hexbinder'].includes(key)) return next;
+  const path = lanes[key === 'gravecaller' ? 0 : 2];
+  lanes[0].forEach((id, i) => (next[path[i]] = old[id]));
+  for (const id of [3, 18, 19, 20, 29, 30]) next[id] = old[id];
+  if (data.classId === 'necromancer' || (!data.classId && data.hero === key))
+    next[path[0]] = next[path[0]] || 1;
+  return next;
 }
-export function soulBonuses(hero, r, pieces) {
+
+export function soulBonuses(hero, r, pieces, path) {
   const summon = hero === 'gravecaller';
+  const [main, speed, , reach, drain, secondary, first, second, ultimate, left, right] = path.map(
+    (i) => r[i],
+  );
   return {
-    mainPower: 10 * r[0] + (pieces >= 2 ? 10 : 0),
-    extraPower: 20 * r[11] + (pieces >= 2 ? 10 : 0),
-    mainDelay: (100 - 7 * r[1] - (summon ? 12 * r[27] : 0)) / 100,
-    extraDelay: 1 - (summon ? 0.2 * r[28] : 0.15 * r[13]),
-    count: summon ? r[14] + Number(pieces >= 6) : 0,
-    chase: !!r[2],
-    cleave: !!r[10],
-    bond: !!r[12],
-    bounce: !!r[13],
-    targets: 3 + 2 * r[2],
-    pulses: 4 + r[14] + r[27] + Number(pieces >= 6),
-    drain: 1 + r[10],
-    root: !!r[12],
-    moonBonus: !summon && r[28] ? 65 : 35,
-    hp: 25 * r[30] + (pieces >= 4 ? 20 : 0),
+    mainPower: 20 * Math.max(0, main - 1) + (pieces >= 2 ? 10 : 0),
+    extraPower: 20 * secondary + (pieces >= 2 ? 10 : 0),
+    mainDelay: (100 - 7 * speed - (summon ? 12 * left : 0)) / 100,
+    extraDelay: 1 - (summon ? 0.2 * right : 0.15 * second),
+    count: summon ? ultimate + Number(pieces >= 6) : 0,
+    chase: !!reach,
+    cleave: !!drain,
+    bond: !!first,
+    bounce: !!second,
+    targets: 3 + 2 * reach,
+    pulses: 4 + ultimate + left + Number(pieces >= 6),
+    drain: 1 + drain,
+    root: !!first,
+    moonBonus: !summon && right ? 65 : 35,
+    hp: 10 * r[3] + 25 * r[30] + (pieces >= 4 ? 20 : 0),
+    healing: 5 * r[3],
+    rendPower: 15 * r[4],
+    rendTargets: 3 + 2 * r[17],
+    rendHeal: 1 + r[16],
+    ossify: !!r[5],
+    phylactery: !!r[19],
     lastStand: !!r[18],
     regen: r[20] ? 3 + 2 * r[29] : 0,
   };

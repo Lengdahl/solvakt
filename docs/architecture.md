@@ -14,9 +14,9 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Classes and summons
 
-[Class selection](../src/ui/classes.js) sets `profile.classId` to `mage` or `necromancer`. The latter uses `profile.specialization` to resolve its combat loadout. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.
+[Class selection](../src/ui/classes.js) sets `profile.classId` to `mage` or `necromancer`. For the Necromancer, `soulPath(profile.soulRanks)` derives the loadout from Raise Dead or Hexcraft. Both zero means Soulcraft only. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.
 
-[The Necromancer tree](../src/game/soul-tree.js) shares the node layout and prerequisites with the Mage. Its first branch changes with the selected path. At run start, `buildStats()` maps shared effects to combat indices and snapshots specialization and set bonuses into `game.soul`. [Class definitions](../src/game/classes.js) compute the values used in combat and previews. Both island and duel drafts use `startingRanks()` from [upgrades.js](../src/game/upgrades.js).
+[The Necromancer tree](../src/game/soul-tree.js) shares the node layout and prerequisites with the Mage. The two outer roots exclude each other. At run start, `buildStats()` leaves the Mage indices zero and snapshots Necromancer talent effects and set bonuses into `game.soul`. [Class definitions](../src/game/classes.js) compute the values used in combat and previews. Both island and duel drafts use `startingRanks()` from [upgrades.js](../src/game/upgrades.js).
 
 [Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Administrative test sets are temporary.
 

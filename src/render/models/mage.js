@@ -7,10 +7,22 @@ import { model, pillar, red, section, stone } from '../geometry.js';
 
 function wizard(worn = [], hero = 'mage') {
   const necro = hero !== 'mage';
-  const silk = necro ? (hero === 'gravecaller' ? '#155652' : '#63315e') : '#274dc6',
+  const silk = necro
+      ? hero === 'necromancer'
+        ? '#243e68'
+        : hero === 'gravecaller'
+          ? '#155652'
+          : '#63315e'
+      : '#274dc6',
     navy = necro ? '#170f32' : '#151d55',
     edge = necro ? '#ded2b2' : '#ffc560',
-    ice = necro ? (hero === 'gravecaller' ? '!#5cffd8' : '!#e790ff') : '!#67faff';
+    ice = necro
+      ? hero === 'necromancer'
+        ? '!#99ddff'
+        : hero === 'gravecaller'
+          ? '!#5cffd8'
+          : '!#e790ff'
+      : '!#67faff';
   const [weapon, hat, shoulders, chest, cape, hands] = worn.map(itemOf);
   const dye = (slot, base) => (worn[slot] ? dyes[itemOf(worn[slot]).aspect] : base);
   const fabric = (slot, base) =>
@@ -26,7 +38,12 @@ function wizard(worn = [], hero = 'mage') {
   m.regal = hat?.tier === 3 || weapon?.tier >= 2 || cape?.tier === 3;
   if (necro) {
     m.staffLight = ice.slice(1);
-    m.radiance = hero === 'gravecaller' ? [0.15, 1, 0.65] : [0.85, 0.23, 1];
+    m.radiance =
+      hero === 'necromancer'
+        ? [0.36, 0.71, 1]
+        : hero === 'gravecaller'
+          ? [0.15, 1, 0.65]
+          : [0.85, 0.23, 1];
   }
   m.legs = [];
   const trim = (x, y, z, h, r, c) => pillar(m, x, y, z, h, r, r, c, 12);

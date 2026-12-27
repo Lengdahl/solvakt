@@ -42,6 +42,7 @@ export function damageFor(run, amount, source, target) {
   const school = damageSchool(source, run.staff);
   if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
   if (target) {
+    if (source === 'Marrow Spike' && target.hp < target.max * 0.35) amount *= 1.4;
     if (source === 'Blood Moon' && target.hexUntil > run.time)
       amount *= 1 + (run.soul?.moonBonus ?? 35) / 100;
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
@@ -73,6 +74,7 @@ function hit(f, amount, source) {
 function hurt(n) {
   let player = game.player;
   if (player.immune > 0) return;
+  if (game.soul?.ossify && game.foes.some((f) => targetable(f) && dist(f, player) <= 3)) n *= 0.85;
   if (game.soul?.lastStand && player.hp < player.max / 2) n *= 0.75;
   player.immune = 0.78;
   game.hurt = 0.32;
@@ -85,9 +87,13 @@ function hurt(n) {
     ripple(player, 4, '#70faad');
     for (const f of game.foes) if (dist(player, f) < 4) hit(f, thornPower, 'Thorn Knot');
   }
-  if (player.hp === 0 && game.stats[19] && !player.revived) {
+  if (player.hp === 0 && (game.stats[19] || game.soul?.phylactery) && !player.revived) {
     player.revived = true;
-    player.hp = Math.ceil(player.max * 0.35);
+    player.hp = Math.ceil(player.max * (game.soul?.phylactery ? 0.25 : 0.35));
+    if (game.soul?.phylactery)
+      for (const f of game.foes)
+        if (targetable(f) && dist(f, player) <= 5)
+          f.frozen = Math.max(f.frozen || 0, f.type === 3 ? 0.5 : 2);
     player.immune = 2;
     ripple(player, 5, '#fff093');
     hint((game.soul ? 'Phylactery' : 'Last Lantern') + ' · A second chance', 2);

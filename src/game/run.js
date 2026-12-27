@@ -15,6 +15,7 @@ function beginRun(region, selection) {
   const { stats, soul } = buildStats(),
     gear = gearStats(activeGear()),
     health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
+  if (soul) gear.bonus[3] += soul.healing;
   setRun({
     region,
     hero: profile.hero,
@@ -33,7 +34,7 @@ function beginRun(region, selection) {
     bossesDown: 0,
     damage: {},
     gear,
-    staff: { ...staffAttack(activeGear()), power: heroes[profile.hero].bolt },
+    staff: { ...staffAttack(activeGear(), !!soul), power: heroes[profile.hero].bolt },
     mage: dressedMage(activeGear().worn, profile.hero),
     loot: [],
     spawn: 1.1,

@@ -79,8 +79,43 @@ function echo(target, power, name, reach, color) {
 
 function cast(name, target, values) {
   if (name === 'Grave Guard') return guards(target, values);
+  const p = game.player;
+  if (name === 'Mistwalk') {
+    if (!p.moving || p.dash > 0) return false;
+    p.windUntil = game.time + values.duration;
+    p.windSpeed = values.speed;
+    ripple(p, 1.8, '#66eec8');
+    return true;
+  }
   if (!target) return false;
-  if (name === 'Soul Pyre') {
+  const from = [p.x, p.y + 1.22, p.z];
+  const color = graveMagic[name].color;
+  if (name === 'Soul Rend' || name === 'Death Chain') {
+    const drain = name === 'Soul Rend';
+    const victims = [
+      target,
+      ...game.foes
+        .filter((f) => f !== target && targetable(f) && dist(f, target) <= 5)
+        .sort((a, b) => dist(a, target) - dist(b, target))
+        .slice(0, (values.targets ?? 3) - 1),
+    ];
+    for (const f of victims) {
+      link(drain || f === target ? from : [target.x, 1, target.z], f, color, drain);
+      if (hit(f, values.power, name) > 0 && drain) heal(game, values.heals);
+    }
+  } else if (name === 'Marrow Spike') {
+    link(from, target, color);
+    effect('boneSpikes', 0.52, { x: target.x, z: target.z, r: 0.48 });
+    hit(target, values.power, name);
+  } else if (name === 'Funeral Flame' || name === 'Bone Prison') {
+    const prison = name === 'Bone Prison';
+    effect(prison ? 'boneSpikes' : 'pyreRing', 0.82, { x: target.x, z: target.z, r: values.radius });
+    for (const f of game.foes) {
+      if (!targetable(f) || dist(f, target) > values.radius) continue;
+      if (prison) f.root = Math.max(f.root || 0, f.type === 3 ? 0.4 : values.hold);
+      if (hit(f, values.power, name) > 0 && !prison && f.hp <= 0) heal(game, 1);
+    }
+  } else if (name === 'Soul Pyre') {
     const skull = game.skull;
     link([skull.x, skull.y, skull.z], target, '#ff9348');
     burst(target.x, target.z, '#ff9544');

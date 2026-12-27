@@ -1,4 +1,4 @@
-import { heroes } from '../game/classes.js';
+import { heroes, soulControls } from '../game/classes.js';
 import { poolForHero, upgrades } from '../game/upgrades.js';
 import { $ } from '../core/dom.js';
 import { playTone } from '../core/audio.js';
@@ -64,7 +64,11 @@ function setProgress(gear) {
   const benefits = [
     '+10% path spell damage',
     '+20 max HP',
-    profile.hero === 'gravecaller' ? '+1 skeleton' : '+1 Hex pulse',
+    profile.hero === 'necromancer'
+      ? 'Choose a path for the final bonus'
+      : profile.hero === 'gravecaller'
+        ? '+1 skeleton'
+        : '+1 Hex pulse',
   ];
   return `<div class="setProgress"><strong>Hollow King · ${count}/6</strong>${benefits
     .map((text, i) => {
@@ -76,7 +80,8 @@ function setProgress(gear) {
 function stats(gear) {
   const { stats, soul } = buildStats();
   const { hp, bonus } = gearStats(gear);
-  const staff = staffAttack(gear);
+  if (soul) bonus[3] += soul.healing;
+  const staff = staffAttack(gear, !!soul);
   const fixed = Object.keys(schools).filter(
     (name) =>
       !upgrades.some((spell) => spell.name === name) &&
@@ -95,10 +100,10 @@ function stats(gear) {
       (a, i) =>
         `<p><b>${a}</b> · ${
           i === 3
-            ? 'Healing spells, crystals, Spring Water, boss and level rewards'
+            ? 'Healing spells, crystals, boss and level rewards'
             : sources
                 .filter((k) => damageSchool(k, staff) === i)
-                .map((k) => (k === staffSpell ? staff.label : k))
+                .map((k) => (k === staffSpell ? staff.label : soul ? (soulControls[k]?.[0] ?? k) : k))
                 .join(', ')
         }</p>`,
     )

@@ -1,4 +1,5 @@
 import { $ } from '../core/dom.js';
+import { soulPath } from '../game/soul-tree.js';
 import { heroes } from '../game/classes.js';
 import { profile, saveProgress } from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
@@ -12,7 +13,7 @@ export function chooseClass(showBuild, showTree) {
       id: 'necromancer',
       name: 'Necromancer',
       tag: 'Soul magic',
-      key: profile.specialization,
+      key: soulPath(profile.soulRanks),
       gear: profile.shroud,
     },
   ];
@@ -46,8 +47,8 @@ export function chooseClass(showBuild, showTree) {
     const necro = id === 'necromancer';
     $('heroInfo').innerHTML = necro
       ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
-      <p>Raise a skeletal army or drain life with curses. Choose your specialization in the skill tree.</p>
-      <small>11 damage per bolt · One starting spell · Hollow King gear</small>`
+      <p>Learn Raise Dead to summon skeletons or Hexcraft to drain life. Both can invest in Soulcraft.</p>
+      <small>11 damage per bolt · Talent-based spells · Hollow King gear</small>`
       : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
       <p>Fire powerful staff bolts. Shatter frozen foes with Glacial Lance or burn down a boss with Cinder Brand.</p>
       <small>15 damage per bolt · All five slots open before Pacts</small>`;

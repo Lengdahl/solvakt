@@ -25,7 +25,10 @@ export function deathCowl(m, trim, light, armor, tier, hero) {
   stone(m, 0, 1.73, -0.227, 0.5, 0.5, 0.19, shadow, 9);
   skull(m, 0, 1.753, -0.264, 0.76, light, -1);
   for (const d of [-1, 1]) {
-    if (hero === 'hexbinder') {
+    if (hero === 'necromancer') {
+      section(m, [d * 0.2, 1.98, 0.04], [d * 0.19, 2.185, 0.08], 0.075, 0.006, trim, 6);
+      stone(m, d * 0.285, 2.08, 0.04, 0.07, 0.142, 0.08, light, 5);
+    } else if (hero === 'hexbinder') {
       // An open crescent around a floating amethyst.
       const bend = [d * 0.342, 2.261, 0.07];
       section(m, [d * 0.207, 1.965, 0.04], bend, 0.092, 0.057, trim, 5);
