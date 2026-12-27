@@ -1,6 +1,8 @@
 import { dist } from '../core/math.js';
 import {
   boltDamage,
+  boltRange,
+  spellRange,
   boltDelay,
   dashPower,
   dashDelay,
@@ -64,14 +66,14 @@ function runSpell(s, p, stats, rank) {
         ...spell,
         unit: 'per burn',
         hits: values.pulses,
-        range: 10,
+        range: spellRange,
         text: 'Burn the strongest foe in range four times. Bosses take priority.',
       };
     case 'Glacial Lance':
       return {
         ...spell,
         unit: 'per hit',
-        range: 10,
+        range: spellRange,
         text: 'Strike the strongest foe in range. Bosses take priority.',
       };
     case 'Spirit Bloom':
@@ -104,7 +106,7 @@ export function spellbook(run) {
       ...run.staff,
       kind: 'Auto',
       power: boltDamage,
-      range: 6.75,
+      range: boltRange,
       delay: boltDelay(stats),
       remaining: () => p.cd,
       unit: 'per bolt',

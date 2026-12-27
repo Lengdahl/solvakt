@@ -125,6 +125,9 @@ test('Winter Bell triggers Thin Ice on the same hit and a boss preview updates a
   boss.frozen = 0;
   close(spellDetails(game, bolt).amount, 15);
   boss.x = 8;
+  close(spellDetails(game, bolt).amount, 15);
+  assert.match(tipContent(game, bolt), /9.5 m/);
+  boss.x = 10;
   close(spellDetails(game, bolt).amount, 22.5);
   boss.hp = 0;
   assert.equal(previewTarget(game), f);

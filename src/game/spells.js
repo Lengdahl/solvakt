@@ -1,5 +1,6 @@
 import {
   meteorRadius,
+  spellRange,
   meteorMultiplier,
   meteorPower,
   novaPower,
@@ -48,7 +49,7 @@ function castSchool(j, target) {
     power = spellPower(j, rank);
   if (j === 0) {
     shootLine(j, target, 0, power);
-    if (s[11]) shootLine(j, nearest(player, new Set([target]), 10) || target, 0, power);
+    if (s[11]) shootLine(j, nearest(player, new Set([target]), spellRange) || target, 0, power);
   } else if (j === 1) {
     let count = 0;
     animateSpell('drain', player, 0.8, { j, r: 5 });
@@ -70,11 +71,11 @@ function updateSpells(dt) {
     s = game.stats;
   for (let j = 0; j < 3; j++) {
     if (player.spellRanks[pactNames[j]] && (player.timers[j] -= dt) <= 0) {
-      const f = nearest(player, new Set(), j === 1 ? 5 : 10);
+      const f = nearest(player, new Set(), j === 1 ? 5 : spellRange);
       if (f) castSchool(j, f);
     }
     if (!s[14 + j * 6] || (player.timers[3 + j] -= dt) > 0) continue;
-    const target = j === 0 ? nearest(player, new Set(), 10) : player;
+    const target = j === 0 ? nearest(player, new Set(), spellRange) : player;
     if (!target) continue;
     const field = fieldFor(j, s);
     player.timers[3 + j] = field.delay;
@@ -148,7 +149,7 @@ function updateMeteors(game, dt) {
     rank = player.spellRanks['Falling Sun'];
   if (!rank) return;
   if ((player.meteor -= dt) <= 0) {
-    const targets = game.foes.filter((f) => f.hp > 0 && dist(f, player) < 10.5);
+    const targets = game.foes.filter((f) => f.hp > 0 && dist(f, player) < spellRange);
     if (targets.length) {
       // Favor clusters and the boss, even if they are behind the mage.
       const radius = meteorRadius(rank);

@@ -11,15 +11,16 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 ### Skyvault
 
-Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 24,500 HP and fights alone. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
+Clear all four islands to unlock the center of the atlas. Existing saves count. The Prism Titan has 34,000 HP and fights alone. You start at level 18 with your gear, talents and five max-rank spells. Pact spells count toward those five. Change your selection between attempts.
 
 | Element | Mechanic | How to survive |
 | --- | --- | --- |
 | Fire | Solar Tide | Jump each expanding ring as it reaches you. |
-| Nature | Heartseed | Collect both green seeds. Each missed seed hurts you and heals the Titan for 2.5% of its maximum HP. |
+| Charge | Prism Rush | Sidestep the pink lane or use Veilstep. The Titan locks its path at the start of the 0.72-second warning. Jumping cannot dodge it. |
+| Nature | Heartseed | Collect every green seed. Each missed seed hurts you and heals the Titan for 2.5% of its maximum HP. |
 | Frost | Winterfall | Stand in the blue ring at impact to avoid damage and a 2.4-second slow. |
 
-Completing Heartseed or Winterfall staggers the Titan for three seconds and increases your damage by 35%. Below half health, the Titan casts three faster fire rings and gives you less time for both challenges.
+Expect a charge after Solar Tide and another after Heartseed. Completing Heartseed or Winterfall staggers the Titan for three seconds and increases your damage by 35%. Below half health, the charge warning drops to 0.55 seconds. Jump three faster fire rings, collect three seeds in 3.95 seconds and reach a smaller frost shelter within 2.05 seconds.
 
 Faster wins earn higher scores. Each victory awards one Legendary Veilgarden item, prioritizing missing pieces until you have all 24.
 
@@ -59,6 +60,8 @@ Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle alread
 A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing, mobility or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, levels continue with normal level healing and no selection screen.
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
+
+The staff fires within 9.5 meters. Ashwing, Rime Needle, Glacial Lance, Cinder Brand, Falling Sun, Briar Snare and Ash Altar can target enemies within 11.5 meters. Jade Tithe and Winter Bell still require close range.
 
 Damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 

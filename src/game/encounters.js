@@ -16,7 +16,7 @@ function startBoss(spawn) {
   boss.s = [1.57, 1.8, 2.1][rank];
   boss.speed = [1.66, 1.86, 2.04][rank] * stage.pace;
   if (region === finale) {
-    Object.assign(boss, { x: 0, z: 0, a: 0, s: 2.85, speed: 2.72, hp: 24500, max: 24500, titan: true });
+    Object.assign(boss, { x: 0, z: 0, a: 0, s: 2.85, speed: 2.72, hp: 34000, max: 34000, titan: true });
   }
   boss.attack = 1.35;
   boss.pattern = 0;

@@ -119,24 +119,25 @@ function summon(b, at, type, spawn) {
   return f;
 }
 
-// The Titan alternates two interactive trials with its fire attack.
-export function beginElement(b) {
-  const seeds = b.pattern++ % 3 === 1;
+export function beginElement(b, move) {
+  const seeds = move === 'seeds';
   const fast = b.hp < b.max / 2;
   const config = seeds
     ? {
         kind: 'seeds',
         name: 'Heartseed',
-        cue: 'Collect both seeds',
+        cue: fast ? 'Collect all three seeds' : 'Collect both seeds',
+        count: fast ? 3 : 2,
         color: '#65ff95',
-        duration: fast ? 3.9 : 5.2,
+        duration: fast ? 3.95 : 4.5,
       }
     : {
         kind: 'shelter',
         name: 'Winterfall',
         cue: 'Be in the blue ring at impact',
         color: '#69dfff',
-        duration: fast ? 2.45 : 3.2,
+        duration: fast ? 2.05 : 2.65,
+        radius: fast ? 1.35 : 1.75,
       };
   begin(b, null, config);
 }
@@ -156,12 +157,17 @@ function begin(b, spawn, config = objectives[b.name]) {
   });
   switch (t.kind) {
     case 'seeds':
-      t.marks = formation(b, 2, 4.6, 1.58);
+      t.marks = formation(b, t.count, 4.6, t.count === 3 ? 0.96 : 1.58);
+      if (t.count === 3) {
+        // Keep the middle seed in front of the Titan after a charge.
+        const center = t.marks[1];
+        center.x = (p.x + center.x) / 2;
+        center.z = (p.z + center.z) / 2;
+      }
       t.radius = 1.28;
       break;
     case 'shelter':
-      t.marks = formation(b, 1, 5.5, 0, Math.PI / 3);
-      t.radius = 1.95;
+      t.marks = formation(b, 1, 6, 0, Math.PI / 3);
       break;
     case 'seal':
       t.marks = formation(b, 1, 3.8, 0);

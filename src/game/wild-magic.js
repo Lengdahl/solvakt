@@ -2,7 +2,7 @@ import { playTone } from '../core/audio.js';
 import { heal } from './gear.js';
 import { dist } from '../core/math.js';
 import { game } from '../core/session.js';
-import { bloomPulse, wildMagic } from './balance.js';
+import { bloomPulse, wildMagic, spellRange } from './balance.js';
 import { hit, nearest, strongest } from './combat.js';
 
 function effect(kind, origin, duration, data) {
@@ -30,7 +30,8 @@ function cast(name, values) {
     playTone(440, 880, 0.46, 0.023);
     return true;
   }
-  const target = name === 'Briar Snare' ? nearest(p, new Set(), 10) : strongest(game, p, 10);
+  const target =
+    name === 'Briar Snare' ? nearest(p, new Set(), spellRange) : strongest(game, p, spellRange);
   if (!target) return false;
   if (name === 'Glacial Lance') {
     effect('lance', target, 0.38, {

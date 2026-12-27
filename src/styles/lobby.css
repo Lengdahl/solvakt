@@ -889,6 +889,9 @@
   font-size: 15px;
 }
 .duelGuide span:nth-child(2) {
+  color: #ff91d4;
+}
+.duelGuide span:nth-child(3) {
   color: #81ffc1;
 }
 .duelGuide span:last-child {
@@ -960,6 +963,11 @@
   }
   #duelSpells small {
     font-size: 11px;
+  }
+  .duelGuide {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
   }
   .duelGuide span {
     font-size: 13px;

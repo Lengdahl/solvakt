@@ -182,7 +182,7 @@ test('Glacial Lance strikes once and adds Thin Ice when the strongest foe is fro
   game.foes.push(
     { ...f, x: 1, hp: 450, frozen: 1 },
     { ...f, x: 2, hp: 650, frozen: 1 },
-    { ...f, x: 11, hp: 10000, frozen: 1 },
+    { ...f, x: 12, hp: 10000, frozen: 1 },
   );
   game.player.spellRanks['Glacial Lance'] = 1;
   game.stats[25] = 1;

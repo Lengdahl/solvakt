@@ -57,7 +57,7 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 The atlas and save arrays use `stages`. Wave encounters and gear tables use the four islands in `regions`. Skyvault occupies the `finale` index. Preserve that save slot or migrate it when adding islands.
 
-[Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Heartseed and Winterfall using the same cast and objective clocks as island bosses. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
+[Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Prism Rush, Heartseed, Prism Rush and Winterfall using the same cast and objective clocks as island bosses. The pink lane and charge collision share the path locked at the start of Prism Rush. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
 
 ## Adding an island
 

@@ -44,7 +44,7 @@ export const stages = [
   {
     name: 'Skyvault',
     difficulty: 'Mythic',
-    info: 'Face the Prism Titan alone. Jump fire rings, gather seeds and shelter from frost.',
+    info: 'Duel the Prism Titan. Jump fire rings, dodge charges, gather seeds and shelter from frost.',
     bosses: ['Prism Titan'],
     power: 1,
     pace: 1,

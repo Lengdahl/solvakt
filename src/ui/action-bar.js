@@ -25,6 +25,7 @@ export function tipContent(run, s) {
   const { normal, amount, target, notes, modifiers, conditions } = spellDetails(run, s);
   const title = [
     aspects[s.school],
+    s.range ? fmt(s.range) + ' m' : null,
     s.rank ? 'Rank ' + s.rank + '/' + s.max : null,
     s.control ? (touch ? 'Tap' : s.kind) : s.kind,
   ]

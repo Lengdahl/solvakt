@@ -263,3 +263,26 @@ test('a boss killed during a summon phase clears its objective and living guards
   assert.equal(game.boss, null);
   assert.equal(b.trial, null);
 });
+
+test('mage bolts reach 9.5 m and ranged spells can acquire the boss farther out', () => {
+  const b = setup(0, 0, false);
+  Object.assign(b, { x: 0, z: 11.6, speed: 0, attack: 100 });
+  const p = game.player;
+  p.cd = 0;
+  p.spellRanks['Cinder Brand'] = p.spellRanks['Glacial Lance'] = 1;
+  tick(1 / 60);
+  assert.equal(p.casts, 0);
+  assert.equal(b.hp, b.max);
+  b.z = 11.4;
+  tick(1 / 60);
+  assert.equal(p.casts, 0);
+  assert.ok(game.damage['Cinder Brand'] && game.damage['Glacial Lance']);
+  b.z = 9.6;
+  tick(1 / 60);
+  assert.equal(p.casts, 0);
+  b.z = 9.4;
+  tick(1 / 60);
+  assert.equal(game.shots[0].target, b);
+  advance(0.85);
+  assert.ok(game.damage['Foxfire Dart'] > 0);
+});

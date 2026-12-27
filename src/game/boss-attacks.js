@@ -22,27 +22,39 @@ function wave(p, from, to, at, duration) {
 function cone(p, angle, r, half, at) {
   return { ...circle(p, r, at), angle, half };
 }
-function charge(b, p, a, burning) {
+function chargeLane(b, p, a, width, windup, speed) {
   // Intersect the committed path with the arena boundary.
   const along = b.x * sin(a) + b.z * cos(a);
   const boundary = Math.sqrt(Math.max(0, along * along + arena ** 2 - b.x ** 2 - b.z ** 2)) - along;
   const length = Math.min(dist(b, p) + 4.8, Math.max(0, boundary));
-  const lane = strip(b, a, length, burning ? 1.52 : 1.24, burning ? 1.35 : 1.12);
-  lane.duration = Math.max(0.18, length / (burning ? 15 : 21));
+  const lane = strip(b, a, length, width, windup);
+  lane.duration = Math.max(0.18, length / speed);
   lane.charge = true;
+  return lane;
+}
+
+function burningCharge(b, p, a) {
+  const lane = chargeLane(b, p, a, 1.52, 1.35, 15);
   const zones = [lane];
-  if (burning) {
-    for (let d = 1; d < length; d += 2.35)
-      zones.push(circle(offset(b, a, d), 1.48, lane.at + lane.duration + 0.68));
-  }
+  for (let d = 1; d < lane.length; d += 2.35)
+    zones.push(circle(offset(b, a, d), 1.48, lane.at + lane.duration + 0.68));
   return zones;
 }
+
+// Charge between elements. Lock the lane before the wind-up so a sidestep
+// always works, even if the Titan starts off camera.
+const titanRotation = ['tide', 'charge', 'seeds', 'charge', 'shelter'];
+
 const patterns = {
-  'Prism Titan': (b, p, a, n) => {
+  'Prism Titan': (b, p, a, move) => {
     const fast = b.hp < b.max / 2;
+    if (move === 'charge') {
+      const lane = chargeLane(b, p, a, 1.4, fast ? 0.55 : 0.72, fast ? 30 : 25);
+      return ['Prism Rush', 'Sidestep or dash', '#ff56bc', [lane]];
+    }
     const reach = 20 + hyp(b.x, b.z);
     const waves = Array.from({ length: fast ? 3 : 2 }, (_, i) =>
-      wave(b, 0.6, reach, 1.05 + i * (fast ? 1.18 : 1.55), reach / (fast ? 10 : 8)),
+      wave(b, 0.6, reach, 0.9 + i * (fast ? 1 : 1.3), reach / (fast ? 12 : 9.5)),
     );
     return ['Solar Tide', fast ? 'Jump all three rings' : 'Jump both rings', '#ff6329', waves];
   },
@@ -52,7 +64,12 @@ const patterns = {
     '#ffcb54',
     [wave(b, 0.6, Math.max(12, dist(b, p) + 3), 0.84, Math.max(1.65, dist(b, p) / 7 + 0.4))],
   ],
-  Redwing: (b, p, a) => ['Crimson Rush', 'Sidestep the charge', '#ff6343', charge(b, p, a, false)],
+  Redwing: (b, p, a) => [
+    'Crimson Rush',
+    'Sidestep the charge',
+    '#ff6343',
+    [chargeLane(b, p, a, 1.24, 1.12, 21)],
+  ],
   'Oni King': (b, p, a, n) =>
     n % 2
       ? ['Earthsplitter', 'Dodge the landing', '#ff963c', [{ ...circle(p, 3.55, 1.42), leap: true }]]
@@ -87,7 +104,7 @@ const patterns = {
     'Scorched Earth',
     'Dodge, then avoid the trail',
     '#ff992d',
-    charge(b, p, a, true),
+    burningCharge(b, p, a),
   ],
   'Pyre Kite': (b, p, a) => [
     'Fire Rain',
@@ -146,7 +163,13 @@ const patterns = {
 };
 
 function beginAttack(b, a) {
-  const [name, cue, color, zones] = patterns[b.name](b, game.player, a, b.pattern++);
+  const turn = b.pattern++;
+  const move = b.titan ? titanRotation[turn % titanRotation.length] : turn;
+  if (move === 'seeds' || move === 'shelter') {
+    beginElement(b, move);
+    return;
+  }
+  const [name, cue, color, zones] = patterns[b.name](b, game.player, a, move);
   b.cast = {
     name,
     cue,
@@ -158,6 +181,10 @@ function beginAttack(b, a) {
     end: Math.max(...zones.map((z) => z.at + (z.duration || 0))),
   };
   b.a = a;
+  if (b.titan && zones[0].charge) {
+    playTone(265, 980, zones[0].at, 0.08, 'triangle');
+    return;
+  }
   playTone(b.name === 'Bell Keeper' ? 720 : 220, 440, 0.47, 0.045);
 }
 
@@ -178,7 +205,7 @@ function contains(z, p) {
 function strike(b, z) {
   if (z.hit || (!z.charge && game.player.y > 0.58)) return;
   z.hit = true;
-  if (b.titan) return hurt(40);
+  if (b.titan) return hurt(z.charge ? 49 : 40);
   const frost = game.region === 1;
   if (frost && game.player.immune <= 0) {
     game.player.chillUntil = game.time + 1.6;
@@ -237,11 +264,8 @@ function bossTurn(b, dt, angle) {
   if (!b.cast) {
     b.attack -= dt * (b.enraged > 0 ? 2 : 1);
     if (b.attack > 0 || (!b.titan && b.root > 0)) return false;
-    if (b.titan && b.pattern % 3 !== 0) {
-      beginElement(b);
-      return true;
-    }
     beginAttack(b, angle);
+    if (b.trial) return true;
   }
   const c = b.cast;
   c.time += dt;
@@ -251,8 +275,8 @@ function bossTurn(b, dt, angle) {
     b.lift = 0;
     b.attack = b.titan
       ? b.hp < b.max / 2
-        ? 0.9
-        : 1.4
+        ? 0.62
+        : 0.94
       : (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
   }
   return true;

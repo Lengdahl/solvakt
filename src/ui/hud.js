@@ -57,7 +57,7 @@ function updateHud() {
   } else if (active) {
     hint.style.setProperty('--cast-color', cast.color);
     let progress = cast.time / cast.zones[0].at;
-    if (game.boss.titan) {
+    if (game.boss.titan && cast.zones[0].from != null) {
       // Count down to each ring reaching the mage, including travel time.
       const distance = Math.hypot(player.x - game.boss.x, player.z - game.boss.z);
       let previous = 0;

@@ -75,18 +75,31 @@ joint(m, 'halo', () => {
 
 export function titanPose(b) {
   const t = b.motion;
-  const up = b.trial
-    ? 0.65
-    : b.cast
-      ? clamp(b.cast.time / 0.8, 0, 1) * clamp((1.1 - b.cast.time) * 7, 0, 1)
-      : 0;
-  const a = t * 0.48,
+  const lane = b.cast?.zones[0];
+  const rush = lane?.charge && !lane.done;
+  const wind = rush ? clamp(b.cast.time / lane.at, 0, 1) : 0;
+  const lunging = rush && b.cast.time >= lane.at;
+  const up = lane?.charge
+    ? wind * 0.48
+    : b.trial
+      ? 0.65
+      : b.cast
+        ? clamp(b.cast.time / 0.8, 0, 1) * clamp((1.1 - b.cast.time) * 7, 0, 1)
+        : 0;
+  const a = t * 0.48 + wind * TAU,
     c = cos(a),
     s = sin(a);
   return {
     guardian: true,
-    y: 0.23 + 0.082 * sin(t * 2.8),
+    y: 0.23 + 0.082 * sin(t * 2.8) - wind * 0.12,
     vertex([x, y, z], i) {
+      if (rush) {
+        z += (lunging ? 0.39 : -0.18 * wind) * y;
+        if (m.joints[i] === 'hand') {
+          x *= 1 - 0.38 * wind;
+          z += lunging ? 0.72 : -0.32 * wind;
+        }
+      }
       if (m.joints[i] === 'halo') return [x * c + (y - 1.22) * s, 1.22 + (y - 1.22) * c - x * s, z];
       if (m.joints[i] === 'hand')
         return [x * (1 + 0.2 * up), y + up * 0.85 + 0.1 * sin(3 * t + 2 * x), z + 0.25 * up];
