@@ -17,7 +17,13 @@ const jumpArt =
 const color = (s) => dyes[s.school] || '#ffcb76';
 
 function artwork(s) {
-  const rank = s.rank ? `<small>${s.rank}</small>` : s.kind === 'Ultimate' ? '<small>✦</small>' : '';
+  const rank = s.evolution
+    ? '<small class="evolved">✦</small>'
+    : s.rank
+      ? `<small>${s.rank}</small>`
+      : s.kind === 'Ultimate'
+        ? '<small>✦</small>'
+        : '';
   return `${s.icon == null ? jumpArt : iconArt(s.icon)}<i class="sweep"></i><b></b>${rank}`;
 }
 
@@ -30,7 +36,7 @@ function soulMetrics(s, normal) {
     values.push(stat('+' + s.speed + '%', 'movement speed'), stat(fmt(s.duration) + 's', 'duration'));
   } else {
     values.push(stat(fmt(normal), 'damage ' + s.unit));
-    if (s.name === 'Grave Guard') values.push(stat(fmt(normal * s.count), 'full volley'));
+    if (s.name === 'Grave Guard' && s.count > 1) values.push(stat(fmt(normal * s.count), 'full volley'));
     if (s.name === 'Withering Hex') values.push(stat(fmt(normal * s.hits), 'per foe · all pulses'));
   }
   return `<div class="soulMetrics">${values.join('')}</div>`;
@@ -60,6 +66,8 @@ export function tipContent(run, s) {
     healing ? `<div class="spellHeal">${healing}</div>` : '',
     ...notes.map((n) => `<div class="spellNote">${n}</div>`),
     `<p>${s.text}</p>`,
+    s.evolution ? `<div class="powerNote">✦ <b>${s.evolution.name}</b> · ${s.evolution.text}</div>` : '',
+    ...(s.powers ?? []).map((v) => `<div class="powerNote"><b>${v.name}</b> · ${v.text}</div>`),
     modifiers.length
       ? `<div class="spellMods">${modifiers.map((m) => `<span>${m}</span>`).join(' · ')}</div>`
       : '',
@@ -112,7 +120,9 @@ function bind(run, spell, button) {
   button.innerHTML = artwork(spell);
   button.setAttribute(
     'aria-label',
-    (spell.label ?? spell.name) + (spell.rank ? ', rank ' + spell.rank : ''),
+    (spell.label ?? spell.name) +
+      (spell.rank ? ', rank ' + spell.rank : '') +
+      (spell.evolution ? ', ' + spell.evolution.name : ''),
   );
   if (spell.control) {
     const label = document.createElement('span');

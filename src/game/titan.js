@@ -38,6 +38,8 @@ function interrupt(b) {
 
 function takeOff(b) {
   interrupt(b);
+  // Keep the aerial phase and both wardens targetable without a dormant rival.
+  if (b.echo) b.echo.hp = 0;
   b.stage = 1;
   b.hpFloor = b.max * 0.3;
   b.flight = { time: 0, next: 0.65, volley: 0 };
@@ -55,13 +57,13 @@ function summonWardens(b, spawn) {
       warden: true,
       summoner: b,
       color: i ? '#67dfff' : '#74ff99',
-      hp: 2800,
-      max: 2800,
+      hp: Math.round(2800 * game.rules.hp),
+      max: Math.round(2800 * game.rules.hp),
       s: 1.55,
       attack: i ? 2.45 : 0.9,
       pattern: 0,
       motion: 0,
-      speed: 2.35,
+      speed: 2.35 * game.rules.speed,
     });
     burst(w.x, w.z, w.color, 18);
     return w;

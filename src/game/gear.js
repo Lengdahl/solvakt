@@ -1,3 +1,4 @@
+import { lootOdds, titanChance } from './ascension.js';
 import { graveMagic, graveChill, shadow } from './classes.js';
 import { regions } from './constants.js';
 import { rand } from '../core/math.js';
@@ -167,7 +168,7 @@ export function legendaryGear(necro = false) {
 }
 
 // Use the last island's actual drop pools, excluding retired slot assignments.
-export const titanBonusChance = 0.4;
+export const titanBonusChance = titanChance(0);
 const titanPools = new Map(
   [2, 3].map((tier) => [
     tier,
@@ -183,8 +184,8 @@ const titanPools = new Map(
   ]),
 );
 
-export function titanLoot(gear, random = rand, necro = false) {
-  const bonusTier = random() < titanBonusChance ? 3 : 2;
+export function titanLoot(gear, random = rand, necro = false, ascension = 0) {
+  const bonusTier = random() < titanChance(ascension) ? 3 : 2;
   const rewards = [];
   for (const tier of [3, bonusTier]) {
     // Even a full collection should never see the same item twice in one chest.
@@ -205,6 +206,18 @@ export function titanLoot(gear, random = rand, necro = false) {
   return rewards;
 }
 
+// First-clear chests fill missing Legendary slots before giving alternative rolls.
+export function milestoneLoot(gear, necro = false, random = rand) {
+  const pool = titanPools.get(3).map((id) => relicId(id, necro));
+  const slots = new Set(gear.owned.filter((id) => itemOf(id).tier === 3).map((id) => itemOf(id).slot));
+  const missing = pool.filter((id) => !slots.has(itemOf(id).slot));
+  const fresh = pool.filter((id) => !gear.owned.includes(id));
+  const choices = missing.length ? missing : fresh.length ? fresh : pool;
+  const id = choices[Math.floor(random() * choices.length)];
+  if (fresh.length) gear.owned.push(id);
+  return { id, duplicate: !fresh.length, source: 'Ascension chest' };
+}
+
 export function gearStats(gear, necro = gear.worn.some((id) => itemOf(id)?.hollow)) {
   const result = necro
     ? { hp: 0, bonus: aspects.map(() => 0), minionPower: 0 }
@@ -219,7 +232,7 @@ export function gearStats(gear, necro = gear.worn.some((id) => itemOf(id)?.hollo
   return result;
 }
 
-export function rollLoot(gear, region, rank, random = rand, necro = false) {
+export function rollLoot(gear, region, rank, random = rand, necro = false, ascension = 0) {
   const pool = poolFor(region, rank);
   const missing = pool.filter(
     (slot) => !gear.owned.some((id) => itemOf(id).slot === slot && !!itemOf(id).hollow === necro),
@@ -228,9 +241,8 @@ export function rollLoot(gear, region, rank, random = rand, necro = false) {
   const slot = select(missing.length ? missing : pool);
   // Later bosses and harder islands improve rarity odds without locking out early drops.
   const roll = random(),
-    luck = region + rank;
-  const tier =
-    roll < 0.015 + 0.012 * luck ? 3 : roll < 0.11 + 0.045 * luck ? 2 : roll < 0.42 + 0.06 * luck ? 1 : 0;
+    odds = lootOdds(region, rank, ascension);
+  const tier = roll < odds.legendary ? 3 : roll < odds.epic ? 2 : roll < odds.rare ? 1 : 0;
   const options = gearRolls(necro).map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
   const fresh = options.filter((id) => !gear.owned.includes(id));
   const id = select(fresh.length ? fresh : options);

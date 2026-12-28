@@ -1,3 +1,4 @@
+import { summonEcho } from './ascension.js';
 import { setupTitan } from './titan.js';
 import { collectGear } from './progression.js';
 import { heal } from './gear.js';
@@ -17,6 +18,11 @@ function startBoss(spawn) {
   boss.s = [1.57, 1.8, 2.1][rank];
   boss.speed = [1.66, 1.86, 2.04][rank] * stage.pace;
   if (region === finale) setupTitan(boss);
+  boss.hp = boss.max = Math.round(boss.max * game.rules.bossHP);
+  if (boss.titan) boss.hpFloor = boss.max * 0.65;
+  boss.speed *= game.rules.speed;
+  boss.nextRift = game.time + 4;
+  summonEcho(game, boss, spawn);
   boss.attack = 1.35;
   boss.pattern = 0;
   boss.motion = 0;

@@ -1,3 +1,4 @@
+import { legendaryPower } from '../game/legendary.js';
 import { aspects, itemDye, minionDye, qualities } from '../game/gear.js';
 
 // Silhouette and engraved trim for each of the six equipment slots.
@@ -88,7 +89,8 @@ export function gearIcon(slot, item) {
   return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }
 export function itemInfo(item) {
-  return `<span class="itemInfo"><strong>${item.name}</strong>${item.hollow ? '<small class="setName">Hollow King · Necromancer</small>' : item.inherited ? '<small>Inherited · No set bonus</small>' : ''}<span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span>${item.minionPower ? `<span style="color:${minionDye}">+${item.minionPower}% Minion Power</span>` : ''}</span>`;
+  const power = legendaryPower(item);
+  return `<span class="itemInfo"><strong>${item.name}</strong>${item.hollow ? '<small class="setName">Hollow King · Necromancer</small>' : item.inherited ? '<small>Inherited · No set bonus</small>' : ''}<span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span>${item.minionPower ? `<span style="color:${minionDye}">+${item.minionPower}% Minion Power</span>` : ''}${power ? `<span class="powerNote">✦ <b>${power.name}</b> · ${power.text}</span>` : ''}</span>`;
 }
 export function lootLabel(item, duplicate) {
   return `<span class="lootLabel q${item.tier}">${gearIcon(item.slot, item)}<span>${qualities[item.tier]} · ${item.name}<small>${duplicate ? 'Already owned' : 'Added to Gear'}</small></span></span>`;

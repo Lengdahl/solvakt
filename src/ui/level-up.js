@@ -1,3 +1,5 @@
+import { evolved } from '../game/evolutions.js';
+import { chooseEvolution } from './evolutions.js';
 import { graveMagic, graveValues } from '../game/classes.js';
 import { itemOf, heal, aspects } from '../game/gear.js';
 import { lootLabel } from './gear-art.js';
@@ -14,7 +16,7 @@ function spellSlots(ranks, learned) {
     const s = learned[i];
     if (!s) return '<i class="emptySlot" aria-label="Empty slot"></i>';
     const label = s.name + ' · Rank ' + ranks[s.name];
-    return `<span class="${spellClass(s.school)}" aria-label="${label}" title="${label}">${iconArt(s.icon)}<b>${ranks[s.name]}</b></span>`;
+    return `<span class="${spellClass(s.school)}" aria-label="${label}" title="${label}">${iconArt(s.icon)}<b>${game.player.evolutions[s.name] ? '✦' : ranks[s.name]}</b></span>`;
   }).join('');
   return `<div class="runSlots"><strong>Spells ${learned.length}/${spellLimit}</strong>${icons}</div>`;
 }
@@ -42,8 +44,8 @@ function levelUp() {
       const rank = player.spellRanks[name] + 1;
       return `<button class="${spellClass(school)}" id="choice${k}">
       ${iconArt(icon)}<h3>${name}</h3>
-      <small>${aspects[school]} · ${role} · ${rank === 1 ? 'Learn' : 'Rank ' + rank + '/' + max}</small>
-      <span>${graveMagic[name] ? graveMagic[name].describe(graveValues(name, rank, game.soul)) : describe(rank)}</span></button>`;
+      <small>${aspects[school]} · ${role} · ${rank === 1 ? 'Learn' : 'Rank ' + rank + '/' + max + (rank === max ? ' · Evolve' : '')}</small>
+      <span>${graveMagic[name] ? graveMagic[name].describe(evolved(player, name, graveValues(name, rank, game.soul), game.powers, rank)) : describe(rank)}</span></button>`;
     })
     .join('');
   const loot = game.loot.find((drop) => !drop.shown);
@@ -61,13 +63,17 @@ function levelUp() {
   choices.forEach(
     (spell, k) =>
       ($('choice' + k).onclick = () => {
-        learnSpell(player, spell);
-        player.immune = Math.max(player.immune, 0.7);
-        playTone(720, 460, 0.19);
-        setMode('play');
-        updateHud();
+        if (!learnSpell(player, spell)) return;
+        if (player.spellRanks[spell.name] === spell.max) return chooseEvolution(spell, resume);
+        resume();
       }),
   );
+  function resume() {
+    player.immune = Math.max(player.immune, 0.7);
+    playTone(720, 460, 0.19);
+    setMode('play');
+    updateHud();
+  }
 }
 
 export { levelUp };

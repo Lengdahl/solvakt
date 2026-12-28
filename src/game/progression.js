@@ -1,3 +1,4 @@
+import { records, lastTier, milestone } from './ascension.js';
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
 import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
@@ -10,6 +11,7 @@ import {
   itemOf,
   legendaryGear,
   titanLoot,
+  milestoneLoot,
 } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -105,6 +107,7 @@ const profile = {
   },
   shroud: readGear(),
   map: 0,
+  ascensions: records(),
   gear: readGear(),
   earned: 1,
   ranks: talents.map(() => 0),
@@ -189,6 +192,7 @@ try {
     data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
       ? 'necromancer'
       : 'mage';
+  profile.ascensions = records(data?.ascensions);
   profile.gear = readGear(data?.gear);
   profile.shroud = readGear(data?.shroud ?? profile.gear, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
@@ -233,12 +237,19 @@ function saveProgress() {
   }
 }
 
+export const ascended = () => adminMode || profile.clears[finale];
+export const bestTier = (i) => profile.ascensions[profile.classId][i];
+export const unlockedTier = (i) =>
+  adminMode ? lastTier : ascended() && openRegion(i) ? Math.min(lastTier, bestTier(i) + 1) : 0;
+export const playableTier = (i, tier) =>
+  Number.isInteger(tier) && tier >= 0 && tier <= unlockedTier(i) ? tier : 0;
+
 export function collectGear(rank) {
   if (adminMode) return;
   const necro = profile.classId === 'necromancer';
   const gear = activeGear();
-  if (game.region === finale) game.loot.push(...titanLoot(gear, undefined, necro));
-  else game.loot.push(rollLoot(gear, game.region, rank, undefined, necro));
+  if (game.region === finale) game.loot.push(...titanLoot(gear, undefined, necro, game.tier));
+  else game.loot.push(rollLoot(gear, game.region, rank, undefined, necro, game.tier));
   saveProgress();
 }
 
@@ -262,6 +273,10 @@ function grant(n) {
 function recordRun(win, n) {
   if (adminMode) return false;
   const first = win && !profile.clears[game.region];
+  if (win && game.tier > bestTier(game.region) && playableTier(game.region, game.tier)) {
+    profile.ascensions[profile.classId][game.region] = game.tier;
+    if (milestone(game.tier)) game.loot.push(milestoneLoot(activeGear(), !!game.soul));
+  }
   if (win) profile.clears[game.region] = true;
   profile.scores[game.region] = Math.max(n, profile.scores[game.region]);
   grant(win ? (first ? 2 : 1) : 0);

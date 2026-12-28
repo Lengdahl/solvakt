@@ -22,7 +22,7 @@ Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities
 
 Spend up to **18 points** in one tree. The first talent in either outer branch unlocks its starting spell and its companion spell in level-up choices. To switch paths, refund the outer branch from the bottom up. Soulcraft stays learned. Reset Tree refunds all three branches.
 
-- **Summoning** begins with **Raise Dead**. Grave Guard sends two skeletons after the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Skull Pact starts your run with Soul Pyre.
+- **Summoning** begins with **Raise Dead**. Grave Guard sends two skeletons after the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Lord of the Dead and the Bone Legion evolution can raise the squad to eight. Skull Pact starts your run with Soul Pyre.
 - **Curses** begins with **Hexcraft**. Withering Hex drains life and amplifies Blood Moon against affected enemies. Blood Pact starts your run with Blood Moon. Curses and Summoning are mutually exclusive.
 - **Soulcraft** supports either branch. Soul Pact grants Soul Rend. Reap adds two targets and Blood Price doubles its base healing per hit.
 
@@ -57,7 +57,7 @@ Choose **Islands** or **Challenges** on the atlas. Swipe or scroll the stage row
 
 ### Skyvault
 
-Clear all four islands to unlock Skyvault under **Challenges**. Existing saves count. The Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pacts and the Necromancer’s starting spell count toward those five. Change your selection between attempts.
+Clear all four islands to unlock Skyvault under **Challenges**. Existing saves count. On Standard, the Prism Titan has 48,000 HP. You start at level 18 with your gear, talents and five max-rank spells. Pacts and the Necromancer’s starting spell count toward those five. Change your selection between attempts.
 
 | Element | Mechanic | How to survive |
 | --- | --- | --- |
@@ -73,15 +73,36 @@ Two markers on the Titan’s health bar show the upcoming phases. Each triggers 
 - **65% · Skyfire.** The Titan flies for 15 seconds. Keep attacking while moving out of the marked impact circles. Every fourth volley spreads into three fireballs, and the pace increases halfway through.
 - **30% · Healing wardens.** The Titan becomes immune and stops attacking. Thornweaver marks a green cross to escape. Jump the expanding blue wave from Rime Herald to avoid a chill. Each warden has 2,800 HP and heals the Titan for 216 HP per second. Killing one halves the healing. Killing both immediately breaks the shield. Your staff and spells automatically target the wardens within range.
 
-Faster wins earn higher scores. Each victory awards two Veilgarden items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
+Faster wins earn higher scores. On Standard, each victory awards two Veilgarden items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
+
+### Ascension
+
+Defeat the Prism Titan once to unlock **Ascension** above the name of every stage on the atlas. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for the current class. Both Necromancer paths share their records. Standard is always available.
+
+| Tier | Added challenge | Reward |
+| --- | --- | --- |
+| 1 | More elites from the first wave | Rare or better |
+| 2 | Bosses mark the same spot for two eruptions | Higher Epic and Legendary chances |
+| 3 | Slain elites and wardens leave frost traps | Epic or better |
+| 4 | An extra guardian fights alongside the boss | Higher Legendary chance |
+| 5 | Each stage gains its own pattern of ground hazards | Higher Legendary chance |
+| 6–10 | Haste, Winter or Frenzy changes by stage and tier | Higher Legendary chance at every tier |
+
+Each tier adds 20% of base boss health, 14% of base enemy health and 7% of base incoming damage. Move closer to the guardian you want to focus. The extra guardian disappears when the main boss falls or the Titan takes flight.
+
+Each island boss gains 6 percentage points of Legendary chance per tier. Skyvault keeps its guaranteed Legendary and its bonus Epic-or-better drop. The bonus Legendary chance rises from 40% on Standard to 95% at tier 10. The first victory at tiers **3, 6, 9 and 10** on each stage and class also awards a Legendary chest. It prioritizes slots that have no Legendary in the collection.
 
 ### Testing Legendary gear
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands and Skyvault are available. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary Veilgarden pieces and a copy of your current talent build. All ten Ascension tiers are available on every stage. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
+
+### Legendary powers
+
+Every equipped Legendary grants a named effect. Open Gear and select a slot to compare effects before swapping. Each class has eight powers across six slots. Weapons and headpieces have two possible powers depending on their element. Existing drops gain powers automatically. The action bar lists the powers affecting each spell.
 
 ### Collecting gear
 
@@ -109,6 +130,10 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 Open **Spellbook** from the atlas or pause menu. Pick either class, filter by school or healing, then select a spell and a rank. The book includes basic attack variants, both Necromancer paths, talent spells and level-up choices. Each page explains how to unlock the spell. Healing includes spells that restore health while dealing damage.
 
 The Spellbook shows base values for the selected spell rank at character level 1 and 100 HP. Gear, set bonuses, talents and buffs are excluded. Conditional effects are listed separately. When paused, learned spells appear first at their current ranks. The action bar still shows your actual combat values. Previewing a rank or another class leaves your build and run untouched. Press Escape to return.
+
+### Spell evolutions
+
+At maximum rank, choose one of two evolutions for the rest of the run. There are 38 paths across 19 upgradable spells. Evolutions keep the original slot, damage attribution and rank. A star on the action bar marks an evolved spell. In Skyvault, confirm all five paths together before the duel. The Spellbook lists both paths separately from the unmodified spell values.
 
 ### Learning spells
 

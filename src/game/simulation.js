@@ -1,3 +1,4 @@
+import { ascensionHazards } from './ascension.js';
 import { heal } from './gear.js';
 import { resolveBoss } from './encounters.js';
 import { waveSeconds, wavesPerBoss } from './constants.js';
@@ -68,6 +69,7 @@ function tick(dt) {
   movePlayer(dt);
   game.spells = game.spells.filter((e) => game.time - e.start < e.duration);
   updateWaves(dt);
+  ascensionHazards(game);
   updateSpells(dt);
   updateMeteors(game, dt);
   autoAttack(dt);

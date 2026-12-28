@@ -21,7 +21,7 @@ function bar(id, n) {
 
 function updateHud() {
   let player = game.player;
-  ui('level', 'Level ' + player.level);
+  ui('level', (game.tier ? 'A' + game.tier + ' · Lv ' : 'Level ') + player.level);
   ui('health', player.hp + ' / ' + player.max);
   bar('hp', player.hp / player.max);
   $('xp').parentElement.hidden = game.region === finale;
@@ -54,6 +54,7 @@ function updateHud() {
     ui(
       'bossName',
       game.boss.name +
+        (game.boss.echo?.hp > 0 ? ' + ' + game.boss.echo.name : '') +
         (game.boss.titan ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%' : ''),
     );
     bar('bossHP', game.boss.hp / game.boss.max);

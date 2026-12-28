@@ -107,7 +107,7 @@ test('Hollow King set thresholds use equipped pieces and keep active runs unchan
   assert.equal(game.soul.count, 1);
   assert.equal(game.player.max, 240);
 });
-test('Legion and a full set raise five guards with separate positions, cleave and life recovery', () => {
+test('Legion, the Legendary crown and a full set raise six guards with separate positions, cleave and life recovery', () => {
   setup('gravecaller', [0, 1, 9, 10, 2, 12, 14, 27], legendaryGear(true));
   const p = game.player;
   p.spellRanks['Grave Guard'] = 4;
@@ -117,13 +117,13 @@ test('Legion and a full set raise five guards with separate positions, cleave an
     game.time += 1 / 60;
     updateNecromancy(1 / 60);
   }
-  assert.equal(game.minions.length, 5);
-  assert.equal(new Set(game.minions.map((m) => m.offset)).size, 5);
+  assert.equal(game.minions.length, 6);
+  assert.equal(new Set(game.minions.map((m) => m.offset)).size, 6);
   assert.ok(p.hp > 70);
   assert.ok(game.damage['Soul Pyre'] > 0);
   assert.ok(game.foes.every((f) => f.hp < 5000));
   assert.ok(!('Ashwing' in p.spellRanks));
-  assert.equal(spellbook(game).find((s) => s.name === 'Grave Guard').count, 5);
+  assert.equal(spellbook(game).find((s) => s.name === 'Grave Guard').count, 6);
 });
 test('Curses can root five foes, heal once per pulse and empower Blood Moon without any summons', () => {
   setup('hexbinder', [6, 7, 21, 22, 8, 24, 26, 32], legendaryGear(true));
@@ -308,7 +308,7 @@ test('Grave Guard separates per-skeleton damage from a full volley and names the
   const html = tipContent(game, guard);
   assert.match(html, /paint soulArt/);
   assert.match(html, /39<\/b> damage per skeleton/);
-  assert.match(html, /156<\/b> full volley/);
+  assert.match(html, /195<\/b> full volley/);
   assert.match(html, /\+20% Raise Dead/);
   assert.match(html, /\+10% Hollow King/);
   assert.match(html, /\+50% Shadow gear/);
@@ -325,9 +325,9 @@ test('Withering Hex totals use unrounded damage, heal once per pulse and show ca
     spells.find((s) => s.name === 'Withering Hex'),
   );
   assert.match(hex, /47.13<\/b> damage per pulse/);
-  assert.match(hex, /235.63<\/b> per foe · all pulses/);
+  assert.match(hex, /282.75<\/b> per foe · all pulses/);
   assert.match(hex, /1.38 HP once per damaging pulse/);
-  assert.match(hex, /5 pulses over 3.25s/);
+  assert.match(hex, /6 pulses over 3.9s/);
   const mist = tipContent(
     game,
     spells.find((s) => s.name === 'Mistwalk'),

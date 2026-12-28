@@ -45,7 +45,11 @@ export function damageFor(run, amount, source, target) {
   if (school != null) amount *= 1 + (run.gear.bonus[school] + minionBonus(run.gear, source)) / 100;
   if (target) {
     if (target.dreadUntil > run.time && source !== graveChill.name) amount *= 1 + graveChill.bonus / 100;
-    if (source === 'Marrow Spike' && target.hp < target.max * 0.35) amount *= 1.4;
+    if (
+      source === 'Marrow Spike' &&
+      target.hp < target.max * (run.player?.evolutions?.['Marrow Spike'] === 'impale' ? 0.55 : 0.35)
+    )
+      amount *= 1.4;
     if (source === 'Blood Moon' && target.hexUntil > run.time)
       amount *= 1 + (run.soul?.moonBonus ?? 35) / 100;
     if (run.stats[10] && target.hp < 0.3 * target.max) amount *= 1.25;
@@ -55,7 +59,7 @@ export function damageFor(run, amount, source, target) {
   return amount * bossMultiplier(target);
 }
 
-function hit(f, amount, source) {
+function hit(f, amount, source, secondary = false) {
   if (!targetable(f)) return;
   amount = damageFor(game, amount, source, f);
   // Credit only health removed after bonuses. A finishing blow cannot inflate the report.
@@ -66,8 +70,24 @@ function hit(f, amount, source) {
   f.flash = 0.08;
   if (f.hp <= 0) {
     game.kills++;
+    if (game.powers?.boneWard && game.kills % 12 === 0) {
+      game.boneShield = true;
+      ripple(game.player, 1.8, '#be92ff');
+    }
+    if (
+      !secondary &&
+      game.powers?.winter &&
+      f.frozen > 0 &&
+      (source === 'Winter Bell' || source === 'Rime Needle')
+    ) {
+      ripple(f, 2.5, '#8bdfff');
+      for (const other of game.foes)
+        if (targetable(other) && dist(f, other) <= 2.5) hit(other, 25, source, true);
+    }
     burst(f.x, f.z, '#ffc25e', 8);
-    if (f.warden || f.titan) return dealt;
+    if (game.tier >= 3 && f.type === 2 && (f.warden || !f.summoner))
+      game.warnings.push({ x: f.x, z: f.z, r: 2.25, life: 1.3, full: 1.3, ice: true });
+    if (f.warden || f.titan || f.echo) return dealt;
     game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
     if (rand() < 0.024) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
   } else burst(f.x, f.z, '#ffe9b7', 2);
@@ -77,6 +97,14 @@ function hit(f, amount, source) {
 function hurt(n) {
   let player = game.player;
   if (player.immune > 0) return;
+  if (game.boneShield || (game.powers?.shelter && game.time >= game.wardReady)) {
+    game.boneShield = false;
+    game.wardReady = game.time + 18;
+    player.immune = 0.78;
+    ripple(player, 2.5, game.soul ? '#cb89ff' : '#ffce67');
+    hint((game.soul ? 'Ossuary' : 'Amber Heart') + ' · Blocked', 1.2);
+    return;
+  }
   if (game.soul?.ossify && game.foes.some((f) => targetable(f) && dist(f, player) <= 3)) n *= 0.85;
   if (game.soul?.lastStand && player.hp < player.max / 2) n *= 0.75;
   player.immune = 0.78;
@@ -84,7 +112,8 @@ function hurt(n) {
   game.shake = 0.34;
   player.hp = Math.max(
     0,
-    player.hp - Math.round(n * (1 + 0.095 * game.region) * (1 - 0.1 * game.stats[5])),
+    player.hp -
+      Math.round(n * (game.rules?.damage ?? 1) * (1 + 0.095 * game.region) * (1 - 0.1 * game.stats[5])),
   );
   if (game.stats[18]) {
     ripple(player, 4, '#70faad');
@@ -113,7 +142,15 @@ export function strongest(run, origin, range, exclude = null) {
     if (f === exclude || !targetable(f)) continue;
     const d = dist(origin, f);
     if (d >= range) continue;
-    if (f.type === 3) return f;
+    // When two guardians fight together, moving closer lets the player focus either.
+    if (f.type === 3) {
+      if (best?.type !== 3 || d < nearestDistance) {
+        best = f;
+        nearestDistance = d;
+      }
+      continue;
+    }
+    if (best?.type === 3) continue;
     if (!best || f.hp > best.hp || (f.hp === best.hp && d < nearestDistance)) {
       best = f;
       nearestDistance = d;
@@ -142,7 +179,7 @@ function resolveWarnings(dt) {
       ripple(w, w.r, w.ice ? '#55e3ff' : '#ff5e30');
       burst(w.x, w.z, w.ice ? '#b9f4ff' : '#ff7650', 24);
       if (player.y < 0.48 && dist(w, player) < w.r && player.immune <= 0) {
-        if (w.ice) {
+        if (w.ice || game.rules?.frost) {
           player.chillUntil = game.time + 2.25;
           hint('Chilled · Movement slowed', 2.25);
         }

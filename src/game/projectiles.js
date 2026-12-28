@@ -1,9 +1,9 @@
-import { staffSpell } from './gear.js';
+import { staffSpell, heal } from './gear.js';
 import { boltDamage, boltDelay, boltRange } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { PI, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
-import { hit, strongest, targetable } from './combat.js';
+import { hit, strongest, targetable, ripple } from './combat.js';
 import { magePose } from '../render/animation.js';
 import { camYaw } from '../render/camera.js';
 
@@ -37,6 +37,10 @@ function autoAttack(dt) {
       player.cd = boltDelay(game.stats);
       playTone(850, 210, 0.117, 0.014, 'triangle');
       player.casts++;
+      if (player.casts % 3 === 0) {
+        if (game.powers?.inferno) fire(target, 1);
+        if (game.powers?.siphon) heal(game, 2);
+      }
       for (let k = 0; k <= (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++) fire(target, k);
     }
   }
@@ -69,7 +73,33 @@ function updateShots(dt) {
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      hit(f, game.staff.power ?? boltDamage, staffSpell);
+      const power = game.staff.power ?? boltDamage;
+      hit(f, power, staffSpell);
+      if (
+        game.powers?.reap &&
+        targetable(f) &&
+        f.type !== 3 &&
+        !f.warden &&
+        !f.summoner &&
+        f.hp < f.max * 0.2
+      ) {
+        ripple(f, 1.2, '#ac73ff');
+        hit(f, f.max, staffSpell);
+      }
+      if (game.powers?.arc) {
+        const other = strongest(game, f, 4, f);
+        if (other) {
+          const end = [other.x, enemyHeight(other), other.z];
+          game.spells.push({
+            kind: 'impact',
+            start: game.time,
+            duration: 0.26,
+            hitPoint: end,
+            trail: [hitPoint, end],
+          });
+          hit(other, power * 0.55, staffSpell);
+        }
+      }
       b.life = 0;
       continue;
     }

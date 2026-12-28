@@ -1,3 +1,5 @@
+import { aftershock } from './aftershocks.js';
+import { evolved } from './evolutions.js';
 import { playTone } from '../core/audio.js';
 import { cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -22,14 +24,18 @@ function link(from, target, source) {
 // drop loot or count toward a wave. Each squad shares one visible attack timer.
 function guards(target, { count, power }) {
   const { minions, player: p } = game;
+  const knight = p.evolutions?.['Grave Guard'] === 'knight';
+  if (minions.length > count) minions.length = count;
   while (minions.length < count) {
-    const offset = [-1, 1, 0, -2, 2][minions.length];
+    const index = minions.length;
+    const offset = [-1, 1, 0][index] ?? (index % 2 ? -1 : 1) * Math.ceil(index / 2);
     const ally = { x: p.x + offset * 1.12, z: p.z - 0.8, offset, angle: p.a, stride: 0, swing: 0 };
     minions.push(ally);
     ripple(ally, 0.7, '#47caa9');
   }
+  for (const m of minions) m.knight = knight;
   if (!target) return false;
-  const ready = minions.filter((m) => dist(m, target) <= 1.4 + 0.45 * target.s);
+  const ready = minions.filter((m) => dist(m, target) <= (knight ? 2.45 : 1.4) + 0.45 * target.s);
   if (!ready.length) return false;
   let landed = false;
   for (const m of ready) {
@@ -49,8 +55,9 @@ function guards(target, { count, power }) {
 function advanceGuards(dt, target) {
   const p = game.player;
   for (const m of game.minions) {
+    const spacing = game.minions.length > 5 ? (2 * Math.PI) / game.minions.length : 1.22;
     const a = target
-      ? Math.atan2(p.x - target.x, p.z - target.z) + m.offset * 1.22
+      ? Math.atan2(p.x - target.x, p.z - target.z) + m.offset * spacing
       : p.a + m.offset * 1.16;
     const r = target ? 0.68 + 0.35 * target.s : 1.55;
     const anchor = target || p;
@@ -79,10 +86,13 @@ function echo(target, power, name, reach) {
 function cast(name, target, values) {
   if (name === 'Grave Guard') return guards(target, values);
   const p = game.player;
+  const path = p.evolutions?.[name];
   if (name === 'Mistwalk') {
     if (!p.moving || p.dash > 0) return false;
     p.windUntil = game.time + values.duration;
     p.windSpeed = values.speed;
+    if (path === 'veil') p.immune = Math.max(1.2, p.immune);
+    if (path === 'mist') p.chillUntil = 0;
     ripple(p, 1.8, '#8562cd');
     return true;
   }
@@ -93,28 +103,47 @@ function cast(name, target, values) {
     const victims = [
       target,
       ...game.foes
-        .filter((f) => f !== target && targetable(f) && dist(f, target) <= 5)
+        .filter((f) => f !== target && targetable(f) && dist(f, target) <= (path === 'web' ? 7 : 5))
         .sort((a, b) => dist(a, target) - dist(b, target))
         .slice(0, (values.targets ?? 3) - 1),
     ];
     for (const f of victims) {
       link(drain || f === target ? from : [target.x, 1, target.z], f, name);
+      if (!drain && game.powers?.clutch && f.type !== 3 && !f.warden)
+        f.root = Math.max(f.root || 0, 1.5);
       if (hit(f, values.power, name) > 0 && drain) heal(game, values.heals);
     }
+    if (path === 'return' && targetable(target)) hit(target, values.power * 0.65, name);
   } else if (name === 'Marrow Spike') {
     link(from, target, name);
     effect('marrowSpike', 0.52, { x: target.x, z: target.z, r: 0.48 });
     hit(target, values.power, name);
+    if (path === 'bones' || game.powers?.clutch) {
+      const other = strongest(game, target, 5, target);
+      if (other) {
+        link(from, other, name);
+        effect('marrowSpike', 0.52, { x: other.x, z: other.z, r: 0.48 });
+        hit(other, values.power * ((path === 'bones' ? 1 : 0) + (game.powers?.clutch ? 0.45 : 0)), name);
+      }
+    }
   } else if (name === 'Funeral Flame' || name === 'Bone Prison') {
     const prison = name === 'Bone Prison';
+    if (path === 'crush') aftershock(name, target, values, 0.8, 1, 0.7, '#cd80ff');
+    if (path === 'embers') aftershock(name, target, values, 0.75, 1, 0.65, '#ff8156');
+    if (!prison && game.powers?.coals) aftershock(name, target, values, 0.5, 2, 0.15, '#ff5634');
     effect(prison ? 'boneSpikes' : 'pyreRing', 0.82, { x: target.x, z: target.z, r: values.radius });
     for (const f of game.foes) {
       if (!targetable(f) || dist(f, target) > values.radius) continue;
       if (prison) f.root = Math.max(f.root || 0, f.type === 3 ? 0.4 : values.hold);
-      if (hit(f, values.power, name) > 0 && !prison && f.hp <= 0) heal(game, 1);
+      if (hit(f, values.power, name) > 0 && !prison && f.hp <= 0) heal(game, values.killHeal ?? 1);
     }
   } else if (name === 'Soul Pyre') {
     const skull = game.skull;
+    if (path === 'pyres') {
+      ripple(target, 2.8, '#ff8752');
+      for (const f of game.foes)
+        if (f !== target && targetable(f) && dist(f, target) <= 2.8) hit(f, values.power * 0.5, name);
+    }
     link([skull.x, skull.y, skull.z], target, name);
     burst(target.x, target.z, '#ff564f');
     if (hit(target, values.power, name) > 0 && game.soul.bounce)
@@ -122,18 +151,20 @@ function cast(name, target, values) {
     playTone(470, 92, 0.24, 0.025);
   } else if (name === 'Withering Hex') {
     const nearby = game.foes
-      .filter((f) => f !== target && targetable(f) && dist(target, f) <= 3.6)
+      .filter((f) => f !== target && targetable(f) && dist(target, f) <= (path === 'plague' ? 6 : 3.6))
       .sort((a, b) => dist(a, target) - dist(b, target))
       .slice(0, values.targets - 1);
     const victims = [target, ...nearby];
     const duration = values.hits * 0.65;
     for (const f of victims) {
-      f.hexUntil = game.time + duration;
+      f.hexUntil = Math.max(f.hexUntil || 0, game.time + duration);
       if (game.soul.root) f.root = Math.max(f.root || 0, f.type === 3 ? 0.4 : 1.5);
     }
     effect('hex', duration, { victims, ...values, ticks: 0 });
     playTone(370, 87, 0.48, 0.028, 'triangle');
   } else if (name === 'Blood Moon') {
+    if (path === 'pool') aftershock(name, target, values, 0.6, 3, 0.2, '#ee245b', true);
+    if (game.powers?.coals) aftershock(name, target, values, 0.5, 2, 0.15, '#ff5634');
     effect('bloodMoon', 0.95, {
       x: target.x,
       z: target.z,
@@ -173,7 +204,7 @@ export function updateNecromancy(dt) {
     if (!ranks[name]) continue;
     const left = (p.cooldowns[name] = Math.max(0, (p.cooldowns[name] || 0) - dt));
     if (left) continue;
-    const values = graveValues(name, ranks[name], game.soul);
+    const values = evolved(p, name, graveValues(name, ranks[name], game.soul), game.powers);
     if (cast(name, strongest(game, p, spellRange), values)) p.cooldowns[name] = values.delay;
   }
   for (const e of game.spells) {

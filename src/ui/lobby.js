@@ -1,3 +1,4 @@
+import { tierMenu, chosenTier } from './ascension.js';
 import { heroes } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
@@ -5,6 +6,8 @@ import { mode, setRun } from '../core/session.js';
 import { stages, regions, finale, waveCount } from '../game/constants.js';
 import {
   adminMode,
+  ascended,
+  bestTier,
   activeGear,
   freePoints,
   openRegion,
@@ -50,10 +53,16 @@ function showMap(i, remember = false) {
   }
   $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('scenery').className = r.art || 'shrine';
+  const tier = chosenTier(i);
+  const selector =
+    ascended() && !locked
+      ? `<button id="ascend" aria-label="Choose Ascension difficulty">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾</button>`
+      : `<span>${r.difficulty}</span>`;
   const format = i === finale ? 'Boss duel' : `${waveCount} waves · ${r.bosses.length} bosses`;
   $('mapDetails').innerHTML = `
-    <div class="eyebrow"><span>${r.difficulty}</span><i></i>${format}</div>
-    <h2>${r.name}</h2><p>${r.info}</p>${stageStats(i)}`;
+    <div class="eyebrow">${selector}<i></i>${format}</div>
+    <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Win to unlock Ascension.' : ''}</p>${stageStats(i)}`;
+  if (ascended() && !locked) $('ascend').onclick = () => tierMenu(i, menu);
   if (adminMode) {
     $('leaveTest').onclick = () => {
       const url = new URL(location.href);
@@ -66,7 +75,9 @@ function showMap(i, remember = false) {
     : i === finale
       ? 'Clear all islands first.'
       : 'Clear ' + stages[i - 1].name + ' first.';
-  const label = locked ? 'Locked' : adminMode ? 'Start Test' : 'Start Run';
+  const label = locked
+    ? 'Locked'
+    : (adminMode ? 'Start Test' : 'Start Run') + (tier ? ' · A' + tier : '');
   $('start').disabled = locked;
   $('start').innerHTML = symbolFor(locked ? 'lockIcon' : 'playIcon') + '<span>' + label + '</span>';
   $('start').setAttribute('aria-label', locked ? 'Locked. ' + requirement : label + ' in ' + r.name);
@@ -84,7 +95,7 @@ function stageCard(i, indices) {
   card.className = 'destination ' + (r.art || 'shrine') + (locked ? ' closed' : '');
   card.setAttribute('aria-label', [r.name, status, r.difficulty].join(', '));
   card.innerHTML = `<span class="thumbnail"></span>
-    <span class="caption">${r.name}<small>${r.difficulty}</small></span>
+    <span class="caption">${r.name}<small>${bestTier(i) ? 'Ascension ' + bestTier(i) + ' cleared' : r.difficulty}</small></span>
     ${locked ? symbolFor('lockIcon') : cleared ? symbolFor('cup') : ''}`;
   card.onclick = () => showMap(i, true);
   card.onkeydown = (e) => {
@@ -191,6 +202,7 @@ function showHelp() {
         : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
+      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Ascension</b> opens on all stages after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. Each class climbs separately. Clear tiers 3, 6, 9 and 10 for one extra Legendary per stage and class, prioritizing missing slots.' +
       '</p></div>' +
       button('Back', 'back'),
     'How to Play',

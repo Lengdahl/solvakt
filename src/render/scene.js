@@ -212,7 +212,7 @@ function renderScene(game) {
         ? titan
         : f.drake
           ? hatchling
-          : creatures[regionId][f.type === 3 ? 3 + f.rank : f.type];
+          : creatures[f.island ?? regionId][f.type === 3 ? 3 + f.rank : f.type];
     const bossPose = f.warden ? wardenPose(f) : f.type === 3 ? guardianPose(f, body) : null;
     mesh(
       body,
@@ -235,7 +235,7 @@ function renderScene(game) {
       0.03 + (m.moving ? 0.055 * Math.abs(sin(m.stride)) : 0),
       m.z,
       m.angle,
-      0.97,
+      m.knight ? 1.64 : 0.97,
       false,
       false,
       guardPose(m),
@@ -277,7 +277,7 @@ function renderScene(game) {
   }
   for (let f of foes) {
     let q = point(f.x, f.s * (f.warden ? 2.12 : 1.65) + 0.3, f.z);
-    if (!q || f.type === 3) continue;
+    if (!q || (f.type === 3 && !f.echo)) continue;
     let [x, y, k] = q,
       w = clamp(k * f.s * 0.98, 19, 66);
     ctx.fillStyle = '#210f24';
@@ -286,6 +286,27 @@ function renderScene(game) {
     ctx.fillRect(x - w / 2, y - 1, (w * f.hp) / f.max, 3);
   }
   if (p.immune > 0) ring(p.x, p.z, 0.76, '#67fcff', 0.014);
+  if (game.boneShield || (game.powers?.shelter && t >= game.wardReady)) {
+    for (const a of [0, PI])
+      sweep(
+        p.x,
+        p.y + 0.22,
+        p.z,
+        0.83,
+        a + t * 2,
+        2.1,
+        0.28,
+        game.soul ? '#ce91ff' : '#ffce67',
+        0.033,
+        0.78,
+      );
+  }
+  for (const e of game.spells) {
+    if (e.kind === 'aftershock' && e.count > 0) {
+      ring(e.x, e.z, e.r, e.color + 'aa', 0.017, e.color + '20');
+      sweep(e.x, 0.08, e.z, e.r * 0.94, t * 3, 2.2, 0.16, e.color, 0.031, 0.72);
+    }
+  }
   if (arena - hyp(p.x, p.z) < 9) ring(0, 0, arena, '#ffbe61d6', 0.024);
   for (let d of drops) {
     let q = point(d.x, 0.38 + 0.1 * sin(t * 4 + d.x), d.z);
@@ -332,7 +353,7 @@ function renderScene(game) {
   }
   if (game.boss) drawObjective(game.boss, p, t);
   if (game.boss?.cast) drawAttack(game.boss);
-  for (const w of foes) if (w.warden && w.cast) drawAttack(w);
+  for (const w of foes) if ((w.warden || w.echo) && w.cast) drawAttack(w);
   for (let w of warnings) {
     ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
     ring(

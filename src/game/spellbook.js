@@ -1,3 +1,4 @@
+import { evolution, evolved } from './evolutions.js';
 import { graveMagic, graveValues, graveChill } from './classes.js';
 import { dist } from '../core/math.js';
 import {
@@ -31,19 +32,29 @@ import { learnedSpells } from './upgrades.js';
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
 
 // Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
-function runSpell(s, p, stats, rank, soul) {
+function runSpell(s, p, stats, rank, soul, powers) {
   const name = s.name;
+  const path = p.evolutions?.[name];
   if (graveMagic[name]) {
-    const values = graveValues(name, rank, soul);
+    const values = evolved(p, name, graveValues(name, rank, soul), powers);
     return {
       ...values,
       remaining: () => p.cooldowns[name] ?? 0,
-      text: graveMagic[name].tip(values, soul),
+      text:
+        path === 'focus'
+          ? 'Drain the strongest foe in range.'
+          : path === 'knight'
+            ? 'One Grave Knight hunts the strongest foe.'
+            : path === 'web'
+              ? 'Strike the strongest foe and up to five others.'
+              : path === 'plague'
+                ? `Curse up to ${values.targets} foes for ${values.hits} pulses.`
+                : graveMagic[name].tip(values, soul),
       range: name === 'Mistwalk' ? undefined : spellRange,
     };
   }
   if (name === 'Falling Sun')
-    return {
+    return evolved(p, name, {
       power: meteorPower(rank),
       radius: meteorRadius(rank),
       castRange: spellRange,
@@ -51,10 +62,10 @@ function runSpell(s, p, stats, rank, soul) {
       remaining: () => p.meteor,
       unit: 'at the center',
       text: 'Drop a meteor on a group. Damage fades toward the edge.',
-    };
+    });
   if (s.talent != null) {
     const j = spellIds.indexOf(s.talent);
-    return {
+    return evolved(p, name, {
       power: spellPower(j, rank),
       castRange: j === 1 ? undefined : spellRange,
       radius: j === 1 ? 5 : undefined,
@@ -69,11 +80,11 @@ function runSpell(s, p, stats, rank, soul) {
           : 'Send a phoenix through a line of enemies.',
         'Drain nearby foes.' + (stats[17] ? ' Root Bind also holds them in place.' : ''),
         (stats[23] ? 'Trident fires three piercing spears.' : 'Fire a piercing spear.') +
-          ' Freeze enemies for 1.4s, briefly against bosses.',
+          (path === 'ice' ? '' : ' Freeze enemies for 1.4s, briefly against bosses.'),
       ][j],
-    };
+    });
   }
-  const values = wildMagic[name](rank);
+  const values = evolved(p, name, wildMagic[name](rank));
   const spell = { ...values, remaining: () => p.cooldowns[name] ?? 0 };
   switch (name) {
     case 'Cinder Brand':
@@ -82,12 +93,16 @@ function runSpell(s, p, stats, rank, soul) {
         unit: 'per burn',
         hits: values.pulses,
         range: spellRange,
-        text: 'Burn the strongest foe in range four times. Bosses take priority.',
+        text:
+          'Burn the strongest foe in range ' +
+          (values.pulses === 4 ? 'four' : 'six') +
+          ' times. Bosses take priority.',
       };
     case 'Glacial Lance':
       return {
         ...spell,
         unit: 'per hit',
+        freezes: path === 'shard',
         range: spellRange,
         text: 'Strike the strongest foe in range. Bosses take priority.',
       };
@@ -143,7 +158,8 @@ export function spellbook(run) {
         rank,
         max: s.max,
         kind: 'Auto',
-        ...runSpell(s, p, stats, rank, run.soul),
+        ...runSpell(s, p, stats, rank, run.soul, run.powers),
+        evolution: evolution(p, s.name),
       });
   }
   for (const [j, id] of [14, 20, 26].entries()) {
@@ -236,6 +252,7 @@ export function spellbook(run) {
   );
   return slots.map((s) => ({
     ...s,
+    powers: Object.values(run.powers || {}).filter((v) => v.spells.includes(s.name)),
     school: s.school ?? damageSchool(s.name, run.staff) ?? (s.heals ? 3 : null),
   }));
 }
@@ -308,10 +325,12 @@ export function spellDetails(
         '+' + frozenBonus(s.name, stats) + '% vs frozen foes' + (stats[25] ? ' including Thin Ice' : ''),
       );
     else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
-    if (s.name === 'Marrow Spike') conditions.push('+40% below 35% HP');
+    if (s.name === 'Marrow Spike')
+      conditions.push(s.evolution?.id === 'impale' ? '+40% below 55% HP' : '+40% below 35% HP');
     if (s.name === 'Blood Moon') conditions.push('+' + (s.moonBonus ?? 35) + '% vs cursed foes');
     let healing;
-    if (s.name === 'Funeral Flame') healing = `+${formatValue(healingFor(run, 1))} HP per kill`;
+    if (s.name === 'Funeral Flame')
+      healing = `+${formatValue(healingFor(run, s.killHeal ?? 1))} HP per kill`;
     if (s.name === 'Grave Guard' && run.soul?.bond)
       healing = `+${formatValue(healingFor(run, 1))} HP per damaging volley`;
     if (s.name === 'Withering Hex')

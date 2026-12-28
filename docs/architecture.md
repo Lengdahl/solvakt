@@ -67,6 +67,12 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 [animation.js](../src/render/animation.js) computes the mage pose, including the staff tip. [Projectiles](../src/game/projectiles.js) use that position when they launch. Keep the two in sync when changing the model or the casting animation.
 
+## Ascension and loadouts
+
+[Ascension rules](../src/game/ascension.js) supply the same tier multipliers and reward thresholds to [the atlas](../src/ui/ascension.js) and combat. Only the highest clear per class and stage persists. The main guardian owns objectives, drops and victory. Its companion has a separate attack clock and pauses during objectives.
+
+[Legendary powers](../src/game/legendary.js) are resolved from worn IDs at run start. [Evolutions](../src/game/evolutions.js) are stored on the current player. The [evolution picker](../src/ui/evolutions.js) handles both the level-up prompt and the full duel loadout. Keep numerical changes in `evolved` so tooltips and attacks agree. [Aftershocks](../src/game/aftershocks.js) record ground position at cast time and credit each pulse to the original spell.
+
 ## Skyvault
 
 The atlas and save arrays use `stages`. Wave encounters and gear tables use the four islands in `regions`. Skyvault occupies the `finale` index. Preserve that save slot or migrate it when adding islands.

@@ -1,0 +1,313 @@
+#ascend {
+  color: #ffe2a4;
+  background: linear-gradient(115deg, #492346eb, #171935e6);
+  box-shadow:
+    inset 0 0 0 3px #160e2a99,
+    0 2px 16px #2c0a5388;
+  border: 1px solid #ffc475c9;
+  font-weight: bold;
+  font-size: clamp(14px, 1.1vw, 21px);
+  border-radius: 4px;
+  padding: 8px 14px;
+}
+#ascend:hover,
+.tierTrack button:hover,
+.evoRow button:hover {
+  filter: brightness(1.35);
+}
+#panel.tierPanel,
+#panel.evoPanel {
+  background:
+    radial-gradient(ellipse at 50% -5%, #46345e 0, transparent 58%),
+    linear-gradient(150deg, #142c40, #0c1022);
+  min-width: 0;
+  width: min(745px, calc(100vw - 42px));
+  padding: clamp(20px, 3vw, 34px);
+}
+#panel.tierPanel h2,
+#panel.evoPanel h2 {
+  margin-bottom: 5px;
+}
+.tierTop,
+.tierGoal {
+  font-size: 14px;
+  color: #d9d3ef;
+}
+.tierTrack,
+.tierStats,
+.tierLoot > div,
+.tierActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.tierTrack {
+  margin: 21px auto 16px;
+  flex-wrap: wrap;
+}
+.tierTrack button {
+  height: 43px;
+  min-width: 42px;
+  padding-inline: 8px;
+  border: 1px solid #957189;
+  color: #f3eaff;
+  background: #251c37;
+  font-weight: 700;
+  border-radius: 4px;
+}
+.tierTrack .sealed {
+  color: #a5a1b7;
+  background: repeating-linear-gradient(130deg, #171932 0 4px, #201e37 4px 7px);
+  border-color: #605878;
+}
+.tierTrack .won {
+  color: #7ef0c9;
+  border-color: #509d9d;
+}
+.tierTrack button[aria-pressed='true'] {
+  color: #311835;
+  background: linear-gradient(#ffebba, #e29d52);
+  border-color: #fff2b7;
+  box-shadow: 0 0 16px #ffbf5033;
+}
+#tierInfo {
+  background: #050e20a1;
+  border: 1px solid #cca2e644;
+  padding: 16px;
+  text-align: left;
+}
+#tierInfo h3 {
+  color: #ffe2ac;
+  text-align: center;
+  font-size: 23px;
+}
+.tierStats {
+  padding: 10px 0;
+  font-size: 14px;
+  gap: 16px;
+  text-align: center;
+  color: #ddd9ee;
+}
+#tierInfo ul {
+  margin: 3px 0 12px;
+  padding-left: 22px;
+  line-height: 1.55;
+  font-size: 15px;
+  color: #dfeafa;
+}
+#tierInfo li::marker {
+  color: #c48efa;
+}
+.tierLoot {
+  padding: 12px;
+  border-block: 1px solid #dcb48042;
+  text-align: center;
+  background: #291c2c75;
+}
+#tierInfo .tierLoot h3 {
+  font-size: 14px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #ffbe72;
+}
+.tierLoot > div {
+  margin: 9px 0;
+  justify-content: space-evenly;
+}
+.tierLoot span,
+.tierLoot p,
+.tierLoot strong {
+  font-size: 14px;
+}
+.tierLoot b {
+  display: block;
+  font-size: 21px;
+  margin-top: 3px;
+}
+.tierLoot strong {
+  color: #92eecd;
+}
+#tierInfo .tierGoal {
+  color: #d8b7ff;
+  text-align: center;
+  margin-top: 12px;
+}
+#panel .tierActions {
+  margin: 16px 0 0;
+  gap: 16px;
+}
+#panel .tierActions button {
+  margin: 0;
+  height: 48px;
+  max-width: 64%;
+  width: 265px;
+  font-size: 16px;
+}
+#panel .tierActions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#panel .evolveCards button {
+  border: 1px solid #ffc171c4;
+  box-shadow: inset 0 0 0 4px #0e16267d;
+}
+.duelPaths {
+  display: grid;
+  gap: 7px;
+  margin: 17px 0;
+}
+.evoRow {
+  display: grid;
+  grid-template-columns: 125px 1fr 1fr;
+  gap: 6px;
+  align-items: stretch;
+}
+.evoRow h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 15px;
+  color: var(--hue);
+}
+.evoRow .paint {
+  width: 37px;
+  height: 37px;
+}
+.evoRow button {
+  text-align: left;
+  display: block;
+  padding: 10px;
+  color: #bcd1dd;
+  font-size: 14px;
+  line-height: 1.35;
+  border: 1px solid #79819670;
+  background: #081729b5;
+  border-radius: 4px;
+}
+.evoRow button strong {
+  display: block;
+  font-size: 16px;
+  color: #ece9d8;
+  margin-bottom: 3px;
+}
+.evoRow button[aria-pressed='true'] {
+  background: linear-gradient(110deg, var(--fog), #0b172b);
+  border-color: var(--hue);
+  color: white;
+}
+.evoRow button[aria-pressed='true'] strong {
+  color: var(--hue);
+}
+.evoRow button[aria-pressed='true'] strong:before {
+  content: '✓ ';
+}
+#spellSlots button .evolved {
+  color: #ffdc76;
+  text-shadow: 0 0 6px #ff731b;
+}
+.itemInfo .powerNote,
+.powerNote {
+  font-size: 13px;
+  color: #ffd9a1;
+  line-height: 1.35;
+  margin-top: 5px;
+}
+.bookPaths {
+  border-top: 1px solid #d39f5c55;
+  padding-top: 12px;
+  margin: 14px 0;
+}
+.bookPaths h4 {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f6cb83;
+}
+#panel .bookPaths p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  #ascend {
+    font-size: 13px;
+    letter-spacing: 0;
+    padding: 7px 8px;
+    white-space: nowrap;
+  }
+  .eyebrow:has(#ascend) {
+    letter-spacing: 0.06em;
+    gap: 7px;
+    font-size: 11px;
+  }
+  #panel.tierPanel,
+  #panel.evoPanel {
+    padding: 18px 12px;
+  }
+  .tierTrack {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin: 10px 0;
+  }
+  .tierTrack button {
+    min-width: 0;
+    height: 36px;
+  }
+  .tierTrack button:first-child {
+    grid-column: 1/-1;
+  }
+  #tierInfo {
+    padding: 10px;
+  }
+  #tierInfo ul {
+    font-size: 14px;
+  }
+  .tierStats {
+    gap: 7px;
+    font-size: 13px;
+  }
+  #panel .tierActions .primary {
+    font-size: 14px;
+    letter-spacing: 0.03em;
+  }
+  .tierStats b {
+    display: block;
+  }
+  .tierLoot {
+    padding: 8px 2px;
+  }
+  .tierLoot b {
+    font-size: 17px;
+  }
+  .tierLoot span,
+  .tierLoot p,
+  .tierLoot strong {
+    font-size: 13px;
+  }
+  .evoRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .evoRow h3 {
+    grid-column: 1/-1;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 9px;
+  }
+  .evoRow .paint {
+    width: 30px;
+    height: 30px;
+  }
+  .evoRow button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .evoRow button strong {
+    font-size: 14px;
+  }
+  .duelPaths {
+    gap: 15px;
+  }
+}

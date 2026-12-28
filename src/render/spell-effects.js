@@ -350,7 +350,7 @@ function drawMagic(game, pose) {
     if (e.kind === 'bloom') bloom(game.player, age, u);
     if (e.kind === 'briars') briars(e, u);
     if (e.magic) drawTalentSpell(e, age, u, game.player);
-    if (e.kind === 'meteor') drawMeteor(e, age);
+    if (e.kind === 'meteor' && age >= (e.wait || 0)) drawMeteor(e, age - (e.wait || 0));
     if (e.kind === 'frost') frostSpell(e, age, u);
     if (e.kind === 'blink') blinkSpell(e, age, u);
     if (e.kind === 'lance') lance(e, u);

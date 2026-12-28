@@ -279,7 +279,7 @@ function bossTurn(b, dt, angle) {
   b.motion += dt;
   if (b.trial || b.exposed > 0) return true;
   if (!b.cast) {
-    b.attack -= dt * (b.enraged > 0 ? 2 : 1);
+    b.attack -= dt * (b.enraged > 0 ? 2 : 1) * (game.rules?.recovery ?? 1);
     if (b.attack > 0 || (!b.titan && b.root > 0)) return false;
     beginAttack(b, angle);
     if (b.trial) return true;
@@ -291,6 +291,7 @@ function bossTurn(b, dt, angle) {
     b.cast = null;
     b.lift = 0;
     if (b.warden) b.attack = b.name === 'Thornweaver' ? 2.35 : 1.85;
+    else if (b.echo) b.attack = 2.8;
     else if (b.titan) b.attack = b.stage === 2 || b.hp < b.max / 2 ? 0.62 : 0.94;
     else b.attack = (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
   }

@@ -1,3 +1,5 @@
+import { aftershock } from './aftershocks.js';
+import { evolved } from './evolutions.js';
 import { playTone } from '../core/audio.js';
 import { heal } from './gear.js';
 import { dist } from '../core/math.js';
@@ -12,10 +14,13 @@ function effect(kind, origin, duration, data) {
 // Utility spells can trigger without any enemies. Waiting does not start a cooldown.
 function cast(name, values) {
   const p = game.player;
+  const path = p.evolutions?.[name];
   if (name === 'Windstride') {
     if (!p.moving || p.dash > 0) return false;
     p.windUntil = game.time + values.duration;
     p.windSpeed = values.speed;
+    if (path === 'gust') p.dashCD = 0;
+    if (path === 'wind') p.chillUntil = 0;
     effect('wind', p, values.duration, {});
     playTone(270, 940, 0.33, 0.022, 'triangle');
     return true;
@@ -34,19 +39,26 @@ function cast(name, values) {
     name === 'Briar Snare' ? nearest(p, new Set(), spellRange) : strongest(game, p, spellRange);
   if (!target) return false;
   if (name === 'Glacial Lance') {
-    effect('lance', target, 0.38, {
-      from: [p.x, p.y + 1.5, p.z],
-      to: [target.x, 0.2 + 0.9 * target.s + (target.lift || 0), target.z],
-    });
-    hit(target, values.power, name);
+    const second = path === 'fork' ? strongest(game, target, 6, target) : null;
+    for (const foe of second ? [target, second] : [target]) {
+      if (path === 'shard') foe.frozen = Math.max(foe.frozen || 0, foe.type === 3 ? 0.33 : 1.5);
+      effect('lance', foe, 0.38, {
+        from: [p.x, p.y + 1.5, p.z],
+        to: [foe.x, 0.2 + 0.9 * foe.s + (foe.lift || 0), foe.z],
+      });
+      hit(foe, values.power * (foe === target ? 1 : 0.8), name);
+    }
     playTone(1140, 320, 0.2, 0.031, 'triangle');
     return true;
   }
   if (name === 'Cinder Brand') {
-    effect('brand', target, 2, { target, ...values, ticks: 0 });
+    effect('brand', target, values.pulses * 0.5, { target, ...values, ticks: 0 });
+    const extra = path === 'spread' ? strongest(game, target, 5, target) : null;
+    if (extra) effect('brand', extra, values.pulses * 0.5, { target: extra, ...values, ticks: 0 });
     playTone(260, 62, 0.42, 0.04, 'triangle');
   } else if (name === 'Briar Snare') {
     effect('briars', target, 1.05, values);
+    if (path === 'thorns') aftershock(name, target, values, 1, 1, 0.65, '#7df196');
     for (const f of game.foes)
       if (targetable(f) && dist(target, f) <= values.radius) {
         f.root = Math.max(f.root || 0, values.hold * (f.type === 3 ? 0.25 : 1));
@@ -65,7 +77,7 @@ export function updateWildMagic(dt) {
     if (!rank) continue;
     p.cooldowns[name] = Math.max(0, (p.cooldowns[name] || 0) - dt);
     if (p.cooldowns[name]) continue;
-    const values = wildMagic[name](rank);
+    const values = evolved(p, name, wildMagic[name](rank));
     if (cast(name, values)) p.cooldowns[name] = values.delay;
   }
   for (const e of game.spells) {
@@ -73,6 +85,8 @@ export function updateWildMagic(dt) {
     if (e.kind === 'bloom') {
       while (e.ticks < e.pulses && age >= e.ticks + 1) {
         heal(game, e.healing);
+        if (p.evolutions?.['Spirit Bloom'] === 'grove') p.dashCD = Math.max(0, p.dashCD - 0.4);
+        if (game.powers?.lotus) p.novaCD = Math.max(0, p.novaCD - 1);
         e.ticks++;
       }
     }

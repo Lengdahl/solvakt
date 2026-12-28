@@ -1,3 +1,5 @@
+import { updateAftershocks } from './aftershocks.js';
+import { evolved } from './evolutions.js';
 import { graveChill } from './classes.js';
 import { updateNecromancy } from './necromancy.js';
 import {
@@ -48,22 +50,31 @@ function castSchool(j, target) {
   const player = game.player,
     s = game.stats,
     rank = player.spellRanks[pactNames[j]],
-    power = spellPower(j, rank);
+    v = evolved(player, pactNames[j], { power: spellPower(j, rank), radius: 5, heals: 2, targets: 3 }),
+    power = v.power;
   if (j === 0) {
     shootLine(j, target, 0, power);
+    if (player.evolutions?.Ashwing === 'flock')
+      for (const a of [-0.48, 0.48]) shootLine(j, target, a, power * 0.6);
+    if (game.powers?.wing) shootLine(j, target, Math.PI, power);
     if (s[11]) shootLine(j, nearest(player, new Set([target]), spellRange) || target, 0, power);
   } else if (j === 1) {
     let count = 0;
-    animateSpell('drain', player, 0.8, { j, r: 5 });
+    animateSpell('drain', player, 0.8, { j, r: v.radius });
     for (let f of game.foes)
-      if (targetable(f) && dist(f, player) <= 5) {
+      if (targetable(f) && dist(f, player) <= v.radius) {
         if (count < 9) animateSpell('thread', f, 0.57, { j });
         count++;
         hit(f, power, 'Jade Tithe');
         if (s[17]) f.root = Math.max(f.root || 0, f.type === 3 ? 0.5 : 2);
       }
-    heal(game, Math.min(6, count * 2));
-  } else for (const angle of s[23] ? [-0.35, 0, 0.35] : [0]) shootLine(j, target, angle, power);
+    heal(game, Math.min(v.targets, count) * v.heals);
+    if (game.powers?.lotus) player.novaCD = Math.max(0, player.novaCD - 2);
+  } else {
+    for (const angle of s[23] ? [-0.35, 0, 0.35] : [0]) shootLine(j, target, angle, power);
+    if (player.evolutions?.['Rime Needle'] === 'fan')
+      for (const a of [-0.17, 0.17]) shootLine(j, target, a, power * 0.55);
+  }
   player.timers[j] = spellDelay(j, rank);
   playTone([320, 410, 1420][j], [76, 970, 520][j], 0.35, 0.034, j === 0 ? 'triangle' : 'sine');
 }
@@ -73,7 +84,11 @@ function updateSpells(dt) {
     s = game.stats;
   for (let j = 0; j < 3; j++) {
     if (player.spellRanks[pactNames[j]] && (player.timers[j] -= dt) <= 0) {
-      const f = nearest(player, new Set(), j === 1 ? 5 : spellRange);
+      const f = nearest(
+        player,
+        new Set(),
+        j === 1 ? (player.evolutions?.['Jade Tithe'] === 'feast' ? 7 : 5) : spellRange,
+      );
       if (f) castSchool(j, f);
     }
     if (!s[14 + j * 6] || (player.timers[3 + j] -= dt) > 0) continue;
@@ -90,6 +105,7 @@ function updateSpells(dt) {
   }
   if (game.hero && game.hero !== 'mage') updateNecromancy(dt);
   updateWildMagic(dt);
+  updateAftershocks();
   for (let e of game.spells) {
     let age = game.time - e.start;
     if (e.kind === 'pierce') {
@@ -100,11 +116,12 @@ function updateSpells(dt) {
         let x = f.x - e.x,
           z = f.z - e.z,
           d = x * e.dx + z * e.dz;
-        const r = (e.j === 0 ? 0.85 : 0.43) + 0.4 * f.s;
+        const r =
+          (e.j === 0 ? (player.evolutions?.Ashwing === 'cinder' ? 1.4 : 0.85) : 0.43) + 0.4 * f.s;
         if (d < e.travel - dt * 16 - r || d > e.travel + r || Math.abs(x * e.dz - z * e.dx) > r)
           continue;
         e.seen.add(f);
-        if (e.j === 2) freezeFoe(f, 1.4);
+        if (e.j === 2) freezeFoe(f, player.evolutions?.['Rime Needle'] === 'ice' ? 2.4 : 1.4);
         hit(f, e.power, e.j === 0 ? 'Ashwing' : 'Rime Needle');
         burst(f.x, f.z, spellColors[e.j], 5);
       }
@@ -150,6 +167,11 @@ function castGraveChill(player) {
     // The opening hit applies the mark. Only follow-up attacks benefit.
     if (!hit(f, power(player.level), name) || f.hp <= 0) continue;
     f.dreadUntil = game.time + duration;
+    if (game.powers?.boneWard && f.type === 3) game.boneShield = true;
+    if (game.powers?.terror) {
+      f.hexUntil = Math.max(f.hexUntil || 0, game.time + 4);
+      if (f.type !== 3 && !f.warden) f.root = Math.max(f.root || 0, 2);
+    }
     if (f.type !== 3 && !f.warden) f.fearUntil = game.time + fear;
   }
   playTone(235, 48, 0.65, 0.078, 'triangle');
@@ -181,7 +203,8 @@ function updateMeteors(game, dt) {
     const targets = game.foes.filter((f) => targetable(f) && dist(f, player) < spellRange);
     if (targets.length) {
       // Favor clusters and the boss, even if they are behind the mage.
-      const radius = meteorRadius(rank);
+      const v = evolved(player, 'Falling Sun', { radius: meteorRadius(rank), power: meteorPower(rank) });
+      const radius = v.radius;
       let target = null,
         highest = -Infinity;
       for (let f of targets) {
@@ -193,22 +216,31 @@ function updateMeteors(game, dt) {
         }
       }
       player.meteor = meteorDelay(rank);
-      game.spells.push({
-        kind: 'meteor',
-        start: game.time,
-        duration: 1.15,
-        x: target.x,
-        z: target.z,
-        radius,
-        target,
-        damage: meteorPower(rank),
-      });
+      const shower = player.evolutions?.['Falling Sun'] === 'shower';
+      const count = shower ? 3 : 1;
+      const others = targets.filter((f) => f !== target);
+      const total = count + (game.powers?.sun ? 2 : 0);
+      for (let i = 0; i < total; i++) {
+        const aim = i === 0 || !others.length ? target : others[(i - 1) % others.length];
+        game.spells.push({
+          kind: 'meteor',
+          wait: i * 0.12,
+          start: game.time,
+          duration: 1.15 + i * 0.12,
+          x: aim.x,
+          z: aim.z,
+          radius: i >= count ? meteorRadius(rank) * 0.65 : radius,
+          target: aim,
+          damage: i >= count ? meteorPower(rank) * 0.18 : v.power,
+        });
+      }
       playTone(470, 90, 0.46, 0.046, 'triangle');
     }
   }
   for (let e of game.spells) {
     if (e.kind !== 'meteor' || e.landed) continue;
-    const age = game.time - e.start;
+    const age = game.time - e.start - (e.wait || 0);
+    if (age < 0) continue;
     if (age < 0.4 && targetable(e.target)) {
       e.x = e.target.x;
       e.z = e.target.z;

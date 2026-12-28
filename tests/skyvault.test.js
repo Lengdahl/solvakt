@@ -163,7 +163,8 @@ test('a stationary mage in mixed Legendary gear loses without loot during the fi
     assert.equal(game.foes.length, 1);
     outcome = tick(1 / 60);
   }
-  assert.deepEqual([...phases], ['Solar Tide', 'Prism Rush', 'Heartseed']);
+  // Amber Heart absorbs one hit, so the stationary Mage sees the fourth attack.
+  assert.deepEqual([...phases], ['Solar Tide', 'Prism Rush', 'Heartseed', 'Winterfall']);
   assert.equal(outcome, 'defeat');
   assert.deepEqual(game.loot, []);
   profile.gear = readGear();

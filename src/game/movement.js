@@ -1,7 +1,8 @@
+import { ripple, targetable } from './combat.js';
 import { dashDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
 import { direction, keys, stickX } from '../core/input.js';
-import { TAU, cos, hyp, sin } from '../core/math.js';
+import { TAU, cos, hyp, sin, dist } from '../core/math.js';
 import { game, mode } from '../core/session.js';
 import { airTime, arena, jumpHeight } from './constants.js';
 import { advanceGait } from '../render/animation.js';
@@ -68,6 +69,14 @@ function dash() {
     duration: 0.64,
   };
   game.spells.push(player.blink);
+  if (game.powers?.blink || game.powers?.haunt) {
+    ripple(player, 3.8, game.soul ? '#a55bfe' : '#7ae8ff');
+    for (const f of game.foes) {
+      if (!targetable(f) || dist(f, player) > 3.8) continue;
+      if (game.powers.blink) f.frozen = Math.max(f.frozen || 0, f.type === 3 ? 0.33 : 1.5);
+      if (game.powers.haunt) f.dreadUntil = game.time + 3;
+    }
+  }
   player.dash = 0.2;
   player.immune = Math.max(player.immune, 0.4);
   player.dashCD = dashDelay(game.stats);

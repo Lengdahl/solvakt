@@ -1,3 +1,4 @@
+import { evolutions } from '../game/evolutions.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { aspects, dyes } from '../game/gear.js';
@@ -54,6 +55,7 @@ export function spellPage(entry, rank) {
   ${d.healing ? `<div class="spellHeal">${d.healing}</div>` : ''}
   ${d.notes.map((n) => `<div class="bookNote">${n}</div>`).join('')}
   ${d.conditions.length ? `<div class="bookNote">${d.conditions.join(' · ')}</div>` : ''}
+  ${evolutions[s.name] ? `<section class="bookPaths"><h4>Max rank · Choose one evolution</h4>${evolutions[s.name].map((v) => `<p><b>${v.name}</b> · ${v.text}</p>`).join('')}</section>` : ''}
   <div class="bookLearn"><strong>${title}</strong>${entry.learn}</div>`;
 }
 

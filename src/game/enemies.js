@@ -22,7 +22,10 @@ function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
   const stage = stages[game.region];
   const scale = 1 + (game.wave - 1) * 0.15;
   const hp = Math.round(
-    [16, 15, 54, 1][type] * [1, 1.46, 2.05, 2.74, 3.38, 4.12][game.wave - 1] * stage.power,
+    [16, 15, 54, 1][type] *
+      [1, 1.46, 2.05, 2.74, 3.38, 4.12][game.wave - 1] *
+      stage.power *
+      game.rules.hp,
   );
   let f = {
     type,
@@ -31,7 +34,12 @@ function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
     hp,
     max: hp,
     s: [0.84, 0.7, 1.08, 2.1][type],
-    speed: [1.42, 2.62, 1.04, 1.6][type] * (0.93 + rand() * 0.16) * scale ** 0.55 * stage.pace,
+    speed:
+      [1.42, 2.62, 1.04, 1.6][type] *
+      (0.93 + rand() * 0.16) *
+      scale ** 0.55 *
+      stage.pace *
+      game.rules.speed,
     seed: rand() * 8,
     a: Math.atan2(player.x - x, player.z - z),
     flash: 0,
@@ -46,7 +54,16 @@ function enemyTurn(f, dt) {
     d = dist(player, f),
     angle = Math.atan2(player.x - f.x, player.z - f.z),
     v = f.speed;
-  if (f.flight || f.wardens) {
+  if (
+    f.flight ||
+    f.wardens ||
+    (f.echo && (game.boss?.trial || game.boss?.flight || game.boss?.wardens))
+  ) {
+    if (f.echo) {
+      f.cast = null;
+      f.attack = 1.6;
+      f.lift = 0;
+    }
     f.motion += dt;
     f.a = angle;
     f.flash -= dt;
@@ -74,7 +91,13 @@ function enemyTurn(f, dt) {
   if (!fleeing && !f.warden && f.type === 2 && d < 9 && (f.attack -= dt) <= 0) {
     f.attack = 4.2;
     if (game.warnings.length < 2 && !game.boss)
-      game.warnings.push({ x: player.x, z: player.z, r: 1.55, life: 1.42, full: 1.42 });
+      game.warnings.push({
+        x: player.x,
+        z: player.z,
+        r: 1.55,
+        life: 1.42,
+        full: 1.42,
+      });
   }
   let casting = false;
   if (f.type === 3 || f.warden) {
@@ -127,7 +150,10 @@ function updateWaves(dt) {
   if (game.foes.length >= (game.boss ? 12 : 65)) return;
   const count = game.boss ? 1 : 1 + Number(rand() < 0.045 * game.wave);
   for (let i = 0; i < count; i++) {
-    const heavy = !game.boss && game.wave >= 2 && rand() < 0.11 + game.region * 0.015;
+    const heavy =
+      !game.boss &&
+      (game.tier || game.wave >= 2) &&
+      rand() < 0.11 + game.region * 0.015 + (game.tier ? 0.065 : 0);
     spawn(heavy ? 2 : rand() < (game.wave === 1 ? 0.14 : 0.24) ? 1 : 0);
   }
 }

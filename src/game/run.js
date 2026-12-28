@@ -1,19 +1,27 @@
+import { equippedPowers } from './legendary.js';
+import { rules } from './ascension.js';
 import { dressedMage } from '../render/models/mage.js';
 import { PI, rand } from '../core/math.js';
 import { game, setRun } from '../core/session.js';
 import { finale } from './constants.js';
 import { startBoss } from './encounters.js';
 import { spawn } from './enemies.js';
-import { profile, activeGear, combatLoadout } from './progression.js';
+import { profile, playableTier, activeGear, combatLoadout } from './progression.js';
 import { prepareMagic } from './spells.js';
 import { startingRanks, duelRanks } from './upgrades.js';
 
-function beginRun(region, selection) {
+function beginRun(region, selection, requestedTier = 0) {
+  const tier = playableTier(region, requestedTier);
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const { stats, soul, gear, health, staff } = combatLoadout();
   setRun({
     region,
+    tier,
+    rules: rules(tier, region),
+    nextHazard: 8,
     hero: profile.hero,
+    powers: equippedPowers(activeGear(), !!soul),
+    wardReady: 0,
     minions: [],
     soul,
     nextRegen: 5,
@@ -70,6 +78,7 @@ function beginRun(region, selection) {
       dashCD: 0,
       spellRanks: startingRanks(stats, profile.hero),
       cooldowns: {},
+      evolutions: {},
     },
   });
   prepareMagic();

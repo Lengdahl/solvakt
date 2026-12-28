@@ -1,3 +1,8 @@
+import { equippedPowers } from '../game/legendary.js';
+import { chosenTier } from './ascension.js';
+import { duelEvolutions } from './evolutions.js';
+import { evolve, evolution, evolved } from '../game/evolutions.js';
+import { lastTier, difficulty, titanChance } from '../game/ascension.js';
 import { graveMagic, graveValues } from '../game/classes.js';
 import { openSpellbook } from './spellbook.js';
 import { equipment, runLoot } from './equipment.js';
@@ -9,7 +14,9 @@ import { damageReport } from './damage-report.js';
 import { stages, finale, bossCount, waveCount } from '../game/constants.js';
 import {
   adminMode,
+  bestTier,
   buildStats,
+  activeGear,
   profile,
   best,
   branchOf,
@@ -20,7 +27,7 @@ import {
   setBest,
   spellName,
 } from '../game/progression.js';
-import { titanBonusChance } from '../game/gear.js';
+
 import { beginRun } from '../game/run.js';
 import { startingRanks, learnedSpells, spellLimit, poolForHero, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
@@ -40,6 +47,7 @@ function score(win = false) {
 function summary() {
   return (
     '<p>' +
+    (game.tier ? difficulty(game.tier) + ' · ' : '') +
     clock(game.time) +
     ' &nbsp; · &nbsp; ' +
     game.kills +
@@ -55,7 +63,7 @@ function spellSummary() {
     name: s.name,
     icon: s.icon,
     style: spellClass(s.school),
-    label: `${s.role} · ${game.player.spellRanks[s.name]}/${s.max}`,
+    label: `${evolution(game.player, s.name)?.name ?? s.role} · ${game.player.spellRanks[s.name]}/${s.max}`,
   }));
   for (const lane of lanes) {
     const ult = lane[8];
@@ -133,6 +141,7 @@ function finish(win) {
   playTone(win ? 330 : 190, win ? 1100 : 45, 0.85, 0.1, 'triangle');
   const vaultOpen = openRegion(finale);
   const wasOpen = openRegion(game.region + 1);
+  const climbed = win && !adminMode && game.tier > bestTier(game.region);
   const first = recordRun(win, n),
     region = stages[game.region],
     id = game.region;
@@ -145,11 +154,14 @@ function finish(win) {
     : '';
   const unlocked =
     !vaultOpen && openRegion(finale) ? finale : first && !wasOpen && openRegion(id + 1) ? id + 1 : null;
-  const unlock =
-    unlocked != null
+  const unlock = climbed
+    ? '<p><b>' +
+      (game.tier === lastTier ? 'Ascension mastered!' : difficulty(game.tier + 1) + ' unlocked!') +
+      '</b></p>'
+    : unlocked != null
       ? '<p><b>' + stages[unlocked].name + ' unlocked!</b></p>'
       : first && id === finale
-        ? '<p><b>Skyvault conquered!</b></p>'
+        ? '<p><b>Skyvault conquered! Ascension unlocked on every stage.</b></p>'
         : '';
   // Opening the backpack and returning must not grant rewards a second time.
   function showResult() {
@@ -206,8 +218,10 @@ function finish(win) {
 
 const lastPicks = {};
 function prepareDuel() {
+  const tier = chosenTier(finale);
   const upgrades = poolForHero(profile.hero);
   const { stats, soul } = buildStats();
+  const powers = equippedPowers(activeGear(), !!soul);
   const starting = startingRanks(stats, profile.hero);
   const ranks = duelRanks(stats, lastPicks[profile.hero], profile.hero);
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
@@ -228,7 +242,7 @@ function prepareDuel() {
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
     <div class="duelActions">${button('Atlas', 'back', true)}${button('Fight', 'duelStart')}</div>`,
-    'Skyvault · Mythic',
+    'Skyvault · ' + (tier ? difficulty(tier) : 'Mythic'),
   );
   $('panel').classList.add('duel');
   const buttons = $('duelSpells').querySelectorAll('button');
@@ -237,12 +251,12 @@ function prepareDuel() {
     $('duelTip').textContent = message;
     $('duelStart').disabled = selected.size !== spellLimit;
     $('duelStart').textContent =
-      selected.size === spellLimit ? 'Fight Titan' : selected.size + ' / ' + spellLimit + ' spells';
+      selected.size === spellLimit ? 'Evolve spells ›' : selected.size + ' / ' + spellLimit + ' spells';
   }
   refresh(
     adminMode
       ? 'Admin test · No rewards'
-      : `Guaranteed Legendary + a bonus Epic with a ${titanBonusChance * 100}% chance to upgrade to Legendary.`,
+      : `Guaranteed Legendary + a bonus Epic with a ${+(titanChance(tier) * 100).toFixed(1)}% chance to upgrade to Legendary.`,
   );
   buttons.forEach(
     (b, i) =>
@@ -253,7 +267,9 @@ function prepareDuel() {
         else return refresh('Remove a selected spell first to make space.');
         refresh(
           graveMagic[s.name]
-            ? graveMagic[s.name].describe(graveValues(s.name, s.max, soul))
+            ? graveMagic[s.name].describe(
+                evolved({}, s.name, graveValues(s.name, s.max, soul), powers, s.max),
+              )
             : s.describe(s.max),
         );
       }),
@@ -261,11 +277,12 @@ function prepareDuel() {
   $('back').onclick = menu;
   $('duelStart').onclick = () => {
     lastPicks[profile.hero] = [...selected];
-    startRun(finale, lastPicks[profile.hero]);
+    const spells = upgrades.filter((s) => selected.has(s.name));
+    duelEvolutions(spells, prepareDuel, (picks) => startRun(finale, lastPicks[profile.hero], picks));
   };
 }
 
-function startRun(region = 0, selection) {
+function startRun(region = 0, selection, picks) {
   if (!openRegion(region)) return;
   if (region === finale && !selection) return prepareDuel();
   loadRegion(region);
@@ -274,7 +291,10 @@ function startRun(region = 0, selection) {
   enableAudio();
   playTone(250, 780, 0.39, 0.066);
   setMode('play');
-  beginRun(region, selection);
+  beginRun(region, selection, chosenTier(region));
+  if (picks)
+    for (const spell of learnedSpells(game.player.spellRanks))
+      evolve(game.player, spell, picks[spell.name]);
   hint(
     region === finale
       ? 'Prism Titan · Jump the fire rings'
