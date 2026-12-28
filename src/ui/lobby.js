@@ -7,6 +7,7 @@ import { stages, regions, finale, waveCount } from '../game/constants.js';
 import {
   adminMode,
   ascended,
+  pendingTier,
   bestTier,
   activeGear,
   freePoints,
@@ -15,7 +16,7 @@ import {
   saveProgress,
 } from '../game/progression.js';
 import { H, W, circ, ctx, glow } from '../render/viewport.js';
-import { button, panel, setMode } from './panels.js';
+import { button, panel, setMode, updateGearBadge } from './panels.js';
 
 // Previewing a locked destination never changes the last playable selection.
 let previewMap = profile.map;
@@ -54,9 +55,10 @@ function showMap(i, remember = false) {
   $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('scenery').className = r.art || 'shrine';
   const tier = chosenTier(i);
+  const pending = pendingTier(i);
   const selector =
     ascended() && !locked
-      ? `<button id="ascend" aria-label="Choose Ascension difficulty">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾</button>`
+      ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
       : `<span>${r.difficulty}</span>`;
   const format = i === finale ? 'Boss duel' : `${waveCount} waves · ${r.bosses.length} bosses`;
   $('mapDetails').innerHTML = `
@@ -131,6 +133,7 @@ function refreshLobby() {
   $('className').textContent = hero.name;
   $('heroLabel').textContent = adminMode ? 'Admin test' : hero.name;
   $('mage').setAttribute('aria-label', 'Classes · ' + hero.name);
+  updateGearBadge($('gear'));
   updateBadge();
   lastPreview[groupFor(previewMap)] = previewMap;
   showGroup(groupFor(previewMap));

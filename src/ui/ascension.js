@@ -2,7 +2,15 @@ import { $ } from '../core/dom.js';
 import { stages, finale } from '../game/constants.js';
 import { heroes } from '../game/classes.js';
 import { lastTier, rules, lootOdds, titanChance, milestone, difficulty } from '../game/ascension.js';
-import { profile, bestTier, unlockedTier, playableTier, adminMode } from '../game/progression.js';
+import {
+  profile,
+  bestTier,
+  unlockedTier,
+  playableTier,
+  adminMode,
+  pendingTier,
+  reviewTier,
+} from '../game/progression.js';
 import { button, panel } from './panels.js';
 
 // Tier selection stays local to the current session. Only victories go into saves.
@@ -38,7 +46,7 @@ function rewards(i, tier) {
 export function tierMenu(i, back) {
   const max = unlockedTier(i),
     best = bestTier(i);
-  let tier = chosenTier(i) || (adminMode ? 1 : max);
+  let tier = pendingTier(i) || chosenTier(i) || (adminMode ? 1 : max);
   panel(
     'duel',
     stages[i].name,
@@ -87,4 +95,5 @@ export function tierMenu(i, back) {
     }
   };
   preview(tier);
+  reviewTier(i);
 }

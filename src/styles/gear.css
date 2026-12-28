@@ -766,3 +766,50 @@
 .gearStats > div {
   align-content: center;
 }
+
+/* Unread drops, shared by the Atlas, results and equipment. */
+#gearEnd {
+  position: relative;
+}
+#gear[data-new='true']::after,
+#gearEnd[data-new='true']::after,
+.gearSlot i.freshSlot {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid #ffddaa;
+  border-radius: 50%;
+  background: #ff353a;
+  box-shadow:
+    0 0 0 2px #290f1c,
+    0 0 8px #ff474793;
+  pointer-events: none;
+}
+#gear[data-new='true']::after,
+#gearEnd[data-new='true']::after {
+  right: -5px;
+  top: 3px;
+}
+@media (max-width: 940px) and (min-height: 651px) {
+  #gear[data-new='true']::after {
+    right: calc(50% - 17px);
+    top: 0;
+  }
+}
+.newLoot,
+#ascend .tierNew {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #fff7da;
+  font:
+    bold 12px/1 DM,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #aa2636;
+  border: 1px solid #ff9976;
+  text-shadow: none;
+}

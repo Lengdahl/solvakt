@@ -36,7 +36,7 @@ import { changeQuality, quality } from '../render/graphics.js';
 import { renderScene } from '../render/scene.js';
 import { clock, updateHud } from './hud.js';
 import { menu } from './lobby.js';
-import { button, iconArt, spellClass, panel, setMode, storageNote } from './panels.js';
+import { button, iconArt, spellClass, panel, setMode, storageNote, updateGearBadge } from './panels.js';
 import { skillMenu } from './skill-tree.js';
 
 function score(win = false) {
@@ -132,6 +132,10 @@ function showPause() {
   };
 }
 
+function ascensionBanner(title, detail) {
+  return `<div class="ascensionBanner" role="status"><strong>${title}</strong>${detail}</div>`;
+}
+
 function finish(win) {
   let n = score(win),
     record = !adminMode && n > best;
@@ -141,7 +145,7 @@ function finish(win) {
   playTone(win ? 330 : 190, win ? 1100 : 45, 0.85, 0.1, 'triangle');
   const vaultOpen = openRegion(finale);
   const wasOpen = openRegion(game.region + 1);
-  const climbed = win && !adminMode && game.tier > bestTier(game.region);
+  const previousBest = bestTier(game.region);
   const first = recordRun(win, n),
     region = stages[game.region],
     id = game.region;
@@ -154,15 +158,19 @@ function finish(win) {
     : '';
   const unlocked =
     !vaultOpen && openRegion(finale) ? finale : first && !wasOpen && openRegion(id + 1) ? id + 1 : null;
-  const unlock = climbed
-    ? '<p><b>' +
-      (game.tier === lastTier ? 'Ascension mastered!' : difficulty(game.tier + 1) + ' unlocked!') +
-      '</b></p>'
-    : unlocked != null
-      ? '<p><b>' + stages[unlocked].name + ' unlocked!</b></p>'
-      : first && id === finale
-        ? '<p><b>Skyvault conquered! Ascension unlocked on every stage.</b></p>'
-        : '';
+  let banner = '';
+  if (first && id === finale) {
+    banner = ascensionBanner('Ascension unlocked', 'Open Ascension above any stage name in the Atlas.');
+  } else if (bestTier(id) > previousBest) {
+    banner =
+      game.tier === lastTier
+        ? ascensionBanner('Ascension mastered', `All ${lastTier} tiers cleared in ${region.name}.`)
+        : ascensionBanner(
+            difficulty(game.tier + 1) + ' unlocked',
+            `Select the new tier above ${region.name} in the Atlas.`,
+          );
+  }
+  const unlock = unlocked != null ? '<p><b>' + stages[unlocked].name + ' unlocked!</b></p>' : '';
   // Opening the backpack and returning must not grant rewards a second time.
   function showResult() {
     const progress =
@@ -183,7 +191,8 @@ function finish(win) {
     panel(
       'end',
       win ? 'Victory' : 'Defeat',
-      '<div class="over">' +
+      banner +
+        '<div class="over">' +
         progress +
         '</div>' +
         summary() +
@@ -206,6 +215,7 @@ function finish(win) {
     );
     $('panel').classList.add('report', win ? 'victory' : 'defeat');
     $('retry').onclick = win ? menu : () => startRun(id);
+    updateGearBadge($('gearEnd'));
     $('gearEnd').onclick = () => equipment(showResult, null, 'Results');
     $('panel')
       .querySelectorAll('[data-loot]')

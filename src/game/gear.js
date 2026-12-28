@@ -149,7 +149,15 @@ export function readGear(data, necro = false) {
       ? ids.filter((id) => typeof id === 'string' && /^[0-3]-[0-2]-(1|5|7|8|9|11)-[0-3]-[0-3]$/.test(id))
       : [];
   const archived = [...new Set([...retired(data?.archived), ...retired(data?.owned)])];
-  return { owned, worn, archived };
+  // An existing collection predating notifications starts with no unread drops.
+  const pending = new Set(Array.isArray(data?.unseen) ? data.unseen : []);
+  const unseen = owned.filter((id) => pending.has(id));
+  return { owned, worn, archived, unseen };
+}
+
+function addItem(gear, id) {
+  gear.owned.push(id);
+  gear.unseen.push(id);
 }
 
 // Test gear uses real drops from the last island, including the correct boss for each slot.
@@ -200,7 +208,7 @@ export function titanLoot(gear, random = rand, necro = false, ascension = 0) {
       : [];
     const pool = otherSlots.length ? otherSlots : available;
     const id = pool[Math.floor(random() * pool.length)];
-    if (fresh.length) gear.owned.push(id);
+    if (fresh.length) addItem(gear, id);
     rewards.push({ id, duplicate: !fresh.length, source: 'Prism Titan', bonus: rewards.length === 1 });
   }
   return rewards;
@@ -214,7 +222,7 @@ export function milestoneLoot(gear, necro = false, random = rand) {
   const fresh = pool.filter((id) => !gear.owned.includes(id));
   const choices = missing.length ? missing : fresh.length ? fresh : pool;
   const id = choices[Math.floor(random() * choices.length)];
-  if (fresh.length) gear.owned.push(id);
+  if (fresh.length) addItem(gear, id);
   return { id, duplicate: !fresh.length, source: 'Ascension chest' };
 }
 
@@ -246,7 +254,7 @@ export function rollLoot(gear, region, rank, random = rand, necro = false, ascen
   const options = gearRolls(necro).map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
   const fresh = options.filter((id) => !gear.owned.includes(id));
   const id = select(fresh.length ? fresh : options);
-  if (fresh.length) gear.owned.push(id);
+  if (fresh.length) addItem(gear, id);
   return { id, duplicate: !fresh.length };
 }
 

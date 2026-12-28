@@ -2,7 +2,7 @@ import { shadow } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { keys, release } from '../core/input.js';
 import { changeMode } from '../core/session.js';
-import { adminMode, temporary } from '../game/progression.js';
+import { activeGear, adminMode, temporary } from '../game/progression.js';
 
 function setMode(m) {
   changeMode(m);
@@ -30,6 +30,14 @@ function panel(m, title, html, top = '') {
 
 function button(text, id, second = false) {
   return '<button id="' + id + '" class="' + (second ? 'minor' : 'primary') + '">' + text + '</button>';
+}
+
+export function updateGearBadge(button) {
+  const count = activeGear().unseen.length;
+  const label = count ? `Gear · ${count} new ${count === 1 ? 'item' : 'items'}` : 'Gear';
+  button.setAttribute('data-new', String(count > 0));
+  button.setAttribute('aria-label', label);
+  button.title = count ? label : '';
 }
 
 function storageNote() {

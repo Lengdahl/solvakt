@@ -23,7 +23,14 @@ import {
   poolFor,
   schools,
 } from '../game/gear.js';
-import { adminMode, profile, activeGear, buildStats, toggleGear } from '../game/progression.js';
+import {
+  adminMode,
+  profile,
+  activeGear,
+  buildStats,
+  reviewGear,
+  toggleGear,
+} from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
@@ -47,13 +54,15 @@ function changes(item, old) {
   return '<small class="gearDiff">' + (diff || 'Same bonuses') + '</small>';
 }
 
-function gearRow(item) {
+const newLabel = '<b class="newLoot">New</b> ';
+
+function gearRow(item, isNew) {
   const old = equippedItem(activeGear().worn[item.slot]);
   const equipped = old?.id === item.id;
   const action = equipped ? 'Unequip' : old ? 'Swap' : 'Equip';
   return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
     ${gearIcon(item.slot, item)}
-    <div><small>${qualities[item.tier]} · ${slots[item.slot]} · ${item.boss}</small>
+    <div><small>${isNew ? newLabel : ''}${qualities[item.tier]} · ${slots[item.slot]} · ${item.boss}</small>
     ${itemInfo(item)}${changes(item, old)}</div>
     <button data-item="${item.id}" aria-label="${action} ${item.name} from ${item.boss}">${action}</button></div>`;
 }
@@ -148,6 +157,9 @@ function presets(gear, sets, necro) {
 export function equipment(back, initial = null, returnLabel = 'Atlas') {
   setMode('gear');
   const gear = activeGear();
+  // Keep the new labels visible while comparing and equipping during this visit.
+  const fresh = new Set(gear.unseen);
+  const freshSlots = new Set(gear.unseen.map((id) => itemOf(id).slot));
   const necro = profile.classId === 'necromancer';
   const sets = adminMode
     ? [legendarySet(null, necro), ...gearRolls(necro).map((_, i) => legendarySet(i, necro))]
@@ -167,8 +179,9 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
     const ordered = matches.sort((a, b) => Number(b.id === initial) - Number(a.id === initial));
     function slotButton(slot, i) {
       const item = equippedItem(gear.worn[i]);
-      return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected">
-        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
+      const isNew = freshSlots.has(i);
+      return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected${isNew ? ' · New gear' : ''}">
+        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${isNew ? '<i class="freshSlot"></i>' : !item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
@@ -184,16 +197,17 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       <section class="pack"><header><h3>${selected ? slots[filter] : 'Backpack'} <small>· ${matches.length}</small></h3>
       ${selected ? '<button data-slot="-1">All gear</button>' : adminMode ? '<small>Test gear</small>' : '<small>Newest first</small>'}</header>
       <div class="packList">
-      ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(equippedItem(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
+      ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(equippedItem(gear.worn[filter]), fresh.has(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
       ${ordered
         .filter((item) => !selected || gear.worn[filter] !== item.id)
-        .map(gearRow)
+        .map((item) => gearRow(item, fresh.has(item.id)))
         .join('')}
       ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;
     portrait($('portrait'), gear.worn, angle, profile.hero);
+    reviewGear(filter);
     $('leaveGear').onclick = back;
     panel.querySelectorAll('[data-set]').forEach((btn) => {
       btn.onclick = () => {
@@ -239,7 +253,7 @@ export function runLoot(loot) {
     .map(({ id, duplicate, source, bonus }) => {
       const item = itemOf(id);
       return `<button class="lootRow q${item.tier}" data-loot="${id}">${gearIcon(item.slot, item)}
-    <div><small>${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemInfo(item)}</div>
+    <div><small>${!duplicate && activeGear().unseen.includes(id) ? newLabel : ''}${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemInfo(item)}</div>
     <span>${activeGear().worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
     })
     .join('')}</section>`;

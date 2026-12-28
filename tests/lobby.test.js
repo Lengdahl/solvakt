@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { finale, regions } from '../src/game/constants.js';
-import { profile } from '../src/game/progression.js';
+import { profile, reviewGear, reviewTier } from '../src/game/progression.js';
+import { rollLoot } from '../src/game/gear.js';
 
 test('stage picker separates the duel, remembers previews and saves only playable stages', async (t) => {
   const elements = new Map();
   const element = (id) => ({
     id,
     children: [],
+    style: {},
     getContext() {},
     addEventListener() {},
     scrollIntoView() {},
@@ -29,6 +31,7 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   t.after(() => {
     delete globalThis.document;
   });
+  get('stick').firstChild = element('knob');
   get('stageGroups').children = [get('islands'), get('challenges')];
   const lobby = await import('../src/ui/lobby.js');
   profile.clears[0] = true;
@@ -58,4 +61,19 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('islands').onclick();
   assert.equal(lobby.previewMap, 2);
   assert.equal(get('region2')['aria-pressed'], 'true');
+
+  profile.newAscension = true;
+  rollLoot(profile.gear, 0, 0);
+  lobby.menu();
+  assert.equal(get('gear')['aria-label'], 'Gear · 1 new item');
+  assert.equal(get('gear')['data-new'], 'true');
+  assert.match(get('mapDetails').innerHTML, /Ascension 1 unlocked/);
+  reviewTier(2);
+  lobby.menu();
+  assert.doesNotMatch(get('mapDetails').innerHTML, /tierNew/);
+  assert.equal(get('gear')['data-new'], 'true');
+  reviewGear();
+  lobby.menu();
+  assert.equal(get('gear')['data-new'], 'false');
+  assert.equal(get('balance').textContent, 1);
 });

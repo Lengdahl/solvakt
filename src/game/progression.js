@@ -108,6 +108,8 @@ const profile = {
   shroud: readGear(),
   map: 0,
   ascensions: records(),
+  newAscension: false,
+  newTiers: records(),
   gear: readGear(),
   earned: 1,
   ranks: talents.map(() => 0),
@@ -194,7 +196,7 @@ try {
       : 'mage';
   profile.ascensions = records(data?.ascensions);
   profile.gear = readGear(data?.gear);
-  profile.shroud = readGear(data?.shroud ?? profile.gear, true);
+  profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
     const ranks = key === 'mage' ? profile.ranks : profile.soulRanks;
@@ -212,6 +214,12 @@ try {
     profile.clears[i] = data.clears?.[i] === true;
     profile.scores[i] = Math.max(0, Number(data.scores?.[i]) || 0);
   }
+  // Give returning Titan victors a single pointer if they haven't climbed yet.
+  profile.newAscension =
+    profile.clears[finale] &&
+    data.newAscension !== false &&
+    !Object.values(profile.ascensions).some((row) => row.some(Boolean));
+  profile.newTiers = records(data.newTiers);
   // Version 0.9 opened two islands after the first clear. Never take that access away.
   profile.legacyEmberfall =
     data.legacyEmberfall === true || (data.clears?.length === 3 && profile.clears[0]);
@@ -244,6 +252,31 @@ export const unlockedTier = (i) =>
 export const playableTier = (i, tier) =>
   Number.isInteger(tier) && tier >= 0 && tier <= unlockedTier(i) ? tier : 0;
 
+// The first unlock is shared. Later tiers belong to a specific stage and class.
+export function pendingTier(i) {
+  if (adminMode || !unlockedTier(i)) return 0;
+  if (profile.newAscension) return 1;
+  const tier = profile.newTiers[profile.classId][i];
+  return tier === bestTier(i) + 1 ? tier : 0;
+}
+
+export function reviewTier(i) {
+  if (!pendingTier(i)) return;
+  profile.newAscension = false;
+  profile.newTiers[profile.classId][i] = 0;
+  saveProgress();
+}
+
+export function reviewGear(slot = -1) {
+  const gear = activeGear();
+  if (adminMode || !gear.unseen.length) return;
+  // Opening one result filters the backpack. Keep other slots pending.
+  const remaining = slot < 0 ? [] : gear.unseen.filter((id) => itemOf(id).slot !== slot);
+  if (remaining.length === gear.unseen.length) return;
+  gear.unseen = remaining;
+  saveProgress();
+}
+
 export function collectGear(rank) {
   if (adminMode) return;
   const necro = profile.classId === 'necromancer';
@@ -273,8 +306,11 @@ function grant(n) {
 function recordRun(win, n) {
   if (adminMode) return false;
   const first = win && !profile.clears[game.region];
+  if (first && game.region === finale) profile.newAscension = true;
   if (win && game.tier > bestTier(game.region) && playableTier(game.region, game.tier)) {
     profile.ascensions[profile.classId][game.region] = game.tier;
+    profile.newAscension = false;
+    profile.newTiers[profile.classId][game.region] = game.tier < lastTier ? game.tier + 1 : 0;
     if (milestone(game.tier)) game.loot.push(milestoneLoot(activeGear(), !!game.soul));
   }
   if (win) profile.clears[game.region] = true;
