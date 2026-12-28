@@ -14,6 +14,7 @@ import { props, regionId } from './environment.js';
 import { adapt, budget, gpu } from './graphics.js';
 import { creatures, hatchling } from './models/enemies.js';
 import { sweep } from './particles.js';
+import { drawBones } from './necromancer-effects.js';
 import { drawMagic, iceCrown } from './spell-effects.js';
 import {
   H,
@@ -245,7 +246,10 @@ function renderScene(game) {
     mesh(pyre, x, y, z, angle, 0.81);
   }
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
-  for (let e of game.spells) if (e.kind === 'frost') iceCrown(e, t);
+  for (const e of game.spells) {
+    if (e.kind === 'frost') iceCrown(e, t);
+    if (e.kind === 'boneSpikes' || e.kind === 'marrowSpike') drawBones(e, t);
+  }
   mesh(
     pose.m,
     p.x,

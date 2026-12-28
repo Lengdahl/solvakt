@@ -1,4 +1,4 @@
-import { shadow } from '../game/classes.js';
+import { drawGraveMagic, drawFamiliars, drawSoulBolt, drawSoulImpact } from './necromancer-effects.js';
 import { meteorCore } from '../game/balance.js';
 import { PI, TAU, clamp, cos, hyp, sin } from '../core/math.js';
 import { spellColors } from '../game/constants.js';
@@ -278,157 +278,10 @@ function briars(e, u) {
 
 // Use the same school palette from launch through impact.
 const boltColors = {
-  [shadow]: { halo: '#6321ca', core: '#bd52ff', edge: '#f8cfff' },
   0: { halo: '#fa2714', core: '#ffad28', edge: '#fff38a' },
   1: { halo: '#353bff', core: '#16cfff', edge: '#bafdff' },
   2: { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
 };
-
-// Spirits arc out from the caster, then lift away. Each trail follows the same
-// world-space path as its mask, even when the camera turns mid-cast.
-function dreadWave(e, u) {
-  const count = quality === 'Lite' ? 6 : 10;
-  for (let i = 0; i < count; i++) {
-    const v = clamp((u - 0.045 * (i % 3)) / 0.9, 0, 1);
-    if (v <= 0 || v >= 1) continue;
-    const alpha = Math.min(1, v * 8, (1 - v) * 3);
-    const path = [];
-    for (let j = 0; j <= 10; j++) {
-      const a = Math.max(0, v - (10 - j) * 0.035);
-      const angle = (TAU * i) / count + 0.62 * sin(a * PI);
-      const r = 0.28 + (e.r - 0.28) * (1 - (1 - a) ** 3);
-      const h = (e.y + 1.1) * (1 - a) + 0.4 + 0.32 * sin(a * 7 + i) + 3 * a ** 3;
-      path.push([e.x + sin(angle) * r, h, e.z + cos(angle) * r]);
-    }
-    strand(path, '#5541db', 0.19, alpha * 0.38);
-    strand(path, '#34ffc7', 0.056, alpha * 0.7, true);
-    const q = point(...path[10]);
-    if (!q) continue;
-    const [x, y, k] = q;
-    const size = k * (0.2 + 0.12 * sin(PI * v));
-    glow(ctx, x, y, size * 2.35, '#0ef8bc', 0.4 * alpha);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size, size);
-    ctx.rotate(0.35 * sin(i + v * 6));
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#beffea';
-    ctx.beginPath();
-    ctx.arc(0, 0, 0.86, 0, TAU);
-    ctx.fill();
-    ctx.fillRect(-0.44, 0.48, 0.88, 0.72);
-    for (const d of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(d * 0.56, -0.48);
-      ctx.lineTo(d * 0.96, -1.23);
-      ctx.lineTo(d * 0.81, -0.12);
-      ctx.fill();
-    }
-    for (const d of [-1, 1]) {
-      ctx.fillStyle = '#1c1647';
-      ctx.beginPath();
-      ctx.ellipse(d * 0.34, 0.1, 0.29, 0.185, -0.52 * d, 0, TAU);
-      ctx.fill();
-      circ(ctx, d * 0.34, 0.1, 0.086, '#46ffe2');
-    }
-    ctx.fillStyle = '#2d205a';
-    ctx.beginPath();
-    ctx.ellipse(0, 0.79, 0.24, 0.35 + 0.07 * sin(13 * v), 0, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  }
-}
-
-// A split green chevron stays over each living target while the damage bonus lasts.
-function dreadMarks(game, t) {
-  for (const f of game.foes) {
-    if (!(f.dreadUntil > t) || f.hp <= 0 || f.wardens) continue;
-    const y = (f.lift || 0) + 1.55 * f.s + 0.5 + 0.065 * sin(t * 6);
-    const q = point(f.x, y, f.z);
-    if (!q) continue;
-    const [x, h, k] = q,
-      r = Math.min(19, k * 0.14);
-    const fade = Math.min(1, (f.dreadUntil - t) * 4);
-    glow(ctx, x, h, r * 1.9, '#22eeaa', 0.45 * fade);
-    ctx.save();
-    ctx.globalAlpha = fade;
-    ctx.strokeStyle = '#7dffce';
-    ctx.lineWidth = Math.max(1.5, k * 0.04);
-    ctx.beginPath();
-    for (const d of [-1, 1]) {
-      ctx.moveTo(x + d * r, h - r);
-      ctx.lineTo(x + d * 0.55 * r, h);
-      ctx.lineTo(x, h + 0.55 * r);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-function graveEffects(e, u, t) {
-  if (e.kind === 'dread') dreadWave(e, u);
-  else if (e.kind === 'soulLink') {
-    const path = [];
-    for (let i = 0; i <= 10; i++) {
-      const v = i / 10,
-        arch = sin(PI * v);
-      path.push(
-        e.from.map(
-          (n, k) => n + (e.to[k] - n) * v + arch * (k === 1 ? 0.37 : 0.105 * sin(v * 8 + t * 12 + k)),
-        ),
-      );
-    }
-    strand(path, e.color, 0.085, (1 - u) * 0.74);
-    strand(path, '#fffada', 0.018, 1 - u);
-    aura(path[Math.round(10 * (e.drain ? 1 - u : u))], 0.32, e.color, 0.84);
-  } else if (e.kind === 'hex') {
-    for (const f of e.victims) {
-      if (f.hp <= 0 || f.wardens) continue;
-      const y = (f.lift || 0) + 0.21,
-        r = 0.37 + 0.29 * f.s;
-      const alpha = Math.min(1, (1 - u) * 6);
-      for (const d of [-1, 1])
-        sweep(f.x, y, f.z, r, t * 4 + (d * PI) / 2, 2.4, 0.51, '#c477ff', 0.037, alpha);
-      const h = y + 1.4 * f.s + 0.08 * cos(t * 4);
-      const a = [f.x, h + 0.22, f.z],
-        b = [f.x, h - 0.22, f.z];
-      for (const d of [-1, 1]) strand([a, [f.x + 0.25 * d, h, f.z], b], '#f4baff', 0.035, alpha);
-      aura([f.x, h, f.z], 0.34, '#b122ff', alpha);
-    }
-  } else if (e.kind === 'boneSpikes') {
-    const h = sin(PI * u) ** 0.5;
-    for (let i = 0; i < 10; i++) {
-      const a = (i * PI) / 5,
-        x = e.x + e.r * cos(a),
-        z = e.z + e.r * sin(a);
-      const tip = [x - 0.22 * cos(a), h * (1.55 + 0.33 * (i % 2)), z - 0.22 * sin(a)];
-      strand([[x, 0.03, z], tip], '#76caff', 0.15 * (1 - u), 1 - u);
-      strand([[x, 0.03, z], tip], '#ecffff', 0.05, 1 - u);
-    }
-    sweep(e.x, 0.12, e.z, e.r, t, 6.28, 0, '#83deff', 0.05, 1 - u);
-  } else if (e.kind === 'pyreRing') {
-    shatter([e.x, 0.48, e.z], u, '#e13428', '#ffea79', e.r);
-    for (let i = 0; i < 3; i++)
-      sweep(
-        e.x,
-        0.16 + 0.28 * i,
-        e.z,
-        e.r * (1 - u * 0.4),
-        t * 4 + i * 2,
-        4.2,
-        0.6,
-        '#ff9348',
-        0.09,
-        1 - u,
-      );
-  } else if (e.kind === 'bloodMoon') {
-    const r = e.r * (1 - (1 - u) ** 5);
-    for (let j = 0; j < 4; j++)
-      sweep(e.x, 0.12, e.z, r, t * 3 + (j * PI) / 2, 1.42, 0.4, '#ff315b', 0.07, 1 - u);
-    shatter([e.x, 0.48, e.z], u, '#bb1245', '#ffaca3', e.r);
-    aura([e.x, 0.61, e.z], r, '#fa1448', 0.52 * (1 - u));
-  }
-}
 
 function drawMagic(game, pose) {
   const bolt = boltColors[game.staff.school];
@@ -460,30 +313,22 @@ function drawMagic(game, pose) {
     for (let i = 0; i < 4; i++) {
       let a = (i * PI) / 2 + t * 4,
         r = k * (0.145 + 0.088 * power);
-      circ(ctx, x + r * cos(a), y + r * sin(a) * 0.56, Math.max(1, 0.011 * k), '#abfaff');
+      circ(
+        ctx,
+        x + r * cos(a),
+        y + r * sin(a) * 0.56,
+        Math.max(1, 0.011 * k),
+        game.soul ? '#b689ff' : '#abfaff',
+      );
     }
   }
-  if (game.soul) dreadMarks(game, t);
-  for (const m of game.minions) {
-    sweep(m.x, 0.075, m.z, 0.34, t * 3, 5.3, 0.04, '#45ffc4', 0.023, 0.7);
-    if (m.swing > 0)
-      sweep(
-        m.x,
-        0.92,
-        m.z,
-        0.75,
-        m.angle - 1.6 + m.swing * 4,
-        2.08,
-        0.24,
-        '#57ffeb',
-        0.067,
-        m.swing * 2,
-      );
-  }
-  if (game.skull)
-    aura([game.skull.x, game.skull.y + 0.18, game.skull.z], 0.4, '#ff7032', 0.5 + 0.25 * sin(t * 9));
+  if (game.soul) drawFamiliars(game);
   for (let b of shots) {
     if (!b.trail.length) continue;
+    if (game.soul) {
+      drawSoulBolt(b, t, game.staff.school);
+      continue;
+    }
     boltTrail(b, t, bolt);
     let q = point(...b.trail[b.trail.length - 1]);
     if (!q) continue;
@@ -495,7 +340,11 @@ function drawMagic(game, pose) {
   for (let e of spells) {
     const age = t - e.start,
       u = clamp(age / e.duration, 0, 1);
-    if (game.hero !== 'mage') graveEffects(e, u, t);
+    if (game.soul && e.kind !== 'blink') {
+      if (e.kind === 'impact') drawSoulImpact(e, u, game.staff.school);
+      else drawGraveMagic(e, u, t);
+      continue;
+    }
     if (e.kind === 'brand' && e.target.hp > 0) brand(e, age, u);
     if (e.kind === 'wind') tailwind(game.player, age, u);
     if (e.kind === 'bloom') bloom(game.player, age, u);

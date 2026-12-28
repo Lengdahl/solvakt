@@ -24,7 +24,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 [Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Use `classItem` for inherited items so an unprefixed ID in the Necromancer outfit gets the corresponding stats without set credit. The four saved roll codes mean Fire, Legion, Shadow and Healing for a Necromancer. Legion grants 60% of the usual school bonus as Shadow and 80% as Minion Power, rounded separately. Shadow uses damage school index 4. Add Minion Power to the school bonus once for summons in `damageFor`. Administrative test sets are temporary.
 
-[Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
+[Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. [Necromancer effects](../src/render/necromancer-effects.js) draw bones in the solid 3D pass and use each spell’s source to animate its trails and spirits. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
 
 ## Bosses and damage
 

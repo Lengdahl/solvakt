@@ -10,12 +10,11 @@ function effect(kind, duration, data) {
   game.spells.push({ kind, start: game.time, duration, ...data });
 }
 
-function link(from, target, color, drain = false) {
-  effect('soulLink', 0.32, {
+function link(from, target, source) {
+  effect('soulLink', source === 'Death Chain' ? 0.48 : 0.36, {
     from,
-    drain,
+    source,
     to: [target.x, 0.2 + 0.86 * target.s + (target.lift || 0), target.z],
-    color,
   });
 }
 
@@ -27,7 +26,7 @@ function guards(target, { count, power }) {
     const offset = [-1, 1, 0, -2, 2][minions.length];
     const ally = { x: p.x + offset * 1.12, z: p.z - 0.8, offset, angle: p.a, stride: 0, swing: 0 };
     minions.push(ally);
-    ripple(ally, 0.7, '#5dffcf');
+    ripple(ally, 0.7, '#47caa9');
   }
   if (!target) return false;
   const ready = minions.filter((m) => dist(m, target) <= 1.4 + 0.45 * target.s);
@@ -36,10 +35,10 @@ function guards(target, { count, power }) {
   for (const m of ready) {
     if (!targetable(target)) break;
     m.swing = 0.36;
-    link([m.x, 0.96, m.z], target, '#55ffd1');
+    link([m.x, 0.96, m.z], target, 'Grave Guard');
     if (hit(target, power, 'Grave Guard') > 0) {
       landed = true;
-      if (game.soul.cleave) echo(target, power * 0.5, 'Grave Guard', 2, '#55ffd1');
+      if (game.soul.cleave) echo(target, power * 0.5, 'Grave Guard', 2);
     }
   }
   if (landed && game.soul.bond) heal(game, 1);
@@ -70,10 +69,10 @@ function advanceGuards(dt, target) {
   }
 }
 
-function echo(target, power, name, reach, color) {
+function echo(target, power, name, reach) {
   const other = strongest(game, target, reach, target);
   if (!other) return;
-  link([target.x, 1, target.z], other, color);
+  link([target.x, 1, target.z], other, name);
   hit(other, power, name);
 }
 
@@ -84,12 +83,11 @@ function cast(name, target, values) {
     if (!p.moving || p.dash > 0) return false;
     p.windUntil = game.time + values.duration;
     p.windSpeed = values.speed;
-    ripple(p, 1.8, '#66eec8');
+    ripple(p, 1.8, '#8562cd');
     return true;
   }
   if (!target) return false;
   const from = [p.x, p.y + 1.22, p.z];
-  const color = graveMagic[name].color;
   if (name === 'Soul Rend' || name === 'Death Chain') {
     const drain = name === 'Soul Rend';
     const victims = [
@@ -100,12 +98,12 @@ function cast(name, target, values) {
         .slice(0, (values.targets ?? 3) - 1),
     ];
     for (const f of victims) {
-      link(drain || f === target ? from : [target.x, 1, target.z], f, color, drain);
+      link(drain || f === target ? from : [target.x, 1, target.z], f, name);
       if (hit(f, values.power, name) > 0 && drain) heal(game, values.heals);
     }
   } else if (name === 'Marrow Spike') {
-    link(from, target, color);
-    effect('boneSpikes', 0.52, { x: target.x, z: target.z, r: 0.48 });
+    link(from, target, name);
+    effect('marrowSpike', 0.52, { x: target.x, z: target.z, r: 0.48 });
     hit(target, values.power, name);
   } else if (name === 'Funeral Flame' || name === 'Bone Prison') {
     const prison = name === 'Bone Prison';
@@ -117,10 +115,10 @@ function cast(name, target, values) {
     }
   } else if (name === 'Soul Pyre') {
     const skull = game.skull;
-    link([skull.x, skull.y, skull.z], target, '#ff9348');
-    burst(target.x, target.z, '#ff9544');
+    link([skull.x, skull.y, skull.z], target, name);
+    burst(target.x, target.z, '#ff564f');
     if (hit(target, values.power, name) > 0 && game.soul.bounce)
-      echo(target, values.power * 0.65, name, 4, '#ff9348');
+      echo(target, values.power * 0.65, name, 4);
     playTone(470, 92, 0.24, 0.025);
   } else if (name === 'Withering Hex') {
     const nearby = game.foes
@@ -136,7 +134,12 @@ function cast(name, target, values) {
     effect('hex', duration, { victims, ...values, ticks: 0 });
     playTone(370, 87, 0.48, 0.028, 'triangle');
   } else if (name === 'Blood Moon') {
-    effect('bloodMoon', 0.69, { x: target.x, z: target.z, r: values.radius });
+    effect('bloodMoon', 0.95, {
+      x: target.x,
+      z: target.z,
+      r: values.radius,
+      height: (target.lift || 0) + 1.55 * target.s + 0.84,
+    });
     for (const f of game.foes)
       if (targetable(f) && dist(f, target) <= values.radius) hit(f, values.power, name);
     playTone(175, 46, 0.37, 0.04);
@@ -182,7 +185,7 @@ export function updateNecromancy(dt) {
         if (!targetable(f) || !game.foes.includes(f)) continue;
         if (hit(f, e.power, 'Withering Hex') > 0) {
           drained = true;
-          link([p.x, p.y + 1.22, p.z], f, '#c675ff', true);
+          link([p.x, p.y + 1.22, p.z], f, 'Withering Hex');
         }
       }
       if (drained) heal(game, e.heals);
