@@ -1,4 +1,4 @@
-import { records, tierNotices, lastTier, milestone } from './ascension.js';
+import { readAscensions, lastTier, milestone } from './ascension.js';
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
 import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
@@ -97,6 +97,11 @@ const parents = (i) => links[slotOf(i)].map((n) => lanes[branchOf(i)][n]);
 const opposite = { 6: 7, 7: 6, 9: 10, 10: 9 };
 const rival = (i) => lanes[branchOf(i)][opposite[slotOf(i)]] ?? -1;
 const rankCap = 18;
+const trees = {
+  mage: { paths, talents },
+  necromancer: soulTree(lanes),
+};
+const classIds = Object.keys(trees);
 // A fresh document owns each test session. Never persist its profile, even during save migration.
 export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
@@ -108,19 +113,14 @@ const profile = {
   shroud: readGear(),
   map: 0,
   ascensionCap: lastTier,
-  ascensions: records(),
+  ascensions: readAscensions(null, classIds),
   newAscension: false,
-  newTiers: records(),
   gear: readGear(),
   earned: 1,
   ranks: talents.map(() => 0),
   clears: stages.map(() => false),
   legacyEmberfall: false,
   scores: stages.map(() => 0),
-};
-const trees = {
-  mage: { paths, talents },
-  necromancer: soulTree(lanes),
 };
 export const activeTree = () => trees[profile.classId];
 export const activeRanks = () => (profile.classId === 'mage' ? profile.ranks : profile.soulRanks);
@@ -195,8 +195,7 @@ try {
     data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
       ? 'necromancer'
       : 'mage';
-  const legacyTiers = data?.ascensionCap == null;
-  profile.ascensions = records(data?.ascensions, legacyTiers);
+  profile.ascensions = readAscensions(data, classIds);
   profile.gear = readGear(data?.gear);
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
@@ -220,8 +219,7 @@ try {
   profile.newAscension =
     profile.clears[finale] &&
     data.newAscension !== false &&
-    !Object.values(profile.ascensions).some((row) => row.some(Boolean));
-  profile.newTiers = tierNotices(data.newTiers, profile.ascensions, legacyTiers);
+    !profile.ascensions.some((stage) => stage.best);
   // Version 0.9 opened two islands after the first clear. Never take that access away.
   profile.legacyEmberfall =
     data.legacyEmberfall === true || (data.clears?.length === 3 && profile.clears[0]);
@@ -248,24 +246,24 @@ function saveProgress() {
 }
 
 export const ascended = () => adminMode || profile.clears[finale];
-export const bestTier = (i) => profile.ascensions[profile.classId][i];
+export const bestTier = (i) => profile.ascensions[i]?.best ?? 0;
+export const chestClaimed = (i, tier) => profile.ascensions[i].claimed[profile.classId].includes(tier);
 export const unlockedTier = (i) =>
   adminMode ? lastTier : ascended() && openRegion(i) ? Math.min(lastTier, bestTier(i) + 1) : 0;
 export const playableTier = (i, tier) =>
   Number.isInteger(tier) && tier >= 0 && tier <= unlockedTier(i) ? tier : 0;
 
-// The first unlock is shared. Later tiers belong to a specific stage and class.
+// The first unlock is global. Later reminders are shared by all classes on that stage.
 export function pendingTier(i) {
   if (adminMode || !unlockedTier(i)) return 0;
   if (profile.newAscension) return 1;
-  const tier = profile.newTiers[profile.classId][i];
-  return tier === bestTier(i) + 1 ? tier : 0;
+  return profile.ascensions[i].pending ? bestTier(i) + 1 : 0;
 }
 
 export function reviewTier(i) {
   if (!pendingTier(i)) return;
   profile.newAscension = false;
-  profile.newTiers[profile.classId][i] = 0;
+  profile.ascensions[i].pending = false;
   saveProgress();
 }
 
@@ -310,11 +308,17 @@ function recordRun(win, n) {
   if (adminMode) return false;
   const first = win && !profile.clears[game.region];
   if (first && game.region === finale) profile.newAscension = true;
-  if (win && game.tier > bestTier(game.region) && playableTier(game.region, game.tier)) {
-    profile.ascensions[profile.classId][game.region] = game.tier;
-    profile.newAscension = false;
-    profile.newTiers[profile.classId][game.region] = game.tier < lastTier ? game.tier + 1 : 0;
-    if (milestone(game.tier)) game.loot.push(milestoneLoot(activeGear(), !!game.soul));
+  if (win && playableTier(game.region, game.tier)) {
+    const stage = profile.ascensions[game.region];
+    if (game.tier > stage.best) {
+      stage.best = game.tier;
+      stage.pending = game.tier < lastTier;
+      profile.newAscension = false;
+    }
+    if (milestone(game.tier) && !chestClaimed(game.region, game.tier)) {
+      game.loot.push(milestoneLoot(activeGear(), profile.classId === 'necromancer'));
+      stage.claimed[profile.classId].push(game.tier);
+    }
   }
   if (win) profile.clears[game.region] = true;
   profile.scores[game.region] = Math.max(n, profile.scores[game.region]);

@@ -6,12 +6,19 @@ import {
   ascensionHazards,
   lootOdds,
   milestone,
-  records,
+  readAscensions,
   rules,
   titanChance,
   lastTier,
 } from '../src/game/ascension.js';
-import { profile, recordRun, unlockedTier, playableTier } from '../src/game/progression.js';
+import {
+  profile,
+  recordRun,
+  unlockedTier,
+  playableTier,
+  chestClaimed,
+  bestTier,
+} from '../src/game/progression.js';
 import { itemOf, readGear, rollLoot, titanLoot, milestoneLoot } from '../src/game/gear.js';
 import { beginRun } from '../src/game/run.js';
 import { spawn, updateEnemies } from '../src/game/enemies.js';
@@ -23,8 +30,9 @@ function unlock(tier = 0) {
   profile.clears.fill(true);
   profile.classId = 'mage';
   profile.gear = readGear();
-  profile.ascensions = records();
-  profile.ascensions.mage.fill(tier);
+  profile.shroud = readGear();
+  profile.ascensions = readAscensions(null, ['mage', 'necromancer']);
+  for (const stage of profile.ascensions) stage.best = tier;
 }
 
 test('Titan clear opens tier 1 for both classes. Only a new victory advances one stage.', () => {
@@ -44,15 +52,20 @@ test('Titan clear opens tier 1 for both classes. Only a new victory advances one
   assert.equal(unlockedTier(0), 2);
   assert.equal(unlockedTier(1), 1);
   profile.classId = 'necromancer';
-  assert.equal(unlockedTier(0), 1);
+  assert.equal(unlockedTier(0), 2);
   profile.soulRanks[0] = 1;
-  beginRun(0, [], 1);
+  beginRun(0, [], 2);
+  assert.equal(game.tier, 2);
   recordRun(true, 11);
   profile.soulRanks[0] = 0;
   profile.soulRanks[6] = 1;
-  assert.equal(unlockedTier(0), 2);
+  assert.equal(unlockedTier(0), 3);
+  profile.soulRanks[6] = 0;
+  profile.classId = 'mage';
+  assert.equal(unlockedTier(0), 3);
+  assert.equal(unlockedTier(1), 1);
 });
-test('existing Titan saves load without losing gear or sharing ascension records', async (t) => {
+test('existing Titan saves retain gear and invalid stage records never unlock tiers', async (t) => {
   let save = { clears: stages.map(() => true), gear: readGear({ owned: ['0-0-0-0-3'] }), earned: 16 };
   globalThis.localStorage = {
     getItem: () => JSON.stringify(save),
@@ -63,16 +76,52 @@ test('existing Titan saves load without losing gear or sharing ascension records
   assert.equal(old.unlockedTier(0), 1);
   assert.equal(old.profile.earned, 16);
   assert.equal(old.profile.gear.owned.length, 1);
-  old.profile.ascensions.mage[1] = 3;
+  old.profile.ascensions[1].best = 3;
   old.saveProgress();
-  save.ascensions.necromancer = ['1', -1, null, 100, 2.1];
+  save.ascensions[0] = { best: '3', pending: true, claimed: { mage: [2] } };
+  save.ascensions[1].claimed.mage = [1, 2, 2, '3', 4];
+  save.ascensions[2] = null;
+  save.ascensions[3] = { best: 100 };
+  save.ascensions[4] = { best: 2.1 };
   const next = await import('../src/game/progression.js?afterAscension');
   assert.equal(next.unlockedTier(1), 4);
   assert.deepEqual(
-    next.profile.ascensions.necromancer,
-    stages.map(() => 0),
+    stages.map((_, i) => next.bestTier(i)),
+    [0, 3, 0, 0, 0],
   );
+  assert.deepEqual(next.profile.ascensions[1].claimed.mage, [2]);
+  assert.equal(next.chestClaimed(0, 2), false);
+  assert.equal(next.pendingTier(0), 0);
   assert.equal(next.profile.gear.owned.length, 1);
+});
+
+test('a Mage clear of tier 3 lets Necromancer start at 4 and unlock 5 for both, including Skyvault', () => {
+  for (const i of stages.keys()) {
+    unlock();
+    for (const tier of [1, 2, 3]) {
+      beginRun(i, [], tier);
+      recordRun(true, 50);
+    }
+    profile.classId = 'necromancer';
+    assert.equal(bestTier(i), 3);
+    assert.equal(unlockedTier(i), 4);
+    beginRun(i, [], 4);
+    assert.equal(game.tier, 4);
+    recordRun(false, 10);
+    assert.equal(bestTier(i), 3);
+    assert.equal(chestClaimed(i, 4), false);
+    beginRun(i, [], 4);
+    recordRun(true, 100);
+    assert.equal(game.loot.length, 1);
+    assert.ok(itemOf(game.loot[0].id).hollow);
+    assert.equal(chestClaimed(i, 4), true);
+    assert.equal(chestClaimed(i, 2), false);
+    profile.classId = 'mage';
+    assert.equal(unlockedTier(i), 5);
+    assert.equal(chestClaimed(i, 4), false);
+    assert.equal(chestClaimed(i, 2), true);
+    assert.equal(unlockedTier((i + 1) % stages.length), 1);
+  }
 });
 test('every boss has strictly increasing Legendary odds. Actual drops follow the displayed thresholds', () => {
   for (let tier = 1; tier <= lastTier; tier++) {
@@ -204,13 +253,21 @@ test('all ten old clears migrate once, retaining chest credit, mastery and pendi
   t.after(() => delete globalThis.localStorage);
   const old = await import('../src/game/progression.js?oldTen');
   assert.equal(save.ascensionCap, 5);
-  assert.deepEqual(old.profile.ascensions.mage, [1, 1, 2, 2, 2]);
-  assert.deepEqual(old.profile.ascensions.necromancer, [3, 3, 3, 4, 5]);
-  assert.deepEqual(old.profile.newTiers.mage, [2, 0, 3, 3, 3]);
-  assert.deepEqual(old.profile.newTiers.necromancer, [4, 4, 4, 5, 0]);
+  assert.deepEqual(
+    stages.map((_, i) => old.bestTier(i)),
+    [3, 3, 3, 4, 5],
+  );
+  assert.deepEqual(
+    stages.map((_, i) => old.pendingTier(i)),
+    [4, 4, 4, 5, 0],
+  );
+  assert.deepEqual(
+    old.profile.ascensions.map((s) => s.claimed.mage),
+    [[], [], [2], [2], [2]],
+  );
+  assert.deepEqual(old.profile.ascensions[4].claimed.necromancer, [2, 3, 4, 5]);
   const next = await import('../src/game/progression.js?newFive');
   assert.deepEqual(next.profile.ascensions, old.profile.ascensions);
-  assert.deepEqual(next.profile.newTiers, old.profile.newTiers);
   assert.equal(next.playableTier(0, 6), 0);
   assert.equal(next.activeGear().owned.length, 0);
   beginRun(2);
@@ -220,6 +277,57 @@ test('all ten old clears migrate once, retaining chest credit, mastery and pendi
   game.tier = 3;
   next.recordRun(true, 10);
   assert.equal(game.loot.length, 1);
+});
+
+test('five-tier saves merge by stage and keep skipped and claimed chests separate across reloads', async (t) => {
+  let save = {
+    clears: stages.map(() => true),
+    ascensionCap: 5,
+    classId: 'necromancer',
+    ascensions: { mage: [3, 1, 4, 2, 5], necromancer: [0, 3, 4, 9, 1] },
+    newTiers: { mage: [4, 2, 0, 0, 0], necromancer: [0, 0, 5, 10, 2] },
+  };
+  globalThis.localStorage = {
+    getItem: () => JSON.stringify(save),
+    setItem: (_, s) => (save = JSON.parse(s)),
+  };
+  t.after(() => delete globalThis.localStorage);
+  const merged = await import('../src/game/progression.js?fiveSeparate');
+  assert.deepEqual(
+    stages.map((_, i) => merged.bestTier(i)),
+    [3, 3, 4, 2, 5],
+  );
+  assert.deepEqual(
+    stages.map((_, i) => merged.pendingTier(i)),
+    [4, 0, 0, 0, 0],
+  );
+  assert.equal(merged.activeGear().owned.length, 0);
+  beginRun(0);
+  game.tier = 5;
+  merged.recordRun(true, 100);
+  assert.equal(game.loot.length, 0);
+  game.tier = 4;
+  merged.recordRun(true, 101);
+  assert.equal(game.loot.length, 1);
+  assert.ok(itemOf(game.loot[0].id).hollow);
+  const next = await import('../src/game/progression.js?fiveShared');
+  assert.equal(next.bestTier(0), 4);
+  assert.equal(next.pendingTier(0), 5);
+  assert.deepEqual(next.profile.ascensions[0].claimed, { mage: [2, 3], necromancer: [4] });
+  next.reviewTier(0);
+  for (const tier of [4, 2, 2]) {
+    game.tier = tier;
+    next.recordRun(true, 102);
+  }
+  assert.equal(next.activeGear().owned.length, 2);
+  assert.equal(next.bestTier(0), 4);
+  assert.equal(next.pendingTier(0), 0);
+  const reloaded = await import('../src/game/progression.js?afterSkipped');
+  assert.deepEqual(reloaded.profile.ascensions[0].claimed.necromancer, [2, 4]);
+  reloaded.profile.classId = 'mage';
+  assert.equal(reloaded.unlockedTier(0), 5);
+  assert.equal(reloaded.chestClaimed(0, 4), false);
+  assert.equal(reloaded.activeGear().owned.length, 0);
 });
 
 test('each of five tiers raises every multiplier and adds a lasting mechanic', () => {

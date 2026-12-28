@@ -5,6 +5,7 @@ import { lastTier, rules, lootOdds, titanChance, milestone, difficulty } from '.
 import {
   profile,
   bestTier,
+  chestClaimed,
   unlockedTier,
   playableTier,
   adminMode,
@@ -15,8 +16,7 @@ import { button, panel } from './panels.js';
 
 // Tier selection stays local to the current session. Only victories go into saves.
 const choices = new Map();
-const key = (i) => profile.classId + '-' + i;
-export const chosenTier = (i) => playableTier(i, choices.get(key(i)) ?? 0);
+export const chosenTier = (i) => playableTier(i, choices.get(i) ?? 0);
 const percent = (n) => +(n * 100).toFixed(1) + '%';
 const hazards = [
   'Three spirit seals',
@@ -39,8 +39,15 @@ function rewards(i, tier) {
       : tier
         ? 'Every drop is Rare or better.'
         : 'Standard island rewards.';
+  let chest = '';
+  if (milestone(tier) && !adminMode) {
+    const status = chestClaimed(i, tier)
+      ? 'Legendary chest claimed'
+      : 'First win here earns a Legendary chest';
+    chest = `<strong>${heroes[profile.hero].name} · ${status}</strong>`;
+  }
   return `<div class="tierLoot"><h3>Legendary chance</h3><div>${odds.join('')}</div>
- <p>${floor}</p>${milestone(tier) ? `<strong>${tier <= bestTier(i) ? 'First-clear chest claimed' : 'First clear · Extra Legendary for a missing slot if possible'}</strong>` : ''}</div>`;
+ <p>${floor}</p>${chest}</div>`;
 }
 
 export function tierMenu(i, back) {
@@ -51,7 +58,7 @@ export function tierMenu(i, back) {
     'duel',
     stages[i].name,
     `
-  <div class="tierTop">${heroes[profile.hero].name} · ${adminMode ? 'Admin preview · No rewards' : best ? 'Best clear · ' + difficulty(best) : 'No Ascension clears yet'}</div>
+  <div class="tierTop">${adminMode ? 'Admin preview · No rewards' : 'All classes · ' + (best ? 'Best clear · ' + difficulty(best) : 'No Ascension clears yet')}</div>
   <div class="tierTrack" role="group" aria-label="Difficulty">${Array.from(
     { length: lastTier + 1 },
     (_, j) =>
@@ -91,7 +98,7 @@ export function tierMenu(i, back) {
    <div class="tierStats"><span>Boss HP <b>×${+r.bossHP.toFixed(2)}</b></span><span>${i === finale ? 'Warden' : 'Enemy'} HP <b>×${+r.hp.toFixed(2)}</b></span><span>Damage taken <b>×${+r.damage.toFixed(2)}</b></span></div>
    ${steps ? '<ol aria-label="Added challenges by tier">' + steps + '</ol>' : ''}
    ${rewards(i, j)}
-   <p class="tierGoal">${j > max ? 'Locked · Clear Ascension ' + (j - 1) + ' here with this class.' : adminMode ? 'Test any tier. Progress is temporary.' : j === lastTier ? 'Final tier' : !j ? 'Play at the original stage difficulty.' : j <= best ? 'Cleared · Replay for loot' : 'Victory unlocks Ascension ' + (j + 1) + ' here.'}</p>`;
+   <p class="tierGoal">${j > max ? 'Locked · Clear Ascension ' + (j - 1) + ' here with any class.' : adminMode ? 'Test any tier. Progress is temporary.' : j === lastTier ? 'Final tier' : !j ? 'Play at the original stage difficulty.' : j <= best ? 'Cleared · Replay for loot' : 'Victory unlocks Ascension ' + (j + 1) + ' for all classes.'}</p>`;
     $('tierApply').textContent = j > max ? 'Locked' : 'Select ' + difficulty(j);
     $('tierApply').disabled = j > max;
   }
@@ -99,7 +106,7 @@ export function tierMenu(i, back) {
   $('tierBack').onclick = back;
   $('tierApply').onclick = () => {
     if (tier <= max) {
-      choices.set(key(i), tier);
+      choices.set(i, tier);
       back();
     }
   };

@@ -32,7 +32,7 @@ export function chooseClass(showBuild, showTree) {
     `
     <div class="heroOptions">${cards}</div>
     <div id="heroInfo" aria-live="polite"></div>
-    <p class="sharedBuild">Each class keeps its build and outfit. Earned points and stage progress carry over.</p>
+    <p class="sharedBuild">Classes share talent points, stages and Ascension tiers. Each keeps its own build and gear.</p>
     ${storageNote()}
     <div class="heroActions">${button('Back', 'cancelClass', true)}${button('Select', 'confirmClass')}${button('My build', 'myBuild', true)}</div>
   `,

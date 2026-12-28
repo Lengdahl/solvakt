@@ -69,7 +69,7 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 ## Ascension and loadouts
 
-[Ascension rules](../src/game/ascension.js) supply the same tier multipliers and reward thresholds to [the atlas](../src/ui/ascension.js) and combat. The highest clear and pending unlock per class and stage persist. The `ascensionCap` field distinguishes five-tier saves from older ten-tier records. The migration table preserves chest credit. The main guardian owns objectives, drops and victory. Its companion has a separate attack clock and pauses during objectives.
+[Ascension rules](../src/game/ascension.js) supply the same tier multipliers and reward thresholds to [the atlas](../src/ui/ascension.js) and combat. Each stage has a shared highest clear and unlock reminder in `ascensions`. The stage also stores the exact chest tiers claimed by each class, since classes may skip unlocked tiers. When loading older class ladders, `ascensionCap` distinguishes five-tier records from ten-tier records. Migration converts each class before merging the best clear per stage and preserves its own earned chests. The main guardian owns objectives, drops and victory. Its companion has a separate attack clock and pauses during objectives.
 
 [Legendary powers](../src/game/legendary.js) are resolved from worn IDs at run start. [Evolutions](../src/game/evolutions.js) are stored on the current player. The [evolution picker](../src/ui/evolutions.js) handles both the level-up prompt and the full duel loadout. Keep numerical changes in `evolved` so tooltips and attacks agree. [Aftershocks](../src/game/aftershocks.js) record ground position at cast time and credit each pulse to the original spell.
 

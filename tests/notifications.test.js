@@ -39,7 +39,7 @@ test('Titan victory gives one shared unlock reminder until the picker opens, eve
   for (const i of stages.keys()) assert.equal(again.pendingTier(i), 0);
 });
 
-test('tier reminders are per class and stage, never repeated for replays or mastery', async (t) => {
+test('tier reminders follow the stage across classes and clear once for everyone', async (t) => {
   saveFixture(t, { clears: stages.map(() => true) });
   const p = await import('../src/game/progression.js?legacyTitan');
   assert.equal(p.pendingTier(0), 1);
@@ -50,9 +50,10 @@ test('tier reminders are per class and stage, never repeated for replays or mast
   assert.equal(next.pendingTier(0), 2);
   assert.equal(next.pendingTier(1), 0);
   next.profile.classId = 'necromancer';
-  assert.equal(next.pendingTier(0), 0);
-  next.profile.classId = 'mage';
+  assert.equal(next.pendingTier(0), 2);
   next.reviewTier(0);
+  next.profile.classId = 'mage';
+  assert.equal(next.pendingTier(0), 0);
   next.recordRun(true, 10);
   assert.equal(next.pendingTier(0), 0);
   for (let tier = 2; tier <= lastTier; tier++) {

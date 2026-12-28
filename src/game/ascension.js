@@ -17,32 +17,42 @@ export function lootOdds(region, rank, tier = 0) {
 // Preserve the number of earned first-clear chests (formerly 3, 6, 9, 10)
 // and reserve mastery for players who actually finished the old ladder.
 const legacyClears = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5];
-export function records(data, legacy = false) {
-  return Object.fromEntries(
-    ['mage', 'necromancer'].map((key) => [
-      key,
-      stages.map((_, i) => {
-        const value = data?.[key]?.[i];
-        if (!Number.isInteger(value) || value < 0) return 0;
-        if (legacy) return legacyClears[value] ?? 0;
-        return value <= lastTier ? value : 0;
-      }),
-    ]),
-  );
+const chestTiers = Array.from({ length: lastTier }, (_, i) => i + 1).filter(milestone);
+const validBest = (n) => (Number.isInteger(n) && n >= 0 && n <= lastTier ? n : 0);
+
+// Old ladders were sequential, so a class had claimed every chest through its best clear.
+function mergeLadders(data, i, classes) {
+  const claimed = {};
+  let best = 0,
+    pending = false;
+  for (const key of classes) {
+    const raw = data?.ascensions?.[key]?.[i];
+    const tier =
+      data?.ascensionCap == null && Number.isInteger(raw) ? (legacyClears[raw] ?? 0) : validBest(raw);
+    claimed[key] = chestTiers.filter((t) => t <= tier);
+    if (!tier || tier < best) continue;
+    const unread = data.newTiers?.[key]?.[i] === raw + 1;
+    // At a tie, reading the unlock on either class counts as reading it on both.
+    pending = tier < lastTier && unread && (tier > best || pending);
+    best = tier;
+  }
+  return { best, pending, claimed };
 }
 
-export function tierNotices(data, clears, legacy) {
-  const notices = records(data, legacy);
-  for (const key of Object.keys(clears)) {
-    notices[key] = notices[key].map((tier, i) => {
-      const best = clears[key][i];
-      if (!tier || best === 0 || best >= lastTier) return 0;
-      // The old next tier may have merged into the tier just cleared.
-      if (legacy) return legacyClears[data[key][i] - 1] === best ? best + 1 : 0;
-      return tier === best + 1 ? tier : 0;
-    });
-  }
-  return notices;
+export function readAscensions(data, classes) {
+  return stages.map((_, i) => {
+    if (!Array.isArray(data?.ascensions)) return mergeLadders(data, i, classes);
+    const stage = data.ascensions[i];
+    const best = validBest(stage?.best);
+    const pending = best > 0 && best < lastTier && stage.pending === true;
+    const claimed = {};
+    for (const key of classes) {
+      // Classes can now skip tiers, so individual chest claims can have gaps.
+      const saved = stage?.claimed?.[key];
+      claimed[key] = chestTiers.filter((t) => t <= best && Array.isArray(saved) && saved.includes(t));
+    }
+    return { best, pending, claimed };
+  });
 }
 
 const mutations = [

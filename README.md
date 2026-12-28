@@ -77,7 +77,7 @@ Faster wins earn higher scores. On Standard, each victory awards two items. The 
 
 ### Ascension
 
-Defeat the Prism Titan once to unlock **Ascension** above the name of every stage on the atlas. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for the current class. Both Necromancer paths share their records. Standard is always available.
+Defeat the Prism Titan once to unlock **Ascension** above the name of every stage on the atlas. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for **all classes**. For example, clear tier 3 with Star Mage and you can go straight to tier 4 with Necromancer. Existing saves keep the highest clear across classes on each stage. Standard is always available.
 
 | Tier | Added challenge | Legendary chance per island boss | Titan bonus chance |
 | --- | --- | ---: | ---: |
@@ -90,7 +90,7 @@ Defeat the Prism Titan once to unlock **Ascension** above the name of every stag
 
 Every tier adds 44% of base boss HP, 30% of base enemy HP and 16% of base incoming damage. Move closer to the guardian you want to focus. The extra guardian disappears when the main boss falls or the Titan takes flight. Each stage has its own modifier order. Haste increases enemy speed by 10%, Winter adds chill to ground eruptions and fireballs, and Frenzy increases boss recovery speed by 20%.
 
-Island drops are at least Rare at tier 1 and at least Epic from tier 2. Skyvault keeps its guaranteed Legendary and its bonus Epic-or-better drop. The first victory at each of tiers **2, 3, 4 and 5** on each stage and class also awards a Legendary chest. It prioritizes slots that have no Legendary in the collection.
+Island drops are at least Rare at tier 1 and at least Epic from tier 2. Skyvault keeps its guaranteed Legendary and its bonus Epic-or-better drop. The first victory at each of tiers **2, 3, 4 and 5** on each stage and class also awards a Legendary chest. Each class can claim its own chest once per tier, even if another class already cleared it. Skipped tiers remain available for optional replays. Chests prioritize slots that have no Legendary in the collection.
 
 The previous ten tiers convert on load. Clears of 1–2 count as tier 1, 3–5 as tier 2, 6–8 as tier 3, 9 as tier 4 and 10 as tier 5. This preserves first-clear chest credit and final mastery.
 
