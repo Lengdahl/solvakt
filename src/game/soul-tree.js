@@ -54,10 +54,11 @@ export const soulGrants = {
 export function soulTree(lanes) {
   const talents = [],
     icons = [];
+  // The starting pacts share the artwork of their granted spells.
   const art = [
-    [36, 49, 37, 44, 47, 43, 40, 48, 50, 45, 46],
-    [51, 39, 40, 47, 52, 45, 41, 53, 49, 48, 50],
-    [38, 49, 39, 45, 40, 43, 41, 52, 46, 42, 53],
+    [36, 47, 37, 65, 48, 71, 64, 49, 50, 63, 43],
+    [51, 52, 40, 53, 66, 55, 57, 58, 69, 44, 59],
+    [38, 56, 39, 62, 54, 60, 67, 61, 68, 45, 70],
   ];
   [summons, souls, curses].forEach((list, j) =>
     list.forEach((v, k) => {
@@ -91,9 +92,11 @@ export function soulBonuses(hero, r, pieces, path) {
   const [main, speed, , reach, drain, secondary, first, second, ultimate, left, right] = path.map(
     (i) => r[i],
   );
+  const setPower = pieces >= 2 ? 10 : 0;
   return {
-    mainPower: 20 * Math.max(0, main - 1) + (pieces >= 2 ? 10 : 0),
-    extraPower: 20 * secondary + (pieces >= 2 ? 10 : 0),
+    setPower,
+    mainPower: 20 * Math.max(0, main - 1) + setPower,
+    extraPower: 20 * secondary + setPower,
     mainDelay: (100 - 7 * speed - (summon ? 12 * left : 0)) / 100,
     extraDelay: 1 - (summon ? 0.2 * right : 0.15 * second),
     count: summon ? ultimate + Number(pieces >= 6) : 0,

@@ -101,6 +101,8 @@ A fresh mage sees one spell from each school. While slots remain, the draw offer
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
 
+Necromancer tooltips show healing in green and identify bonuses from talents, gear and the Hollow King set. Grave Guard shows damage per skeleton and for a full volley. Withering Hex shows damage per pulse and the total for one foe if every pulse lands. The totals use unrounded damage before target-specific modifiers.
+
 The staff fires within 9.5 meters. Ashwing, Rime Needle, Glacial Lance, Cinder Brand, Falling Sun, Briar Snare and Ash Altar can target enemies within 11.5 meters. Jade Tithe and Winter Bell still require close range.
 
 Damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.

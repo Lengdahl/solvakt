@@ -21,11 +21,27 @@ function artwork(s) {
   return `${s.icon == null ? jumpArt : iconArt(s.icon)}<i class="sweep"></i><b></b>${rank}`;
 }
 
+// Totals assume each skeleton connects or each pulse lands on the same foe.
+// Keep the per-hit value visible for comparison with the live target preview.
+function soulMetrics(s, normal) {
+  const stat = (value, label) => `<span><b>${value}</b> ${label}</span>`;
+  const values = [];
+  if (s.name === 'Mistwalk') {
+    values.push(stat('+' + s.speed + '%', 'movement speed'), stat(fmt(s.duration) + 's', 'duration'));
+  } else {
+    values.push(stat(fmt(normal), 'damage ' + s.unit));
+    if (s.name === 'Grave Guard') values.push(stat(fmt(normal * s.count), 'full volley'));
+    if (s.name === 'Withering Hex') values.push(stat(fmt(normal * s.hits), 'per foe · all pulses'));
+  }
+  return `<div class="soulMetrics">${values.join('')}</div>`;
+}
+
 export function tipContent(run, s) {
-  const { normal, amount, target, notes, modifiers, conditions } = spellDetails(run, s);
+  const { normal, amount, target, notes, modifiers, conditions, healing } = spellDetails(run, s);
+  const soulArt = run.soul && s.icon >= 36;
   const title = [
     aspects[s.school],
-    s.range ? fmt(s.range) + ' m' : null,
+    s.range ? fmt(s.range) + ' m' : s.control && s.radius ? fmt(s.radius) + ' m' : null,
     s.rank ? 'Rank ' + s.rank + '/' + s.max : null,
     s.control ? (touch ? 'Tap' : s.kind) : s.kind,
   ]
@@ -33,13 +49,20 @@ export function tipContent(run, s) {
     .join(' · ');
   const metric = s.power ? 'damage' : 'HP';
   const lines = [
-    `<header>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.label ?? s.name}</strong><small>${title}</small></div>
+    `<header${soulArt ? ' class="soulTip"' : ''}>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.label ?? s.name}</strong><small>${title}</small></div>
     <b>${s.delay ? fmt(s.delay) + 's' : 'On hit'}</b></header>`,
-    normal != null ? `<div class="spellPower"><b>${fmt(normal)}</b> ${metric} ${s.unit}</div>` : '',
+    soulArt
+      ? soulMetrics(s, normal)
+      : normal != null
+        ? `<div class="spellPower"><b>${fmt(normal)}</b> ${metric} ${s.unit}</div>`
+        : '',
     target ? `<div class="targetPower">${fmt(amount)} ${metric} vs ${target}</div>` : '',
+    healing ? `<div class="spellHeal">${healing}</div>` : '',
     ...notes.map((n) => `<div class="spellNote">${n}</div>`),
     `<p>${s.text}</p>`,
-    modifiers.length ? `<div class="spellMods">${modifiers.join(' · ')}</div>` : '',
+    modifiers.length
+      ? `<div class="spellMods">${modifiers.map((m) => `<span>${m}</span>`).join(' · ')}</div>`
+      : '',
     conditions.length ? `<div class="spellConditions">${conditions.join(' · ')}</div>` : '',
   ];
   return lines.join('');

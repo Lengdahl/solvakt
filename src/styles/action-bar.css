@@ -208,6 +208,95 @@
   font-size: 13px;
   margin-top: 2px;
 }
+/* Keep the same school colors, title and anchored panel as the Mage. */
+#spellTip:has(.soulTip) {
+  background:
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--tone) 15%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(135deg, #15192cfb, #080f1cfc);
+}
+#spellTip .soulTip i {
+  width: 46px;
+  height: 46px;
+  box-shadow:
+    0 0 0 1px #030816,
+    0 2px 9px #0008;
+}
+#spellTip .soulTip strong {
+  display: block;
+  margin-bottom: 3px;
+}
+#spellTip .soulTip b {
+  font-size: 15px;
+  color: #ffe8ac;
+}
+.soulMetrics {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: linear-gradient(90deg, #030c197a, #030c1930);
+  border-block: 1px solid #bdc5de38;
+  padding: 5px 0;
+  color: #e6ecfa;
+  font-size: 13px;
+}
+.soulMetrics span {
+  padding-left: 7px;
+}
+.soulMetrics span:nth-child(2) {
+  border-left: 1px solid #d6bd8559;
+  padding-left: 12px;
+}
+.soulMetrics span:has(+ span) b,
+.soulMetrics span + span b {
+  display: block;
+}
+.soulMetrics b {
+  color: #ffdd85;
+  font: 700 20px/1.1 DM;
+  margin-right: 3px;
+}
+.spellHeal {
+  color: #7ff0c0;
+  margin-top: 5px;
+  font-weight: 700;
+}
+#spellTip .soulTip ~ .spellMods {
+  color: #b6d2fb;
+  font-size: 13px;
+}
+#spellTip .soulTip ~ .spellMods span {
+  white-space: nowrap;
+}
+#spellTip .soulTip ~ .spellConditions {
+  color: #ffcb86;
+}
+@media (max-height: 540px) {
+  #spellTip .soulTip i {
+    width: 34px;
+    height: 34px;
+  }
+  #spellTip .soulTip strong {
+    font-size: 15px;
+    margin-bottom: 0;
+  }
+  .soulMetrics {
+    padding: 3px 0;
+    font-size: 12px;
+  }
+  .soulMetrics b {
+    font-size: 16px;
+  }
+  .spellHeal {
+    margin-top: 2px;
+  }
+  #spellTip .soulTip ~ .spellMods {
+    font-size: 12px;
+  }
+}
 @media (max-width: 899px), (pointer: coarse) {
   #actionBar {
     --gap: 5px;
@@ -314,5 +403,18 @@
   #hint {
     font-size: 12px;
     padding: 4px 9px;
+  }
+}
+
+@media (max-height: 400px) and (min-width: 560px) {
+  #spellTip:has(.soulTip) {
+    --tip-width: min(440px, calc(100vw - 24px));
+  }
+  #spellTip .soulMetrics b {
+    display: inline;
+  }
+  #spellTip .soulTip ~ .spellMods {
+    margin-top: 2px;
+    padding-top: 2px;
   }
 }

@@ -269,3 +269,69 @@ test('Soulcraft applies its own drain, healing and control without activating an
   updateNecromancy(1 / 60);
   assert.equal(p.windSpeed, 30);
 });
+
+test('all 33 talents have distinct artwork and pacts match the spells they grant', () => {
+  setup('necromancer');
+  const { icons } = activeTree();
+  assert.equal(new Set(icons).size, 33);
+  for (const [i, name] of [
+    [0, 'Grave Guard'],
+    [6, 'Withering Hex'],
+    [9, 'Soul Pyre'],
+    [15, 'Soul Rend'],
+    [21, 'Blood Moon'],
+  ]) {
+    const spell = [...poolForHero('gravecaller'), ...poolForHero('hexbinder')].find(
+      (s) => s.name === name,
+    );
+    assert.equal(icons[i], spell.icon);
+  }
+  const art = new Set(icons);
+  for (const key of ['hexbinder', 'gravecaller']) {
+    setup(key);
+    for (const spell of poolForHero(key)) art.add(spell.icon);
+    for (const slot of spellbook(game)) if (slot.icon >= 36) art.add(slot.icon);
+  }
+  assert.deepEqual(
+    [...art].sort((a, b) => a - b),
+    Array.from({ length: 36 }, (_, n) => 36 + n),
+  );
+});
+
+test('Grave Guard separates per-skeleton damage from a full volley and names the bonuses', () => {
+  setup('gravecaller', [0, 0], legendaryGear(true));
+  game.gear.bonus.fill(0);
+  game.gear.bonus[1] = 50;
+  game.player.spellRanks['Grave Guard'] = 4;
+  const guard = spellbook(game).find((s) => s.name === 'Grave Guard');
+  const html = tipContent(game, guard);
+  assert.match(html, /paint soulArt/);
+  assert.match(html, /39<\/b> damage per skeleton/);
+  assert.match(html, /156<\/b> full volley/);
+  assert.match(html, /\+20% Raise Dead/);
+  assert.match(html, /\+10% Hollow King/);
+  assert.match(html, /\+50% Frost gear/);
+  assert.doesNotMatch(html, /per damaging volley/);
+});
+
+test('Withering Hex totals use unrounded damage, heal once per pulse and show capped Mistwalk values', () => {
+  setup('hexbinder', [6, 6], legendaryGear(true));
+  game.gear.bonus = [0, 0, 25, 38];
+  Object.assign(game.player.spellRanks, { 'Withering Hex': 4, Mistwalk: 4 });
+  const spells = spellbook(game);
+  const hex = tipContent(
+    game,
+    spells.find((s) => s.name === 'Withering Hex'),
+  );
+  assert.match(hex, /47.13<\/b> damage per pulse/);
+  assert.match(hex, /235.63<\/b> per foe · all pulses/);
+  assert.match(hex, /1.38 HP once per damaging pulse/);
+  assert.match(hex, /5 pulses over 3.25s/);
+  const mist = tipContent(
+    game,
+    spells.find((s) => s.name === 'Mistwalk'),
+  );
+  assert.match(mist, /45%<\/b> movement speed/);
+  assert.match(mist, /5s<\/b> duration/);
+  assert.doesNotMatch(mist, /undefined|NaN|damage/);
+});

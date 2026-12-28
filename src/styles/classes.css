@@ -125,18 +125,9 @@
   height: 56px;
   font-size: 18px;
 }
-.paint.graveGlyph {
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse at 46% 52%, #28214b, #070c1e);
-}
-.graveGlyph svg {
-  width: 87%;
-  height: 87%;
-  stroke: var(--soul);
-  stroke-width: 1;
-  fill: var(--soul);
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--soul) 48%, transparent));
+.paint.soulArt {
+  background-image: url(../../assets/images/necromancer.webp);
+  background-size: 600% 600%;
 }
 #className {
   display: block;
@@ -277,21 +268,6 @@
 .soulChoice span {
   color: #c4cce1;
   margin-left: 6px;
-}
-.soulTree .gem .graveGlyph svg {
-  position: static;
-  transform: none;
-}
-.soulTree .gem .graveGlyph {
-  background: radial-gradient(
-    ellipse at 48% 40%,
-    color-mix(in srgb, var(--soul) 22%, #161332),
-    #080916 88%
-  );
-}
-.soulTree .gem .graveGlyph svg {
-  width: 72%;
-  height: 72%;
 }
 @media (max-width: 850px) {
   #panel.soulTree {

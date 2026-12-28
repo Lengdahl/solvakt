@@ -37,25 +37,7 @@ function runSpell(s, p, stats, rank, soul) {
     return {
       ...values,
       remaining: () => p.cooldowns[name] ?? 0,
-      text:
-        name === 'Mistwalk'
-          ? graveMagic[name].describe(values)
-          : name === 'Soul Rend'
-            ? 'Drain up to ' + values.targets + ' foes within 5 m of the strongest target.'
-            : name === 'Bone Prison'
-              ? graveMagic[name].tip + ' Other foes are rooted for ' + values.hold + 's.'
-              : name === 'Grave Guard'
-                ? values.count +
-                  ' skeletons hunt the strongest foe.' +
-                  (soul?.cleave ? ' Cleave deals half damage to a second foe.' : '') +
-                  (soul?.chase ? ' Pursuit increases chase speed by 40%.' : '')
-                : name === 'Withering Hex'
-                  ? 'Curse up to ' +
-                    (values.targets ?? 3) +
-                    ' enemies.' +
-                    (soul?.root ? ' Roots cursed enemies.' : '')
-                  : graveMagic[name].tip +
-                    (name === 'Soul Pyre' && soul?.bounce ? ' Jumps for 65% damage.' : ''),
+      text: graveMagic[name].tip(values, soul),
       range: name === 'Mistwalk' ? undefined : spellRange,
     };
   }
@@ -206,7 +188,8 @@ export function spellbook(run) {
           delay: graveChill.delay,
           remaining: () => p.novaCD,
           unit: 'per enemy',
-          text: `Foes within ${graveChill.radius} m flee for ${graveChill.fear}s. Bosses and wardens stand firm. All enemies hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
+          text: `Send nearby foes fleeing for ${graveChill.fear}s. Bosses and wardens resist fear. All foes hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
+          radius: graveChill.radius,
         }
       : {
           name: 'Winter Bell',
@@ -276,7 +259,12 @@ export function spellDetails(
     const extra = talentBonus(stats, s.name);
     if (gear.bonus[s.school])
       modifiers.push('+' + gear.bonus[s.school] + '% ' + aspects[s.school] + ' gear');
-    if (s.bonus) modifiers.push('+' + s.bonus + '% Necromancer bonuses');
+    if (s.bonus) {
+      const setBonus = s.name === 'Soul Rend' ? 0 : run.soul.setPower;
+      const talent = s.bonus - setBonus;
+      if (talent) modifiers.push('+' + talent + '% ' + graveMagic[s.name].powerTalent);
+      if (setBonus) modifiers.push('+' + setBonus + '% Hollow King');
+    }
     if (extra)
       modifiers.push(
         '+' +
@@ -289,7 +277,8 @@ export function spellDetails(
           }[s.name],
       );
     if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
-    if (s.hits) notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
+    if (s.hits && s.name !== 'Withering Hex')
+      notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
@@ -304,24 +293,25 @@ export function spellDetails(
         '+' + frozenBonus(s.name, stats) + '% vs frozen foes' + (stats[25] ? ' including Thin Ice' : ''),
       );
     else if (stats[25] && !s.freezes) conditions.push('+50% vs frozen foes');
-    if (s.heals && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing');
     if (s.name === 'Marrow Spike') conditions.push('+40% below 35% HP');
     if (s.name === 'Blood Moon') conditions.push('+' + (s.moonBonus ?? 35) + '% vs cursed foes');
-    if (s.name === 'Funeral Flame')
-      notes.push('Heal ' + formatValue(healingFor(run, 1)) + ' HP per kill');
+    let healing;
+    if (s.name === 'Funeral Flame') healing = `+${formatValue(healingFor(run, 1))} HP per kill`;
     if (s.name === 'Grave Guard' && run.soul?.bond)
-      notes.push('Heal ' + formatValue(healingFor(run, 1)) + ' HP per damaging volley');
+      healing = `+${formatValue(healingFor(run, 1))} HP per damaging volley`;
     if (s.name === 'Withering Hex')
-      notes.push(
-        'Heal ' + formatValue(healingFor(run, s.heals)) + ' HP per damaging pulse, once per pulse',
-      );
+      healing = `+${formatValue(healingFor(run, s.heals))} HP once per damaging pulse`;
+    else if (s.name === 'Soul Rend')
+      healing = `+${formatValue(healingFor(run, s.heals))} HP per foe · ${formatValue(healingFor(run, s.heals * s.targets))} HP max`;
     else if (s.heals)
       notes.push(
         `Heal ${formatValue(healingFor(run, s.heals))} HP per foe, up to ${formatValue(healingFor(run, s.heals * (s.targets ?? 3)))} HP`,
       );
+    if ((s.heals || healing) && gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing');
     return {
       normal,
       amount,
+      healing,
       notes,
       modifiers,
       conditions,

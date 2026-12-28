@@ -55,11 +55,12 @@ export function heroKey(value) {
 // The same values drive the spell draft, action bar, combat and duel.
 export const graveMagic = {
   'Soul Rend': {
+    powerTalent: 'Sanguine',
     icon: 40,
     school: 2,
     color: '#82fbd8',
     role: 'Life drain',
-    tip: 'Pull life from the strongest foe and nearby enemies.',
+    tip: (v) => `Drain the strongest foe and up to ${v.targets - 1} others within 5 m.`,
     values: (r) => ({ power: 14 + 10 * r, delay: 5.5 - 0.5 * r, targets: 3, heals: 1, unit: 'per foe' }),
     describe: (v) =>
       `Drain up to ${v.targets} foes for ${v.power} every ${v.delay}s. Heal ${v.heals} HP per foe damaged.`,
@@ -69,7 +70,8 @@ export const graveMagic = {
     school: 1,
     color: '#8ecbff',
     role: 'Control',
-    tip: 'Trap foes within 2.8 m of the strongest target. Bosses break free after 0.4s.',
+    tip: (v) =>
+      `Raise a ${v.radius} m cage around the strongest foe. Roots enemies for ${v.hold}s and bosses for 0.4s.`,
     values: (r) => ({
       power: 20 + 14 * r,
       delay: 6 - 0.5 * r,
@@ -85,17 +87,17 @@ export const graveMagic = {
     school: 1,
     color: '#cceaff',
     role: 'Execution',
-    tip: 'Impale the strongest enemy. Deal 40% extra damage below 35% health.',
+    tip: () => 'Drive a bone spear through the strongest foe in range.',
     values: (r) => ({ power: 16 + 12 * r, delay: (315 - 20 * r) / 100, unit: 'per strike' }),
     describe: (v) =>
-      `Strike the strongest for ${v.power} every ${v.delay}s. Deal 40% more below 35% HP.`,
+      `Impale the strongest foe for ${v.power} every ${v.delay}s. Deal 40% more below 35% HP.`,
   },
   'Funeral Flame': {
     icon: 43,
     school: 0,
     color: '#ff9361',
     role: 'Area',
-    tip: 'Burn enemies around the strongest foe and recover health on kills.',
+    tip: (v) => `Burn every enemy within ${v.radius} m of the strongest foe.`,
     values: (r) => ({
       power: 16 + 14 * r,
       delay: 5.5 - 0.5 * r,
@@ -103,14 +105,14 @@ export const graveMagic = {
       unit: 'per foe',
     }),
     describe: (v) =>
-      `Every ${v.delay}s deal ${v.power} within ${v.radius} m of the strongest. Each kill restores 1 HP.`,
+      `Every ${v.delay}s deal ${v.power} within ${v.radius} m of the strongest foe. Each kill restores 1 HP.`,
   },
   Mistwalk: {
     icon: 44,
     school: 2,
     color: '#66eec8',
     role: 'Mobility',
-    tip: 'Slip into mist while moving. Dashes keep their normal speed.',
+    tip: () => 'Shroud yourself in mist while moving. Dash speed stays the same.',
     values: (r) => ({ power: 0, delay: 8, speed: 25 + 5 * r, duration: 3 + 0.5 * r }),
     describe: (v) => `While moving gain ${v.speed}% speed for ${v.duration}s every 8s.`,
   },
@@ -119,14 +121,18 @@ export const graveMagic = {
     school: 0,
     color: '#ff7098',
     role: 'Chain',
-    tip: 'Bind the strongest foe to two more nearby enemies with spectral chains.',
+    tip: () => 'Strike the strongest foe. The chain can hit two more foes within 5 m.',
     values: (r) => ({ power: 12 + 13 * r, delay: 4 - 0.25 * r, unit: 'per foe' }),
     describe: (v) =>
       `Every ${v.delay}s deal ${v.power} to the strongest foe and up to two others within 5 m.`,
   },
 
   'Grave Guard': {
-    tip: 'Skeletons chase the strongest foe and strike in melee. A third joins at rank 3.',
+    powerTalent: 'Raise Dead',
+    tip: (v, soul) =>
+      `${v.count} skeletons chase the strongest foe and strike in melee.` +
+      (soul?.cleave ? ' Cleave hits a second foe for half damage.' : '') +
+      (soul?.chase ? ' Skeletons run 40% faster.' : ''),
     icon: 36,
     school: 1,
     color: '#74ffde',
@@ -141,7 +147,10 @@ export const graveMagic = {
       `${v.count} skeletons chase the strongest foe and strike for ${v.power} each every ${v.delay}s in reach.`,
   },
   'Soul Pyre': {
-    tip: 'A floating skull follows you and fires at the strongest foe.',
+    powerTalent: 'Soulfire',
+    tip: (v, soul) =>
+      'A floating skull follows you and fires at the strongest foe.' +
+      (soul?.bounce ? ' The blast jumps to another foe within 4 m for 65% damage.' : ''),
     icon: 37,
     school: 0,
     color: '#ff9c52',
@@ -151,7 +160,10 @@ export const graveMagic = {
       `Summon a floating skull that blasts the strongest foe for ${v.power} every ${v.delay}s.`,
   },
   'Withering Hex': {
-    tip: 'Curse the strongest foe and up to two nearby enemies. Drain life as they take damage.',
+    powerTalent: 'Hexcraft',
+    tip: (v, soul) =>
+      `Curse up to ${v.targets ?? 3} foes near the strongest target for ${v.hits} pulses over ${Number((v.hits * 0.65).toFixed(2))}s.` +
+      (soul?.root ? ' Roots foes for 1.5s and bosses for 0.4s.' : ''),
     icon: 38,
     school: 2,
     color: '#ce91ff',
@@ -164,10 +176,11 @@ export const graveMagic = {
       unit: 'per pulse',
     }),
     describe: (v) =>
-      `Every ${v.delay}s curse up to ${v.targets ?? 3} foes for ${v.hits} pulses of ${v.power}. Recover ${v.heals} HP per pulse that deals damage.`,
+      `Every ${v.delay}s curse up to ${v.targets ?? 3} foes for ${v.hits} pulses of ${v.power} damage. Heal ${v.heals} HP per damaging pulse.`,
   },
   'Blood Moon': {
-    tip: 'Blast enemies around the strongest foe. Pair with Withering Hex for bonus damage.',
+    powerTalent: 'Red Tide',
+    tip: (v) => `Blast every enemy within ${v.radius} m of the strongest foe. Pair with Withering Hex.`,
     icon: 39,
     school: 0,
     color: '#ff6577',
