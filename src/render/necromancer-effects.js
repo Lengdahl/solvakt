@@ -1,6 +1,7 @@
 import { PI, TAU, sin, cos, clamp, hyp } from '../core/math.js';
 import { mesh, point } from './drawing.js';
 import { model, section } from './geometry.js';
+import { soulFire } from './models/soul-fire.js';
 import { quality } from './graphics.js';
 import { aura, fragments, shatter, strand, sweep } from './particles.js';
 import { ctx, circ, glow, project, RW } from './viewport.js';
@@ -289,70 +290,72 @@ function bloodMoon(e, u) {
   shatter([e.x, 0.14, e.z], u, '#4e0935', ruby, e.r);
 }
 
-// Project the base and tip separately so flames stay rooted as the camera turns.
-function fire(pos, h, phase, alpha) {
-  const [x, y, z] = pos;
-  const base = point(x, y, z),
-    tip = point(x, y + h, z);
-  if (!base || !tip || alpha < 0.01) return;
-  const height = hyp(tip[0] - base[0], tip[1] - base[1]);
-  if (height < 1) return;
-  const curl = 0.19 * sin(phase),
-    sway = 0.12 * cos(phase);
-  ctx.save();
-  ctx.translate(base[0], base[1]);
-  ctx.rotate(Math.atan2(tip[0] - base[0], base[1] - tip[1]));
-  ctx.scale(height, height);
-  glow(ctx, 0, -0.23, 0.64, ember, 0.66 * alpha);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.moveTo(0, 0.04);
-  ctx.bezierCurveTo(-0.32, -0.04, -0.12, -0.29, -0.22 + sway, -0.52);
-  ctx.quadraticCurveTo(-0.09, -0.45, -0.09, -0.36);
-  ctx.bezierCurveTo(0.08, -0.61, -0.31 + curl, -0.65, curl, -1);
-  ctx.bezierCurveTo(-0.11 + curl, -0.73, 0.21, -0.61, 0.1, -0.35);
-  ctx.quadraticCurveTo(0.22, -0.43, 0.21 + sway, -0.62);
-  ctx.bezierCurveTo(0.29, -0.27, 0.24, -0.04, 0, 0.04);
-  ctx.fillStyle = '#340e2b';
-  ctx.fill();
-  ctx.strokeStyle = '#ff3659';
-  ctx.lineWidth = 0.019;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, 0.02);
-  ctx.bezierCurveTo(-0.19, -0.13, 0.03, -0.32, -0.06 + curl * 0.4, -0.63);
-  ctx.bezierCurveTo(0.18, -0.32, 0, -0.26, 0.14, -0.32);
-  ctx.quadraticCurveTo(0.13, -0.09, 0, 0.02);
-  ctx.fillStyle = ember;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(-0.08, -0.08, 0.04 + sway * 0.35, -0.28);
-  ctx.quadraticCurveTo(0.09, -0.06, 0, 0);
-  ctx.fillStyle = '#ffdc88';
-  ctx.fill();
-  circ(ctx, curl * 0.82, -1.09 + sway * 0.42, 0.021, '#ff7649');
-  ctx.restore();
+// Keep solid fire in the same depth pass as its caster and targets.
+export function drawSkullFire(skull, t) {
+  const { x, y, z, angle } = skull;
+  mesh(soulFire(t * 1.36), x, y + 0.095, z, angle, 0.61 + 0.035 * sin(t * 7));
 }
 
-function funeral(e, u, t) {
-  const n = lite() ? 7 : 13;
-  seal(e.x, e.z, e.r, u, ember, fade(u));
-  for (let i = 0; i < n; i++) {
-    const v = clamp((u - 0.1 * (i % 3)) * 1.25, 0, 1);
-    const h = (1.35 + 0.42 * sin(i * 7)) * sin(PI * v) ** 0.65;
-    if (h < 0.03) continue;
-    const pos = orbit(
-      e.x,
-      0.12,
-      e.z,
-      e.r * (0.95 - 0.44 * v) * (i % 3 ? 1 : 0.47),
-      (i * TAU) / n + v * 0.85,
-    );
-    fire(pos, h, i * 3 - t * 12, fade(v));
+// A staggered spiral sweeps out from the impact, then burns down in place.
+// The solid pass and the ground light share the same world-space anchors.
+function funeralPlumes(e, u, draw) {
+  if (u <= 0 || u >= 1) return;
+  const count = lite() ? 7 : 12;
+  for (let i = 0; i < count; i++) {
+    const radius = Math.sqrt((i + 0.4) / count);
+    const v = (u - 0.24 * radius) / (0.65 + 0.1 * cos(4 * i));
+    if (v <= 0 || v >= 1) continue;
+    const rise = 1 - Math.max(0, 1 - v * 3.7) ** 3;
+    const h = (1.1 + 0.33 * cos(7 * i)) * rise * (1 - v ** 2);
+    const a = i * 2.4 + 0.51 * (1 - (1 - v) ** 3);
+    const r = e.r * radius * (0.56 + 0.32 * rise);
+    draw(e.x + r * sin(a), e.z + r * cos(a), a, h, i, r);
   }
-  fragments([e.x, 0.3, e.z], u, '#ff8250', n, e.r);
+}
+
+export function drawFuneralFire(e, t) {
+  funeralPlumes(e, (t - e.start) / e.duration, (x, z, a, h, i) => {
+    const q = project(x, 0.35 * h, z);
+    if (q[2] <= 0 || q[2] > 0.46 || q[0] < -120 || q[0] > RW + 120) return;
+    mesh(soulFire(t * 1.65 + i * 0.38), x, 0, z, a + 1.1, h);
+  });
+}
+
+function funeral(e, u) {
+  seal(e.x, e.z, e.r, u, ember, fade(u));
+  funeralPlumes(e, u, (x, z, a, h, i, r) => {
+    const wake = [];
+    for (let j = 5; j >= 0; j--) {
+      const trail = j * 0.11;
+      wake.push(orbit(e.x, 0.045, e.z, r * (1 - 0.68 * trail), a - trail));
+    }
+    strand(wake, i % 3 ? ember : violet, 0.085 * h, Math.min(0.82, h), true);
+    aura([x, 0.16 * h, z], h * 0.86, '#ff4b1f', 0.4);
+  });
+  fragments([e.x, 0.3, e.z], u, '#ffb551', lite() ? 8 : 17, e.r);
+}
+
+// Draw only the wake behind the travelling coal. The skull fires along an
+// arc, so an upright flame here would look stationary even in flight.
+function pyreShot(at, u) {
+  const alpha = fade(u);
+  const travel = u / 0.8;
+  const head = at(Math.min(1, travel));
+  const tail = Array.from({ length: 8 }, (_, j) => at(clamp(travel - (7 - j) * 0.036, 0, 1)));
+  strand(tail, '#a431da', 0.19, alpha * 0.36, true);
+  strand(tail.slice(2), '#ff7821', 0.12, alpha, true);
+  aura(head, 0.51, '#ff5b27', alpha * 0.78);
+  const q = point(...head);
+  if (q) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = alpha;
+    const size = Math.min(20, q[2] * 0.12);
+    circ(ctx, q[0], q[1], size, '#ff7626');
+    circ(ctx, q[0], q[1], size * 0.74, '#fff3aa');
+    ctx.restore();
+  }
+  if (u > 0.8) shatter(head, (u - 0.8) / 0.2, ember, '#ffd967', 0.74);
 }
 
 // The flattened alternating links twist along the projected chain.
@@ -396,14 +399,7 @@ function tether(e, u, t) {
   const { source, from, to } = e;
   const drain = source === 'Withering Hex' || source === 'Soul Rend';
   const links = source === 'Death Chain';
-  const color =
-    source === 'Soul Pyre'
-      ? ember
-      : source === 'Withering Hex'
-        ? violet
-        : source === 'Marrow Spike'
-          ? '#ffdbca'
-          : jade;
+  const color = source === 'Withering Hex' ? violet : source === 'Marrow Spike' ? '#ffdbca' : jade;
   const count = links
     ? clamp(Math.round(hyp(to[0] - from[0], to[2] - from[2]) * 4), 6, lite() ? 16 : 32)
     : 12;
@@ -414,6 +410,7 @@ function tether(e, u, t) {
         a + (to[k] - a) * v + arch * (k === 1 ? (links ? -0.26 : 0.48) : 0.16 * sin(t * 12 + v * 7 + k)),
     );
   };
+  if (source === 'Soul Pyre') return pyreShot(at, u);
   const path = Array.from({ length: count + 1 }, (_, i) => at(i / count));
   const alpha = fade(u);
   if (links) {
@@ -426,8 +423,6 @@ function tether(e, u, t) {
   strand(path, color, 0.026, (1 - u) * 0.8, true);
   if (drain) {
     wraith(pos, 0.145, color, alpha, 0.36 * cos(t * 9));
-  } else if (source === 'Soul Pyre') {
-    fire(pos, 0.58, t * 10, alpha);
   } else aura(pos, 0.29, color, alpha * 0.7);
 }
 
@@ -503,13 +498,7 @@ export function drawFamiliars(game) {
     strand(slash, jade, 0.055, m.swing * 2.3, true);
   }
   if (skull) {
-    for (const d of sides)
-      fire(
-        [skull.x + d * 0.14, skull.y + 0.13, skull.z],
-        0.42 + 0.1 * sin(t * 11 + d),
-        t * 13 + d,
-        0.87,
-      );
+    aura([skull.x, skull.y + 0.3, skull.z], 0.56, ember, 0.31 + 0.06 * sin(t * 12));
   }
 }
 
@@ -524,7 +513,7 @@ export function drawGraveMagic(e, u, t) {
     case 'bloodMoon':
       return bloodMoon(e, u);
     case 'pyreRing':
-      return funeral(e, u, t);
+      return funeral(e, u);
     case 'boneSpikes':
       seal(e.x, e.z, e.r, 0, violet, fade(u));
       return fragments([e.x, 0.1, e.z], u, violet, lite() ? 6 : 14, e.r);

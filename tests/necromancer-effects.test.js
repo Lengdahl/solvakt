@@ -7,6 +7,7 @@ import { updateNecromancy } from '../src/game/necromancy.js';
 import { autoAttack, updateShots } from '../src/game/projectiles.js';
 import { nova } from '../src/game/spells.js';
 import { magePose } from '../src/render/animation.js';
+import { soulFire } from '../src/render/models/soul-fire.js';
 
 function castSpells() {
   profile.classId = 'necromancer';
@@ -37,9 +38,27 @@ test('simultaneous Necromancer casts retain separate bone, curse and tether effe
     );
 });
 
-test('HD and Lite render finite spell paths and solid bones without changing combat state', async (t) => {
-  let depth = 0,
-    curves = 0;
+test('soul fire curls above a fixed base and reuses a full cycle of valid 3D meshes', () => {
+  const roots = (m) => m.p.filter((p) => p[1] === 0);
+  const base = roots(soulFire(0));
+  assert.ok(base.length > 0);
+  assert.notDeepEqual(soulFire(0).p, soulFire(0.25).p);
+  for (let i = 0; i < 80; i++) {
+    const phase = (i + 0.5) / 80;
+    const fire = soulFire(phase);
+    assert.equal(soulFire(phase + 3), fire);
+    assert.deepEqual(roots(fire), base);
+    assert.ok(fire.p.every((p) => p.every(Number.isFinite)));
+    for (const f of fire.f) {
+      assert.ok(f.ids.every((id) => fire.p[id]));
+      assert.match(f.color, /^!#[a-f0-9]{6}$/i);
+      assert.ok(Math.abs(Math.hypot(...f.normal) - 1) < 1e-5);
+    }
+  }
+});
+
+test('HD and Lite render solid fire, bones and finite spell paths without changing combat state', async (t) => {
+  let depth = 0;
   const ctx = new Proxy(
     {
       save() {
@@ -63,7 +82,6 @@ test('HD and Lite render finite spell paths and solid bones without changing com
         return (
           target[key] ??
           ((...args) => {
-            if (key === 'bezierCurveTo') curves++;
             for (const n of args) if (typeof n === 'number') assert.ok(Number.isFinite(n), key);
           })
         );
@@ -83,13 +101,21 @@ test('HD and Lite render finite spell paths and solid bones without changing com
   });
   const view = await import('../src/render/viewport.js');
   const graphics = await import('../src/render/graphics.js');
-  const { drawBones } = await import('../src/render/necromancer-effects.js');
+  const { drawBones, drawFuneralFire, drawSkullFire } = await import(
+    '../src/render/necromancer-effects.js'
+  );
   const { drawMagic } = await import('../src/render/spell-effects.js');
   for (const quality of ['HD', 'Lite']) {
     castSpells();
     graphics.changeQuality();
     assert.equal(graphics.quality, quality);
-    curves = 0;
+    const ring = game.spells.find((e) => e.kind === 'pyreRing');
+    view.setupCamera(game.player, null, 500000);
+    drawFuneralFire(ring, ring.start);
+    drawFuneralFire(ring, ring.start + ring.duration);
+    assert.ok(!view.pix.some(Boolean));
+    drawFuneralFire(ring, ring.start + 0.36);
+    assert.ok(view.pix.some(Boolean));
     for (let i = 1; i <= 21; i++) {
       game.time = i / 60;
       updateShots(1 / 60);
@@ -104,7 +130,24 @@ test('HD and Lite render finite spell paths and solid bones without changing com
       assert.equal(depth, 0);
       assert.deepEqual([game.foes, game.spells, game.player.cooldowns], before);
     }
-    assert.ok(curves > 0);
     assert.ok(game.spells.some((e) => e.kind === 'impact'));
+
+    profile.soulRanks.fill(0);
+    profile.soulRanks[0] = profile.soulRanks[9] = 1;
+    beginRun(0);
+    game.foes.length = 1;
+    Object.assign(game.foes[0], { x: 2, z: -5, hp: 1000, max: 1000 });
+    updateNecromancy(1 / 60);
+    assert.ok(game.spells.some((e) => e.source === 'Soul Pyre'));
+    const before = structuredClone([game.skull, game.spells, game.player.cooldowns]);
+    for (const t of [0.04, 0.16, 0.32]) {
+      game.time = t;
+      view.setupCamera(game.player, null, 500000);
+      drawSkullFire(game.skull, t);
+      assert.ok(view.pix.some(Boolean));
+      drawMagic(game, magePose(game));
+      assert.equal(depth, 0);
+    }
+    assert.deepEqual([game.skull, game.spells, game.player.cooldowns], before);
   }
 });

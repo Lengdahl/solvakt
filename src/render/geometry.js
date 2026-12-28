@@ -6,6 +6,12 @@ function model() {
   return { p: [], f: [] };
 }
 
+export function face(m, ids, color) {
+  const [i, j, k] = ids;
+  const normal = unit(cross(diff(m.p[j], m.p[i]), diff(m.p[k], m.p[i])));
+  m.f.push({ ids, normal, color });
+}
+
 // Assign a rigid joint to new vertices only. The body is shared by every pose.
 export function joint(m, id, draw) {
   const start = m.p.length;
@@ -24,22 +30,17 @@ function section(m, a, b, r1, r2, color, n = 6, squash = 1, phi = 0) {
         r = h ? r2 : r1;
       m.p.push((h ? b : a).map((w, k) => w + r * (cos(t) * u[k] + sin(t) * v[k] * squash)));
     }
-  function face(ids) {
-    let [i, j, k] = ids,
-      normal = unit(cross(diff(m.p[j], m.p[i]), diff(m.p[k], m.p[i])));
-    m.f.push({ ids, normal, color });
-  }
   let top = [],
     bottom = [];
   for (let j = 0; j < n; j++) {
     let i = base + j,
       k = base + ((j + 1) % n);
-    face([i, k, k + n, i + n]);
+    face(m, [i, k, k + n, i + n], color);
     bottom.unshift(i);
     top.push(i + n);
   }
-  if (r1 > 0.015) face(bottom);
-  if (r2 > 0.015) face(top);
+  if (r1 > 0.015) face(m, bottom, color);
+  if (r2 > 0.015) face(m, top, color);
 }
 
 function pillar(m, x, y, z, h, r, b, col, n = 6, sq = 1, phi = 0) {

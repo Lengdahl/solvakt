@@ -14,7 +14,7 @@ import { props, regionId } from './environment.js';
 import { adapt, budget, gpu } from './graphics.js';
 import { creatures, hatchling } from './models/enemies.js';
 import { sweep } from './particles.js';
-import { drawBones } from './necromancer-effects.js';
+import { drawBones, drawSkullFire, drawFuneralFire } from './necromancer-effects.js';
 import { drawMagic, iceCrown } from './spell-effects.js';
 import {
   H,
@@ -244,10 +244,12 @@ function renderScene(game) {
   if (game.skull) {
     const { x, y, z, angle } = game.skull;
     mesh(pyre, x, y, z, angle, 0.81);
+    drawSkullFire(game.skull, t);
   }
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (const e of game.spells) {
     if (e.kind === 'frost') iceCrown(e, t);
+    if (e.kind === 'pyreRing') drawFuneralFire(e, t);
     if (e.kind === 'boneSpikes' || e.kind === 'marrowSpike') drawBones(e, t);
   }
   mesh(

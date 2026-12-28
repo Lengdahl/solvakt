@@ -90,17 +90,6 @@ for (const d of [-1, 1]) {
 }
 const pyre = model();
 skull(pyre, 0, 0, 0, 1, '!#ff5b27');
-for (let j = -1; j <= 1; j++) {
-  section(
-    pyre,
-    [0.16 * j, 0.104, 0],
-    [0.28 * j, 0.56 - 0.17 * Math.abs(j), -0.14],
-    0.11,
-    0.004,
-    '!#ff842f',
-    5,
-  );
-}
 export { guard, pyre };
 
 export function guardPose(m) {
