@@ -16,7 +16,7 @@ function measures(s, normal) {
     stat('+' + s.speed + '%', 'Movement speed');
     stat(fmt(s.duration) + 's', 'Duration');
   } else {
-    stat(fmt(normal), (s.power ? 'Damage ' : 'HP ') + s.unit);
+    stat(fmt(normal), (s.power ? 'Base damage ' : 'Base HP ') + s.unit);
     if (s.count) stat(fmt(normal * s.count), 'Full volley');
     if (s.name === 'Withering Hex') stat(fmt(normal * s.hits), 'All pulses per foe');
   }
@@ -54,7 +54,6 @@ export function spellPage(entry, rank) {
   ${d.healing ? `<div class="spellHeal">${d.healing}</div>` : ''}
   ${d.notes.map((n) => `<div class="bookNote">${n}</div>`).join('')}
   ${d.conditions.length ? `<div class="bookNote">${d.conditions.join(' · ')}</div>` : ''}
-  ${d.modifiers.length ? `<div class="bookBonus">${d.modifiers.join(' · ')}</div>` : ''}
   <div class="bookLearn"><strong>${title}</strong>${entry.learn}</div>`;
 }
 
@@ -122,10 +121,7 @@ export function openSpellbook(back, paused = null) {
       .join('');
     for (const button of schools.children) button.onclick = () => filter(Number(button.dataset.school));
     $('bookFoot').textContent =
-      heroes[id].name +
-      ' · Level ' +
-      (live ? paused.player.level : 1) +
-      ' · Includes gear and talents. Previewing a spell leaves your build unchanged.';
+      'Base values at character level 1 with 100 HP. Gear, talents and buffs are excluded.';
     filter(-1);
   }
   for (const button of panel.querySelectorAll('[data-class]'))

@@ -296,15 +296,11 @@
   margin: 8px auto;
   font-size: 17px;
 }
-.bookBonus,
 .bookNote,
 #bookPage .spellHeal {
   font-size: 15px;
   line-height: 1.4;
   margin-top: 7px;
-}
-.bookBonus {
-  color: var(--tone);
 }
 .bookNote {
   color: #ffdfaa;
@@ -381,7 +377,6 @@
   }
   #panel #bookPage p,
   .bookLearn,
-  .bookBonus,
   .bookNote,
   #bookPage .spellHeal {
     font-size: 14px;

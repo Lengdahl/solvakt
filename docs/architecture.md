@@ -14,7 +14,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Spellbook
 
-[The spell index](../src/game/spell-index.js) builds read-only previews for [the Spellbook](../src/ui/spellbook.js) from each class’s combat loadout. It uses the same [slots and damage calculations](../src/game/spellbook.js) as the action bar. Passing a null target keeps conditional damage separate. The paused view uses the run’s current level, maximum HP and learned ranks. Closing that view returns to the pause panel.
+[The spell index](../src/game/spell-index.js) builds read-only previews for [the Spellbook](../src/ui/spellbook.js) using empty equipment and only the ranks needed to access each spell. It uses the same [slots and damage calculations](../src/game/spellbook.js) as the action bar. Passing a null target keeps conditional damage separate. Both views use character level 1 and base HP. During a pause, learned ranks determine the initial selection. Equipped weapons only mark the active bolt variant. Closing that view returns to the pause panel.
 
 ## Classes and summons
 

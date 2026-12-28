@@ -1,6 +1,6 @@
 import { heroes, shadow } from './classes.js';
-import { staffSpell, boltForAspect } from './gear.js';
-import { combatLoadout, lanes, profile, talents } from './progression.js';
+import { staffSpell, boltForAspect, readGear, staffAttack } from './gear.js';
+import { combatLoadout, profile, talents } from './progression.js';
 import { soulPath } from './soul-tree.js';
 import { poolForHero } from './upgrades.js';
 import { spellbook, spellDetails } from './spellbook.js';
@@ -18,16 +18,13 @@ const weapons = {
   'Nature Dart': 'Equip a Grove Staff.',
 };
 
-// Preview the other specialization with its root only. Retain the player's
-// Soulcraft talents and equipment, without applying the opposite branch.
-function buildFor(hero) {
-  if (hero === 'mage') return combatLoadout('mage');
-  const ranks = profile.soulRanks.slice();
-  if (hero !== soulPath(ranks)) {
-    for (const id of [...lanes[0], ...lanes[2]]) ranks[id] = 0;
-    ranks[hero === 'gravecaller' ? 0 : 6] = 1;
-  }
-  return combatLoadout('necromancer', ranks);
+// Only grant access to the spell itself. Rank 1 of either Necromancer
+// root selects the path without granting its rank 2 damage bonus.
+function baseLoadout(hero) {
+  const ranks = talents.map(() => 0);
+  if (hero === 'gravecaller') ranks[0] = 1;
+  if (hero === 'hexbinder') ranks[6] = 1;
+  return combatLoadout(hero === 'mage' ? 'mage' : 'necromancer', ranks, readGear());
 }
 
 function learnText(s, choice) {
@@ -52,6 +49,8 @@ export function spellIndex(classId, paused = null) {
   const mage = classId === 'mage';
   const live = paused && (paused.hero === 'mage') === mage ? paused : null;
   const active = mage ? 'mage' : soulPath(profile.soulRanks);
+  // The actual weapon only identifies which variant to mark as equipped.
+  const equippedSchool = staffAttack(mage ? profile.gear : profile.shroud, !mage).school;
   const entries = new Map();
   function add(run, s, choice, path = null) {
     if (s.control === 'jump') return;
@@ -59,7 +58,7 @@ export function spellIndex(classId, paused = null) {
     const key = bolt ? s.label + '-' + s.school : s.name;
     const details = spellDetails(run, s, null);
     if (!entries.has(key)) {
-      const equipped = bolt && s.school === run.equipped;
+      const equipped = bolt && s.school === equippedSchool;
       entries.set(key, {
         name: s.label ?? s.name,
         school: s.school,
@@ -85,15 +84,14 @@ export function spellIndex(classId, paused = null) {
     entries.get(key).levels.push({ slot: s, details });
   }
   for (const hero of mage ? ['mage'] : ['gravecaller', 'hexbinder']) {
-    const loadout = buildFor(hero);
+    const loadout = baseLoadout(hero);
     const pool = poolForHero(hero);
     const ranks = {};
     const run = {
       ...loadout,
-      equipped: loadout.staff.school,
       player: {
-        level: live?.player.level ?? 1,
-        max: live?.player.max ?? loadout.health,
+        level: 1,
+        max: loadout.health,
         spellRanks: ranks,
       },
     };

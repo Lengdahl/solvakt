@@ -122,6 +122,7 @@ export const activeGear = () => (profile.classId === 'mage' ? profile.gear : pro
 export function buildStats(
   classId = profile.classId,
   ranks = classId === 'mage' ? profile.ranks : profile.soulRanks,
+  shroud = profile.shroud,
 ) {
   if (classId === 'mage') return { stats: ranks.slice(), soul: null };
   // Never copy a Necromancer rank into a Mage passive or spell.
@@ -130,13 +131,16 @@ export function buildStats(
   stats[soulPact] = ranks[15];
   return {
     stats,
-    soul: soulBonuses(soulPath(ranks), ranks, setCount(profile.shroud), lanes[ranks[0] ? 0 : 2]),
+    soul: soulBonuses(soulPath(ranks), ranks, setCount(shroud), lanes[ranks[0] ? 0 : 2]),
   };
 }
 // Shared by the simulation and read-only previews for either class.
-export function combatLoadout(classId = profile.classId, ranks) {
-  const { stats, soul } = buildStats(classId, ranks);
-  const items = soul ? profile.shroud : profile.gear;
+export function combatLoadout(
+  classId = profile.classId,
+  ranks,
+  items = classId === 'mage' ? profile.gear : profile.shroud,
+) {
+  const { stats, soul } = buildStats(classId, ranks, items);
   const gear = gearStats(items, !!soul);
   if (soul) gear.bonus[3] += soul.healing;
   const health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);

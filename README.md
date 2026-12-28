@@ -108,7 +108,7 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 
 Open **Spellbook** from the atlas or pause menu. Pick either class, filter by school or healing, then select a spell and a rank. The book includes basic attack variants, both Necromancer paths, talent spells and level-up choices. Each page explains how to unlock the spell. Healing includes spells that restore health while dealing damage.
 
-The atlas uses level 1 with each class’s gear and talents. During a pause, your class uses its current level and maximum HP. Learned spells appear first at their current ranks. Locked paths preview their starting talent alongside your Soulcraft talents and equipment. Previewing a rank or another class leaves your build and run untouched. Press Escape to return.
+The Spellbook shows base values for the selected spell rank at character level 1 and 100 HP. Gear, set bonuses, talents and buffs are excluded. Conditional effects are listed separately. When paused, learned spells appear first at their current ranks. The action bar still shows your actual combat values. Previewing a rank or another class leaves your build and run untouched. Press Escape to return.
 
 ### Learning spells
 
@@ -122,7 +122,7 @@ Necromancer tooltips show healing in green and identify bonuses from talents, ge
 
 The staff fires within 9.5 meters. Ashwing, Rime Needle, Glacial Lance, Cinder Brand, Falling Sun, Briar Snare and Ash Altar can target enemies within 11.5 meters. Jade Tithe and Winter Bell still require close range.
 
-Damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
+Action bar damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 
 Pause to check spell ranks. Talents and gear still improve your staff between runs.
 
