@@ -1,0 +1,125 @@
+import { heroes, shadow } from './classes.js';
+import { staffSpell, boltForAspect } from './gear.js';
+import { combatLoadout, lanes, profile, talents } from './progression.js';
+import { soulPath } from './soul-tree.js';
+import { poolForHero } from './upgrades.js';
+import { spellbook, spellDetails } from './spellbook.js';
+
+const unlocks = {
+  'Grave Guard': 'Learn Raise Dead in Summoning to start with this spell.',
+  'Soul Pyre': 'Learn Raise Dead to unlock this level-up choice. Skull Pact grants it at the start.',
+  'Withering Hex': 'Learn Hexcraft in Curses to start with this spell.',
+  'Blood Moon': 'Learn Hexcraft to unlock this level-up choice. Blood Pact grants it at the start.',
+  'Soul Rend': 'Choose at level-up or start with it through Soul Pact.',
+};
+const weapons = {
+  'Foxfire Dart': 'Use an Ember Staff, Dawn Staff or an empty weapon slot.',
+  'Frost Dart': 'Equip a Rime Staff.',
+  'Nature Dart': 'Equip a Grove Staff.',
+};
+
+// Preview the other specialization with its root only. Retain the player's
+// Soulcraft talents and equipment, without applying the opposite branch.
+function buildFor(hero) {
+  if (hero === 'mage') return combatLoadout('mage');
+  const ranks = profile.soulRanks.slice();
+  if (hero !== soulPath(ranks)) {
+    for (const id of [...lanes[0], ...lanes[2]]) ranks[id] = 0;
+    ranks[hero === 'gravecaller' ? 0 : 6] = 1;
+  }
+  return combatLoadout('necromancer', ranks);
+}
+
+function learnText(s, choice) {
+  if (s.name === staffSpell)
+    return (
+      weapons[s.label] ??
+      (s.school === shadow
+        ? 'Use any scythe except Cinder, or leave your weapon slot empty.'
+        : 'Equip a Cinder Scythe.')
+    );
+  if (s.control) return 'Available from the start. Damage increases with character level.';
+  if (!choice) return 'Learn ' + s.name + ' in the Star Mage skill tree.';
+  if (unlocks[s.name]) return unlocks[s.name];
+  if (choice.talent != null)
+    return 'Choose at level-up or start with it through ' + talents[choice.talent][0] + '.';
+  return 'Choose this spell when you level up.';
+}
+
+// Build each rank through the same slots as the action bar. A preview has no
+// target, so conditional damage stays separate from the guaranteed hit.
+export function spellIndex(classId, paused = null) {
+  const mage = classId === 'mage';
+  const live = paused && (paused.hero === 'mage') === mage ? paused : null;
+  const active = mage ? 'mage' : soulPath(profile.soulRanks);
+  const entries = new Map();
+  function add(run, s, choice, path = null) {
+    if (s.control === 'jump') return;
+    const bolt = s.name === staffSpell;
+    const key = bolt ? s.label + '-' + s.school : s.name;
+    const details = spellDetails(run, s, null);
+    if (!entries.has(key)) {
+      const equipped = bolt && s.school === run.equipped;
+      entries.set(key, {
+        name: s.label ?? s.name,
+        school: s.school,
+        icon: s.icon,
+        healing: !!(s.heals || details.healing),
+        role:
+          choice?.role ??
+          (bolt
+            ? 'Basic attack'
+            : s.control === 'nova'
+              ? 'Class ability'
+              : s.control
+                ? 'Mobility'
+                : s.kind),
+        learn: learnText(s, choice),
+        path,
+        locked: path && path !== active,
+        rank: live?.player.spellRanks[s.name] || 0,
+        equipped,
+        levels: [],
+      });
+    }
+    entries.get(key).levels.push({ slot: s, details });
+  }
+  for (const hero of mage ? ['mage'] : ['gravecaller', 'hexbinder']) {
+    const loadout = buildFor(hero);
+    const pool = poolForHero(hero);
+    const ranks = {};
+    const run = {
+      ...loadout,
+      equipped: loadout.staff.school,
+      player: {
+        level: live?.player.level ?? 1,
+        max: live?.player.max ?? loadout.health,
+        spellRanks: ranks,
+      },
+    };
+    // Include talent-granted abilities even before a point is spent on them.
+    if (mage) for (const id of [14, 18, 20, 26]) run.stats[id] = 1;
+    for (let rank = 1; rank <= Math.max(...pool.map((s) => s.max)); rank++) {
+      for (const s of pool) ranks[s.name] = rank <= s.max ? rank : 0;
+      for (const slot of spellbook(run)) {
+        if (slot.name === staffSpell || (rank > 1 && !slot.rank)) continue;
+        const path = [heroes[hero].starter, heroes[hero].secondary].includes(slot.name) ? hero : null;
+        if (hero === 'hexbinder' && !path) continue;
+        add(
+          run,
+          slot,
+          pool.find((s) => s.name === slot.name),
+          path,
+        );
+      }
+    }
+    if (hero === 'hexbinder') continue;
+    for (const school of mage ? [0, 1, 2] : [shadow, 0]) {
+      const variant = { ...run, staff: { ...boltForAspect(school, !mage), power: run.staff.power } };
+      add(variant, spellbook(variant)[0]);
+    }
+  }
+  // Put the selected path first and keep both paths together.
+  const order = (e) => (e.path ? (e.locked ? 1 : 0) : 2);
+  return [...entries.values()].sort((a, b) => order(a) - order(b));
+}

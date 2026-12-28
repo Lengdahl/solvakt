@@ -1,0 +1,526 @@
+/* Keep room for the fifth atlas action at tablet and phone widths. */
+@media (max-width: 1120px) and (min-width: 941px) {
+  .lobbyBar,
+  .lobbyBar nav {
+    gap: 16px;
+  }
+  .lobbyBar nav button {
+    gap: 5px;
+    font-size: 15px;
+  }
+  #wordmark {
+    font-size: 27px;
+  }
+}
+@media (max-width: 880px) and (orientation: landscape) {
+  .lobbyBar nav svg {
+    display: none;
+  }
+  .lobbyBar,
+  .lobbyBar nav {
+    gap: 10px;
+  }
+  #wordmark .seal {
+    display: none;
+  }
+}
+@media (max-width: 690px) and (orientation: landscape) {
+  #wordmark {
+    display: none;
+  }
+  .lobbyBar nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .lobbyBar nav button {
+    font-size: clamp(11px, 3.15vw, 14px);
+    flex: auto;
+  }
+  #balance {
+    font-size: 10px;
+    min-width: 16px;
+    right: 2px;
+    top: -2px;
+  }
+}
+#panel.spellBook {
+  width: min(940px, calc(100vw - 28px));
+  height: min(730px, calc(100dvh - 54px));
+  min-width: 0;
+  padding: 8px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: linear-gradient(130deg, #142940, #081428 68%, #132439);
+  --rule: #c9aa6857;
+}
+.bookHead,
+.bookClasses,
+#bookSchools,
+.bookRanks,
+.bookValues,
+.bookHead h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bookHead {
+  justify-content: space-between;
+  padding: 12px 20px 17px;
+  gap: 12px;
+}
+#panel .bookHead h2 {
+  margin: 0;
+  font-size: clamp(23px, 2.4vw, 35px);
+  gap: 10px;
+}
+.bookHead svg {
+  color: var(--gold);
+  stroke-width: 1.35;
+  width: 1em;
+}
+.bookClasses {
+  gap: 4px;
+  padding: 3px;
+  background: #020b1a99;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+.bookClasses button,
+#leaveBook {
+  font-weight: 600;
+  min-height: 38px;
+  border-radius: 3px;
+  padding: 0 20px;
+}
+.bookClasses button {
+  color: #bbcadc;
+}
+.bookClasses [aria-pressed='true'] {
+  color: #ffdfa0;
+  box-shadow: inset 0 0 0 1px #e8c07f7d;
+  background: linear-gradient(#52412f, #292016);
+}
+#leaveBook {
+  border: 1px solid #e8c07f85;
+  background: linear-gradient(#233d55, #0c1929);
+  color: #ffdfa0;
+}
+.spellBook button:hover {
+  background-color: #dbe9ff13;
+  filter: brightness(1.25);
+}
+.spellBook button:focus-visible {
+  outline-offset: -2px;
+}
+.bookPages {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  border-block: 1px solid var(--rule);
+  min-height: 0;
+}
+.bookIndex {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #0612259c;
+  min-height: 0;
+  min-width: 0;
+}
+#bookSchools {
+  padding: 9px 6px;
+  border-bottom: 1px solid #ebc78529;
+}
+#bookSchools button {
+  flex: 1;
+  font-size: 14px;
+  min-height: 34px;
+  color: #b5c6e2;
+  border-bottom: 2px solid transparent;
+  padding: 0 4px;
+}
+#bookSchools [aria-pressed='true'] {
+  color: var(--tone);
+  border-color: var(--tone);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tone) 14%, transparent));
+}
+#bookList,
+#bookPage {
+  overflow: auto;
+  touch-action: pan-y;
+  scrollbar-color: #887550 #051022;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#bookList {
+  padding: 4px 7px;
+}
+#bookList button {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-bottom-color: #afc8e21c;
+  border-radius: 3px;
+  line-height: 1.3;
+}
+#bookList button[aria-pressed='true'] {
+  background: linear-gradient(95deg, color-mix(in srgb, var(--tone) 23%, #101d2f), #192737);
+  border-color: color-mix(in srgb, var(--tone) 60%, #152639);
+  box-shadow: inset 3px 0 var(--tone);
+}
+#bookList button[aria-pressed='true']::after {
+  content: '◆';
+  margin-left: auto;
+  color: var(--tone);
+  font-size: 11px;
+}
+#bookList b {
+  font-size: 12px;
+}
+#bookList .paint {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  border: 1px solid var(--tone);
+  box-shadow: 0 1px 5px #000b;
+}
+#bookList small {
+  display: block;
+  color: var(--tone);
+  font-size: 12px;
+  margin-top: 3px;
+}
+#bookPage {
+  min-width: 0;
+  min-height: 0;
+  padding: 37px clamp(16px, 3.1vw, 48px) 25px;
+  border-left: 1px solid #bca57580;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--tone) 17%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(110deg, #14263e, #0b192c 80%);
+  box-shadow:
+    inset 8px 0 15px #01081777,
+    inset 4px 0 #ebcd8212;
+}
+.bookSigil {
+  width: 84px;
+  height: 84px;
+  color: var(--tone);
+  position: relative;
+  margin: 0 auto 26px;
+  box-shadow: 0 0 42px color-mix(in srgb, var(--tone) 30%, transparent);
+  border-radius: 50%;
+}
+.bookSigil .paint {
+  border: 2px solid var(--tone);
+  box-shadow:
+    0 0 0 3px #051221,
+    0 0 0 4px #caa466;
+  border-radius: 50%;
+}
+.bookSigil:after,
+.bookSigil:before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.55;
+}
+.bookSigil:after {
+  inset: -15px;
+  border-style: dashed;
+  opacity: 0.32;
+}
+#bookPage h3 {
+  font-size: clamp(23px, 2.5vw, 36px);
+  line-height: 1.17;
+}
+.bookType {
+  color: var(--tone);
+  font-size: 15px;
+  margin-top: 5px;
+}
+.bookRanks {
+  gap: 7px;
+  margin-top: 16px;
+  color: #c4cfe0;
+  font-size: 14px;
+}
+.bookRanks button {
+  border: 1px solid #9aabc35c;
+  border-radius: 3px;
+  width: 37px;
+  height: 34px;
+  color: #fcf1d8;
+  background: #04112485;
+}
+.bookRanks [aria-pressed='true'] {
+  background: linear-gradient(#ffe8b1, #deae60);
+  border-color: #ffecc7;
+  color: #241505;
+  font-weight: 700;
+}
+.bookValues {
+  margin: 18px auto 15px;
+  border-block: 1px solid var(--rule);
+  background: linear-gradient(90deg, transparent, #020d2088, transparent);
+  padding: 13px 0;
+}
+.bookValues div {
+  flex: 1;
+  color: #c1d0df;
+  font-size: 13px;
+  padding: 0 5px;
+}
+.bookValues div + div {
+  border-left: 1px solid var(--rule);
+}
+.bookValues strong {
+  display: block;
+  color: #ffdd97;
+  font-size: clamp(18px, 1.8vw, 25px);
+  line-height: 1.24;
+  margin-bottom: 3px;
+}
+#panel #bookPage p {
+  color: #f1f2f6;
+  margin: 8px auto;
+  font-size: 17px;
+}
+.bookBonus,
+.bookNote,
+#bookPage .spellHeal {
+  font-size: 15px;
+  line-height: 1.4;
+  margin-top: 7px;
+}
+.bookBonus {
+  color: var(--tone);
+}
+.bookNote {
+  color: #ffdfaa;
+}
+.bookLearn {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+  padding: 15px 6px 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #d4dfe8;
+}
+.bookLearn strong {
+  display: block;
+  font: normal 14px Cinzel;
+  color: var(--gold);
+  margin-bottom: 5px;
+  letter-spacing: 0.055em;
+}
+#bookFoot {
+  font-size: 13px;
+  color: #a9bdd4;
+  padding: 12px 6px 6px;
+}
+@media (max-width: 780px) {
+  .bookHead {
+    padding: 6px 8px 11px;
+  }
+  .bookClasses button,
+  #leaveBook {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  #bookSchools button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  #bookList button {
+    font-size: 14px;
+    padding: 7px;
+    gap: 8px;
+  }
+  #bookList small {
+    font-size: 11px;
+  }
+  #bookList .paint {
+    width: 32px;
+    height: 32px;
+  }
+  .bookPages {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+}
+@media (max-height: 700px), (max-width: 660px) {
+  #panel.spellBook {
+    height: calc(100dvh - 24px);
+  }
+  #overlay:has(.spellBook) {
+    padding: 8px;
+  }
+  .bookSigil {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 17px;
+  }
+  .bookSigil:before {
+    inset: -9px;
+  }
+  .bookSigil:after {
+    display: none;
+  }
+  #bookPage {
+    padding: 23px 15px 14px;
+  }
+  #panel #bookPage p,
+  .bookLearn,
+  .bookBonus,
+  .bookNote,
+  #bookPage .spellHeal {
+    font-size: 14px;
+  }
+  .bookValues,
+  .bookLearn,
+  .bookRanks {
+    margin: 10px auto 0;
+  }
+  .bookValues,
+  .bookLearn {
+    padding: 8px 0;
+  }
+  .bookValues div {
+    font-size: 12px;
+  }
+  #bookFoot {
+    font-size: 12px;
+    padding: 6px 3px 2px;
+  }
+  .bookType {
+    font-size: 13px;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  #panel.spellBook {
+    width: calc(100vw - 16px);
+  }
+  .bookHead {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .bookClasses {
+    width: 100%;
+    order: 3;
+  }
+  .bookClasses button {
+    flex: 1;
+    min-height: 32px;
+  }
+  .bookPages {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(28dvh, 210px) minmax(0, 1fr);
+  }
+  #bookSchools {
+    padding: 0;
+  }
+  #bookSchools button {
+    font-size: 14px;
+  }
+  #bookList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    padding: 2px;
+  }
+  #bookList button {
+    padding: 6px 4px;
+    line-height: 1.18;
+    font-size: 13px;
+    gap: 6px;
+    min-height: 48px;
+  }
+  #bookList .paint {
+    width: 28px;
+    height: 28px;
+  }
+  #bookList small {
+    font-size: 10px;
+  }
+  #bookList button[aria-pressed='true']::after,
+  #bookList b {
+    display: none;
+  }
+  #bookPage {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    padding: 16px 10px 12px;
+  }
+  .bookSigil {
+    width: 42px;
+    height: 42px;
+    float: left;
+    margin: 1px 12px 10px;
+  }
+  #bookPage h3,
+  .bookType {
+    margin-left: 60px;
+    text-align: left;
+  }
+  #bookPage h3 {
+    font-size: 21px;
+  }
+  .bookRanks,
+  .bookValues {
+    clear: both;
+  }
+  #bookFoot {
+    font-size: 11px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bookHead {
+    padding: 0 4px 6px;
+    gap: 4px;
+  }
+  .bookHead svg,
+  #bookFoot {
+    display: none;
+  }
+  #panel .bookHead h2 {
+    font-size: 19px;
+  }
+  .bookClasses button,
+  #leaveBook {
+    min-height: 30px;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  #bookSchools {
+    padding: 0;
+  }
+  .bookSigil {
+    float: left;
+    width: 36px;
+    height: 36px;
+    margin: 2px 8px 6px;
+  }
+  .bookRanks,
+  .bookValues {
+    clear: both;
+  }
+  #bookPage {
+    padding: 12px;
+  }
+  #bookPage h3 {
+    font-size: 20px;
+  }
+  #bookList button[aria-pressed='true']::after {
+    display: none;
+  }
+}

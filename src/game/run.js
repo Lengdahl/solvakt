@@ -1,21 +1,16 @@
-import { heroes } from './classes.js';
 import { dressedMage } from '../render/models/mage.js';
-import { gearStats, staffAttack } from './gear.js';
 import { PI, rand } from '../core/math.js';
 import { game, setRun } from '../core/session.js';
 import { finale } from './constants.js';
 import { startBoss } from './encounters.js';
 import { spawn } from './enemies.js';
-import { profile, activeGear, buildStats } from './progression.js';
+import { profile, activeGear, combatLoadout } from './progression.js';
 import { prepareMagic } from './spells.js';
 import { startingRanks, duelRanks } from './upgrades.js';
 
 function beginRun(region, selection) {
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
-  const { stats, soul } = buildStats(),
-    gear = gearStats(activeGear(), !!soul),
-    health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
-  if (soul) gear.bonus[3] += soul.healing;
+  const { stats, soul, gear, health, staff } = combatLoadout();
   setRun({
     region,
     hero: profile.hero,
@@ -34,7 +29,7 @@ function beginRun(region, selection) {
     bossesDown: 0,
     damage: {},
     gear,
-    staff: { ...staffAttack(activeGear(), !!soul), power: heroes[profile.hero].bolt },
+    staff,
     mage: dressedMage(activeGear().worn, profile.hero),
     loot: [],
     spawn: 1.1,

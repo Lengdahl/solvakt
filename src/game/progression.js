@@ -1,7 +1,16 @@
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
-import { heroKey, pathPact, soulPact } from './classes.js';
+import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
-import { setCount, readGear, rollLoot, itemOf, legendaryGear, titanLoot } from './gear.js';
+import {
+  gearStats,
+  staffAttack,
+  setCount,
+  readGear,
+  rollLoot,
+  itemOf,
+  legendaryGear,
+  titanLoot,
+} from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
 import { finale, stages, regions } from './constants.js';
@@ -110,17 +119,29 @@ const trees = {
 export const activeTree = () => trees[profile.classId];
 export const activeRanks = () => (profile.classId === 'mage' ? profile.ranks : profile.soulRanks);
 export const activeGear = () => (profile.classId === 'mage' ? profile.gear : profile.shroud);
-export function buildStats() {
-  const ranks = activeRanks();
-  if (profile.classId === 'mage') return { stats: ranks.slice(), soul: null };
+export function buildStats(
+  classId = profile.classId,
+  ranks = classId === 'mage' ? profile.ranks : profile.soulRanks,
+) {
+  if (classId === 'mage') return { stats: ranks.slice(), soul: null };
   // Never copy a Necromancer rank into a Mage passive or spell.
   const stats = ranks.map(() => 0);
   stats[pathPact] = ranks[9] || ranks[21];
   stats[soulPact] = ranks[15];
   return {
     stats,
-    soul: soulBonuses(profile.hero, ranks, setCount(activeGear()), lanes[ranks[0] ? 0 : 2]),
+    soul: soulBonuses(soulPath(ranks), ranks, setCount(profile.shroud), lanes[ranks[0] ? 0 : 2]),
   };
+}
+// Shared by the simulation and read-only previews for either class.
+export function combatLoadout(classId = profile.classId, ranks) {
+  const { stats, soul } = buildStats(classId, ranks);
+  const items = soul ? profile.shroud : profile.gear;
+  const gear = gearStats(items, !!soul);
+  if (soul) gear.bonus[3] += soul.healing;
+  const health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
+  const staff = { ...staffAttack(items, !!soul), power: heroes[classId].bolt };
+  return { stats, soul, gear, health, staff };
 }
 let temporary = false;
 const freePoints = () => profile.earned - activeRanks().reduce((a, b) => a + b, 0);

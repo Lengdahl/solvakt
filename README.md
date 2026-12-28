@@ -104,6 +104,12 @@ These are Moonlit Shrine values per piece. Each item grants HP and either one sc
 
 The shape of each equipped piece follows its aspect. Epic and Legendary cloaks spread flame feathers, ice shards, leaves or golden plumes when you jump. These effects are cosmetic.
 
+### Spellbook
+
+Open **Spellbook** from the atlas or pause menu. Pick either class, filter by school or healing, then select a spell and a rank. The book includes basic attack variants, both Necromancer paths, talent spells and level-up choices. Each page explains how to unlock the spell. Healing includes spells that restore health while dealing damage.
+
+The atlas uses level 1 with each class’s gear and talents. During a pause, your class uses its current level and maximum HP. Learned spells appear first at their current ranks. Locked paths preview their starting talent alongside your Soulcraft talents and equipment. Previewing a rank or another class leaves your build and run untouched. Press Escape to return.
+
 ### Learning spells
 
 Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle already granted by Pacts take one slot each. Staff attacks, manual abilities, passive talents and ultimates are separate. An upgrade never uses another slot.

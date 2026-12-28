@@ -1,4 +1,5 @@
 import { chooseClass } from './ui/classes.js';
+import { openSpellbook } from './ui/spellbook.js';
 import { equipment } from './ui/equipment.js';
 import { bindSound } from './core/audio.js';
 import { $ } from './core/dom.js';
@@ -33,6 +34,7 @@ function startGame() {
   $('start').onclick = () => {
     if (mode === 'menu' && openRegion(previewMap)) startRun(previewMap);
   };
+  $('openBook').onclick = () => openSpellbook(menu);
   $('gear').onclick = () => equipment(menu);
   $('mage').onclick = () => chooseClass(mageMenu, skillMenu);
   $('skills').onclick = () => skillMenu();

@@ -12,6 +12,10 @@
 
 Game time is measured in seconds. Each frame advances at most 90 ms, divided into simulation steps no longer than 1/45 second. Pausing or choosing an upgrade freezes the simulation. Use game time for cooldowns and spell animations so they freeze together.
 
+## Spellbook
+
+[The spell index](../src/game/spell-index.js) builds read-only previews for [the Spellbook](../src/ui/spellbook.js) from each class’s combat loadout. It uses the same [slots and damage calculations](../src/game/spellbook.js) as the action bar. Passing a null target keeps conditional damage separate. The paused view uses the run’s current level, maximum HP and learned ranks. Closing that view returns to the pause panel.
+
 ## Classes and summons
 
 [Class selection](../src/ui/classes.js) sets `profile.classId` to `mage` or `necromancer`. For the Necromancer, `soulPath(profile.soulRanks)` derives the loadout from Raise Dead or Hexcraft. Both zero means Soulcraft only. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.

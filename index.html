@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="src/styles/report.css" />
     <link rel="stylesheet" href="src/styles/gear.css" />
     <link rel="stylesheet" href="src/styles/action-bar.css" />
+    <link rel="stylesheet" href="src/styles/spellbook.css" />
   </head>
   <body>
     <svg style="position: absolute; width: 0; height: 0" xmlns="http://www.w3.org/2000/svg">
@@ -102,8 +103,10 @@
                 d="M12 2l4 4-4 4-4-4zM12 10v3H5v3m7-3h7v3M5 16l3 3-3 3-3-3zM19 16l3 3-3 3-3-3z"
               /></svg
             >Skill Tree<span id="balance"></span></button
-          ><button id="help">
-            <svg><use href="#book" /></svg>Help
+          >
+          <button id="openBook"><svg><use href="#book" /></svg>Spellbook</button>
+          <button id="help">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2"/></svg>Help
           </button>
         </nav>
         <div id="tools">

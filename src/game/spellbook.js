@@ -13,6 +13,7 @@ import {
   bloomPulse,
   frozenBonus,
   meteorPower,
+  meteorRadius,
   meteorDelay,
   meteorMultiplier,
   spellPower,
@@ -44,6 +45,8 @@ function runSpell(s, p, stats, rank, soul) {
   if (name === 'Falling Sun')
     return {
       power: meteorPower(rank),
+      radius: meteorRadius(rank),
+      castRange: spellRange,
       delay: meteorDelay(rank),
       remaining: () => p.meteor,
       unit: 'at the center',
@@ -53,6 +56,8 @@ function runSpell(s, p, stats, rank, soul) {
     const j = spellIds.indexOf(s.talent);
     return {
       power: spellPower(j, rank),
+      castRange: j === 1 ? undefined : spellRange,
+      radius: j === 1 ? 5 : undefined,
       delay: spellDelay(j, rank),
       remaining: () => p.timers[j],
       unit: ['per phoenix', 'per enemy', 'per spear'][j],
@@ -103,6 +108,7 @@ function runSpell(s, p, stats, rank, soul) {
       return {
         ...spell,
         unit: 'per enemy',
+        castRange: spellRange,
         text: `Root a group for ${formatValue(values.hold)}s. Bosses break free sooner.`,
       };
   }
@@ -148,6 +154,8 @@ export function spellbook(run) {
       name: spellName(id),
       icon: iconOf(id),
       kind: 'Ultimate',
+      radius: r,
+      castRange: j === 0 ? spellRange : undefined,
       delay,
       remaining: () => p.timers[j + 3],
       power: j === 1 ? 0 : power,
@@ -171,6 +179,7 @@ export function spellbook(run) {
       icon: iconOf(18),
       kind: 'Passive',
       power: thornPower,
+      radius: 4,
       delay: 0,
       remaining: () => 0,
       unit: 'per enemy',
@@ -193,6 +202,7 @@ export function spellbook(run) {
         }
       : {
           name: 'Winter Bell',
+          radius: 5.15,
           control: 'nova',
           icon: 22,
           kind: 'Q',

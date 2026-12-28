@@ -111,7 +111,10 @@ export const minionBonus = (gear, source) => (isSummon(source) ? gear.minionPowe
 
 // A healing or empty weapon defaults to Shadow for Soul Bolt and Fire for Foxfire Dart.
 export function staffAttack(gear, necro = false) {
-  const aspect = classItem(gear.worn[0], necro)?.aspect;
+  return boltForAspect(classItem(gear.worn[0], necro)?.aspect, necro);
+}
+
+export function boltForAspect(aspect, necro) {
   if (necro) return { school: aspect === 0 ? 0 : shadow, icon: 46, label: 'Soul Bolt', necro: true };
   const school = aspect === 1 || aspect === 2 ? aspect : schools[staffSpell];
   return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };

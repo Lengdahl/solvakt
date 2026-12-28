@@ -1,4 +1,5 @@
 import { graveMagic, graveValues } from '../game/classes.js';
+import { openSpellbook } from './spellbook.js';
 import { equipment, runLoot } from './equipment.js';
 import { enableAudio, muted, playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
@@ -85,6 +86,10 @@ function pause() {
     return;
   }
   if (mode !== 'play') return;
+  showPause();
+}
+
+function showPause() {
   panel(
     'pause',
     adminMode ? 'Paused · Admin' : 'Paused',
@@ -95,6 +100,7 @@ function pause() {
       summary() +
       spellSummary() +
       button('Resume', 'go') +
+      button('Spellbook', 'pauseBook', true) +
       button(wideView ? 'Shoulder View' : 'Wide View', 'camera', true) +
       button('Graphics · ' + quality, 'quality', true) +
       button(muted ? 'Unmute' : 'Mute', 'audioBtn', true) +
@@ -110,6 +116,7 @@ function pause() {
     $('camera').textContent = wideView ? 'Shoulder View' : 'Wide View';
   };
   $('go').onclick = pause;
+  $('pauseBook').onclick = () => openSpellbook(showPause, game);
   $('exit').onclick = menu;
   $('audioBtn').onclick = () => {
     $('sound').click();

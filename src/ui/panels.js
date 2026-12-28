@@ -6,7 +6,7 @@ import { adminMode, temporary } from '../game/progression.js';
 
 function setMode(m) {
   changeMode(m);
-  let home = ['menu', 'help', 'skills', 'mage', 'gear', 'duel'].includes(m);
+  let home = ['menu', 'spellbook', 'help', 'skills', 'mage', 'gear', 'duel'].includes(m);
   $('home').hidden = $('art').hidden = !home;
   $('tools').hidden = m !== 'menu';
   $('hud').hidden = home;
