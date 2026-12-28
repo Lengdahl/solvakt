@@ -59,7 +59,8 @@ test('tier reminders are per class and stage, never repeated for replays or mast
     run(0, tier);
     next.recordRun(true, 100);
     assert.equal(next.pendingTier(0), tier < lastTier ? tier + 1 : 0);
-    if (tier === 3) assert.deepEqual(next.activeGear().unseen, [game.loot[0].id]);
+    assert.equal(next.activeGear().unseen.length, tier - 1);
+    assert.equal(next.activeGear().unseen.at(-1), game.loot[0].id);
     next.reviewTier(0);
   }
 });
@@ -93,7 +94,7 @@ test('a filtered gear visit only acknowledges its slot, including on defeat and 
 
 test('duplicates, old gear, and invalid save entries never add a reminder', () => {
   const gear = readGear();
-  for (let i = 0; i < 5; i++) rollLoot(gear, 0, 0, () => 0);
+  for (let i = 0; i < 8; i++) rollLoot(gear, 0, 0, () => 0);
   const previous = readGear({ owned: gear.owned });
   assert.equal(rollLoot(previous, 0, 0, () => 0).duplicate, true);
   assert.deepEqual(previous.unseen, []);

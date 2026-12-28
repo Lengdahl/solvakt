@@ -1,4 +1,4 @@
-import { records, lastTier, milestone } from './ascension.js';
+import { records, tierNotices, lastTier, milestone } from './ascension.js';
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
 import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
@@ -107,6 +107,7 @@ const profile = {
   },
   shroud: readGear(),
   map: 0,
+  ascensionCap: lastTier,
   ascensions: records(),
   newAscension: false,
   newTiers: records(),
@@ -194,7 +195,8 @@ try {
     data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
       ? 'necromancer'
       : 'mage';
-  profile.ascensions = records(data?.ascensions);
+  const legacyTiers = data?.ascensionCap == null;
+  profile.ascensions = records(data?.ascensions, legacyTiers);
   profile.gear = readGear(data?.gear);
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
@@ -219,7 +221,7 @@ try {
     profile.clears[finale] &&
     data.newAscension !== false &&
     !Object.values(profile.ascensions).some((row) => row.some(Boolean));
-  profile.newTiers = records(data.newTiers);
+  profile.newTiers = tierNotices(data.newTiers, profile.ascensions, legacyTiers);
   // Version 0.9 opened two islands after the first clear. Never take that access away.
   profile.legacyEmberfall =
     data.legacyEmberfall === true || (data.clears?.length === 3 && profile.clears[0]);
@@ -287,6 +289,7 @@ export function collectGear(rank) {
 }
 
 export function toggleGear(id) {
+  id = itemOf(id)?.id;
   if (!activeGear().owned.includes(id)) return;
   const { slot } = itemOf(id);
   const worn = activeGear().worn;

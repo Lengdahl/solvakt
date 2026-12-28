@@ -189,7 +189,7 @@ function showHelp() {
     : 'Spend your points in Arcana, Vitality and Finesse. Pair Glacial Lance with a freeze for extra damage.';
   const gearHelp = adminMode
     ? 'Admin mode gives you a temporary Legendary set. Choose a preset or swap individual pieces in Gear. Test runs skip boss loot, skill point rewards, unlocks and records. Select Exit Admin on the atlas to return to your save.'
-    : '<b>Gear</b> is saved after every island boss, even on a lost run. Equip items after the round or from the atlas. Select a slot to find its bosses. Later islands and final bosses have better odds of rare gear.';
+    : '<b>Gear</b> is saved after every island boss, even on a lost run. Equip items after the round or from the atlas. Select a slot to find its bosses. Later islands and final bosses have better loot odds. Each named Legendary has the same stats and power on every stage.';
   panel(
     'help',
     heroes[profile.hero].name,
@@ -205,7 +205,7 @@ function showHelp() {
         : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
-      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Ascension</b> opens on all stages after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. Each class climbs separately. Clear tiers 3, 6, 9 and 10 for one extra Legendary per stage and class, prioritizing missing slots.' +
+      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Ascension</b> opens on all stages after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. Each class climbs five tiers separately. Move closer to the boss you want to target when two guardians attack. Tiers 2 to 5 each award an extra Legendary on the first clear per stage and class, prioritizing missing slots.' +
       '</p></div>' +
       button('Back', 'back'),
     'How to Play',

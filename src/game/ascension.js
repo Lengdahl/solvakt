@@ -1,54 +1,81 @@
 import { finale, stages } from './constants.js';
 import { sin, cos } from '../core/math.js';
 
-export const lastTier = 10;
+export const lastTier = 5;
 export const difficulty = (tier) => (tier ? 'Ascension ' + tier : 'Standard');
-export const milestone = (tier) => [3, 6, 9, 10].includes(tier);
-export const titanChance = (tier) => (40 + 5.5 * tier) / 100;
+export const milestone = (tier) => Number.isInteger(tier) && tier >= 2 && tier <= lastTier;
+export const titanChance = (tier) => (40 + 11 * tier) / 100;
 export function lootOdds(region, rank, tier = 0) {
   const luck = region + rank;
   return {
-    legendary: (1.5 + 1.2 * luck + 6 * tier) / 100,
-    epic: tier >= 3 ? 1 : (11 + 4.5 * luck + 20 * tier) / 100,
+    legendary: (1.5 + 1.2 * luck + 12 * tier) / 100,
+    epic: tier >= 2 ? 1 : (11 + 4.5 * luck + 40 * tier) / 100,
     rare: tier ? 1 : (42 + 6 * luck) / 100,
   };
 }
 
-export function records(data) {
+// Preserve the number of earned first-clear chests (formerly 3, 6, 9, 10)
+// and reserve mastery for players who actually finished the old ladder.
+const legacyClears = [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5];
+export function records(data, legacy = false) {
   return Object.fromEntries(
     ['mage', 'necromancer'].map((key) => [
       key,
       stages.map((_, i) => {
         const value = data?.[key]?.[i];
-        return Number.isInteger(value) && value >= 0 && value <= lastTier ? value : 0;
+        if (!Number.isInteger(value) || value < 0) return 0;
+        if (legacy) return legacyClears[value] ?? 0;
+        return value <= lastTier ? value : 0;
       }),
     ]),
   );
 }
 
+export function tierNotices(data, clears, legacy) {
+  const notices = records(data, legacy);
+  for (const key of Object.keys(clears)) {
+    notices[key] = notices[key].map((tier, i) => {
+      const best = clears[key][i];
+      if (!tier || best === 0 || best >= lastTier) return 0;
+      // The old next tier may have merged into the tier just cleared.
+      if (legacy) return legacyClears[data[key][i] - 1] === best ? best + 1 : 0;
+      return tier === best + 1 ? tier : 0;
+    });
+  }
+  return notices;
+}
+
 const mutations = [
-  ['Haste', 'Enemies move 12% faster.'],
+  ['Haste', 'Enemies move 10% faster.'],
   ['Winter', 'Ground eruptions and fireballs also chill you.'],
-  ['Frenzy', 'Bosses recover 30% faster between attacks.'],
+  ['Frenzy', 'Bosses recover 20% faster between attacks.'],
 ];
 export function rules(tier, region) {
-  const mutation = tier >= 6 ? mutations[(tier - 6 + region) % mutations.length] : null;
+  // Stages start with different modifiers. Each step retains the previous ones.
+  const modifiers = Array.from(
+    { length: Math.max(0, tier - 2) },
+    (_, i) => mutations[(region + i) % mutations.length],
+  );
   return {
     tier,
-    mutation,
-    bossHP: 1 + tier * 0.2,
-    hp: 1 + tier * 0.14,
-    damage: 1 + tier * 0.07,
-    speed: mutation?.[0] === 'Haste' ? 1.12 : 1,
-    frost: mutation?.[0] === 'Winter',
-    recovery: mutation?.[0] === 'Frenzy' ? 1.3 : 1,
+    modifiers,
+    bossHP: 1 + tier * 0.44,
+    hp: 1 + tier * 0.3,
+    damage: 1 + tier * 0.16,
+    speed: modifiers.includes(mutations[0]) ? 1.1 : 1,
+    frost: modifiers.includes(mutations[1]),
+    recovery: modifiers.includes(mutations[2]) ? 1.2 : 1,
+    rifts: tier >= 1,
+    traps: tier >= 2,
+    guardian: tier >= 2,
+    hazards: tier >= 3,
   };
 }
 
 // A second guardian uses its own movement and attacks. Only the main boss owns
 // the stage objective, phase transitions, victory and rewards.
 export function summonEcho(run, boss, spawn) {
-  if (run.tier < 4) return;
+  if (!run.rules.guardian) return;
   const island = run.region === finale ? 0 : run.region;
   const rank = (boss.rank + 1) % 3;
   const echo = spawn(3, Math.atan2(-run.player.z, -run.player.x) + 1.2, 6);
@@ -71,7 +98,7 @@ export function summonEcho(run, boss, spawn) {
 }
 
 export function ascensionHazards(run) {
-  if (run.tier < 2) return;
+  if (!run.rules.rifts) return;
   const { boss, player: p, time } = run;
   if (boss?.trial || boss?.flight || boss?.wardens || boss?.exposed > 0) return;
   const mark = (x, z, r, life, ice = false) => run.warnings.push({ x, z, r, life, full: life, ice });
@@ -81,7 +108,7 @@ export function ascensionHazards(run) {
     mark(p.x, p.z, 1.8, 1.15);
     mark(p.x, p.z, 2.65, 1.85);
   }
-  if (run.tier < 5 || time < run.nextHazard) return;
+  if (!run.rules.hazards || time < run.nextHazard) return;
   run.nextHazard = time + 11;
   // Each stage gains its own pattern, including a rotating cross in Skyvault.
   const [n, r, offset] = [

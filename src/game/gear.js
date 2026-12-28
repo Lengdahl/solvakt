@@ -17,9 +17,9 @@ export const gearSchools = (necro) => (necro ? [0, shadow, 3] : [0, 1, 2, 3]);
 export const gearRolls = (necro) =>
   necro ? ['Fire', 'Legion', 'Shadow', 'Healing'] : ['Fire', 'Frost', 'Nature', 'Healing'];
 export const itemDye = (item) => (item.minionPower ? minionDye : dyes[item.aspect]);
-// Each island adds one point to both stats. Quality makes the bigger jump.
-const healthByTier = [5, 8, 12, 17];
-const powerByTier = [7, 11, 16, 22];
+// Legendary items always use their strongest stats. Lower qualities still scale by island.
+const healthByTier = [5, 8, 12, 20];
+const powerByTier = [7, 11, 16, 25];
 const prefixes = ['Ember', 'Rime', 'Grove', 'Dawn'];
 // One damage source keeps Kindling, Fourfold and the report consistent across all staves.
 export const staffSpell = 'Foxfire Dart';
@@ -46,6 +46,15 @@ const pools = [
 ];
 export const poolFor = (region, rank) => pools[(region + rank) % pools.length];
 
+// Keep the strongest existing ID for each named Legendary. The boss that
+// dropped it belongs to the reward, not to the item's identity.
+const lastIsland = regions.length - 1;
+const legendaryRanks = slots.map((_, slot) =>
+  regions[lastIsland].bosses.findIndex((_, rank) => poolFor(lastIsland, rank).includes(slot)),
+);
+const legendaryId = (slot, roll) => gearId(lastIsland, legendaryRanks[slot], slot, roll, 3);
+const aliases = new Map();
+
 // Save only stable IDs. Names, stats and markup never come from stored input.
 const catalogue = new Map();
 for (const [region, map] of regions.entries()) {
@@ -57,6 +66,13 @@ for (const [region, map] of regions.entries()) {
       for (let aspect = 0; aspect < 4; aspect++)
         for (let tier = 0; tier < 4; tier++) {
           const id = gearId(region, rank, slot, aspect, tier);
+          if (tier === 3 && id !== legendaryId(slot, aspect)) {
+            const canonical = legendaryId(slot, aspect);
+            aliases.set(id, canonical);
+            aliases.set('h-' + id, 'h-' + canonical);
+            continue;
+          }
+          const islandBonus = tier === 3 ? 0 : region;
           catalogue.set(
             id,
             Object.freeze({
@@ -68,8 +84,8 @@ for (const [region, map] of regions.entries()) {
               region,
               rank,
               name: prefixes[aspect] + ' ' + pieces[slot],
-              hp: healthByTier[tier] + region,
-              power: powerByTier[tier] + region + (aspect === 3 ? 3 : 0),
+              hp: healthByTier[tier] + islandBonus,
+              power: powerByTier[tier] + islandBonus + (aspect === 3 ? 3 : 0),
             }),
           );
         }
@@ -95,16 +111,16 @@ for (const piece of [...catalogue.values()]) {
     }),
   );
 }
-export const setCount = (gear) => gear.worn.filter((id) => catalogue.get(id)?.hollow).length;
-export const itemOf = (id) => catalogue.get(id);
+export const itemOf = (id) => catalogue.get(aliases.get(id) ?? id);
+export const setCount = (gear) => gear.worn.filter((id) => itemOf(id)?.hollow).length;
 
 // Early Necromancer saves also contain unprefixed items copied from the Mage.
 // Give these the new stats without changing IDs or awarding Hollow King pieces.
 export function classItem(id, necro) {
   const piece = itemOf(id);
   if (!necro || !piece || piece.hollow) return piece;
-  const relic = itemOf(relicId(id, true));
-  return { ...relic, id, hollow: false, inherited: true };
+  const relic = itemOf(relicId(piece.id, true));
+  return { ...relic, id: piece.id, hollow: false, inherited: true };
 }
 
 export const isSummon = (name) => !!graveMagic[name]?.summon;
@@ -131,17 +147,21 @@ export const damageSchool = (source, staff) =>
         : (schools[source] ?? graveMagic[source]?.school);
 
 export function readGear(data, necro = false) {
-  const owned = [
-    ...new Set(
-      Array.isArray(data?.owned)
-        ? data.owned.filter((id) => catalogue.has(id) && (necro || !catalogue.get(id).hollow))
-        : [],
-    ),
-  ];
+  const saved = new Set(Array.isArray(data?.owned) ? data.owned : []);
+  const valid = [...saved].map(itemOf).filter((item) => item && (necro || !item.hollow));
+  const collected = new Set(valid.map((item) => item.id));
+  // A genuine Hollow King piece supersedes the same inherited Legendary.
+  const currentId = (id) => {
+    const item = itemOf(id);
+    if (!item || !collected.has(item.id)) return null;
+    const native = relicId(item.id, true);
+    return necro && item.tier === 3 && !item.hollow && collected.has(native) ? native : item.id;
+  };
+  const owned = [...new Set(valid.map((item) => currentId(item.id)))];
   const legacy = data?.worn?.length === 12;
   const worn = slots.map((_, slot) => {
-    const id = data?.worn?.[legacy ? codes[slot] : slot];
-    return owned.includes(id) && itemOf(id).slot === slot ? id : null;
+    const id = currentId(data?.worn?.[legacy ? codes[slot] : slot]);
+    return itemOf(id)?.slot === slot ? id : null;
   });
   // Retired collectibles remain in the save but are excluded from stats, loot and the backpack.
   const retired = (ids) =>
@@ -151,23 +171,30 @@ export function readGear(data, necro = false) {
   const archived = [...new Set([...retired(data?.archived), ...retired(data?.owned)])];
   // An existing collection predating notifications starts with no unread drops.
   const pending = new Set(Array.isArray(data?.unseen) ? data.unseen : []);
-  const unseen = owned.filter((id) => pending.has(id));
+  // A weaker copy flagged as new must not re-flag an already reviewed item.
+  const seen = new Set([...saved].filter((id) => !pending.has(id)).map(currentId));
+  const unseen = owned.filter((id) => !seen.has(id));
   return { owned, worn, archived, unseen };
 }
 
 function addItem(gear, id) {
+  const item = itemOf(id);
+  if (item.tier === 3 && item.hollow) {
+    const inherited = id.slice(2);
+    if (gear.owned.includes(inherited)) {
+      gear.owned = gear.owned.filter((key) => key !== inherited);
+      gear.unseen = gear.unseen.filter((key) => key !== inherited);
+      if (gear.worn[item.slot] === inherited) gear.worn[item.slot] = id;
+    }
+  }
   gear.owned.push(id);
   gear.unseen.push(id);
 }
 
-// Test gear uses real drops from the last island, including the correct boss for each slot.
+// Test gear uses the same Legendary IDs as normal drops.
 const mixedSet = [0, 1, 2, 1, 0, 3];
 export function legendarySet(roll = null, necro = false) {
-  const region = regions.length - 1;
-  return slots.map((_, slot) => {
-    const rank = regions[region].bosses.findIndex((_, i) => poolFor(region, i).includes(slot));
-    return relicId(gearId(region, rank, slot, roll ?? mixedSet[slot], 3), necro);
-  });
+  return slots.map((_, slot) => relicId(legendaryId(slot, roll ?? mixedSet[slot]), necro));
 }
 
 export function legendaryGear(necro = false) {
@@ -185,7 +212,7 @@ const titanPools = new Map(
         (item) =>
           !item.hollow &&
           item.tier === tier &&
-          item.region === regions.length - 1 &&
+          item.region === lastIsland &&
           poolFor(item.region, item.rank).includes(item.slot),
       )
       .map((item) => item.id),
@@ -251,11 +278,18 @@ export function rollLoot(gear, region, rank, random = rand, necro = false, ascen
   const roll = random(),
     odds = lootOdds(region, rank, ascension);
   const tier = roll < odds.legendary ? 3 : roll < odds.epic ? 2 : roll < odds.rare ? 1 : 0;
-  const options = gearRolls(necro).map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
-  const fresh = options.filter((id) => !gear.owned.includes(id));
+  const optionsFor = (s) =>
+    gearRolls(necro).map((_, i) =>
+      relicId(tier === 3 ? legendaryId(s, i) : gearId(region, rank, s, i, tier), necro),
+    );
+  const options = optionsFor(slot);
+  const unowned = (id) => !gear.owned.includes(id);
+  let fresh = options.filter(unowned);
+  // Exhaust both eligible slots before repeating a Legendary.
+  if (tier === 3 && !fresh.length) fresh = pool.flatMap(optionsFor).filter(unowned);
   const id = select(fresh.length ? fresh : options);
   if (fresh.length) addItem(gear, id);
-  return { id, duplicate: !fresh.length };
+  return { id, duplicate: !fresh.length, source: regions[region].bosses[rank] };
 }
 
 // Accumulate fractional healing so even a small bonus matters for frequent small heals.

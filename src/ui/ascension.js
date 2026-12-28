@@ -34,7 +34,7 @@ function rewards(i, tier) {
   });
   const floor = duel
     ? 'One guaranteed Legendary + an Epic or better.'
-    : tier >= 3
+    : lootOdds(i, 0, tier).epic === 1
       ? 'Every drop is Epic or better.'
       : tier
         ? 'Every drop is Rare or better.'
@@ -68,19 +68,28 @@ export function tierMenu(i, back) {
     tier = j;
     buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(j === k)));
     const r = rules(j, i);
-    const mods = [
-      i === finale ? 'Stronger Titan and wardens' : 'Elites appear earlier and more often',
-      'Bosses trigger two delayed eruptions under you',
-      i === finale ? 'Wardens burst into frost on death' : 'Slain elites leave frost traps',
-      i === finale
-        ? 'Redwing joins until the Titan takes flight. Move closer to focus either boss.'
-        : 'A second guardian joins the fight. Move closer to focus either one.',
-      hazards[i] + ' surround you periodically',
-    ].slice(0, j);
-    if (r.mutation) mods.push(r.mutation.join(' · '));
+    const additions = [];
+    if (r.rifts)
+      additions.push(
+        (i === finale ? 'The Titan and wardens are stronger. ' : 'More elites from wave one. ') +
+          'Bosses trigger two delayed eruptions under you.',
+      );
+    if (r.guardian)
+      additions.push(
+        i === finale
+          ? 'Redwing joins until the Titan flies. Slain wardens leave frost traps.'
+          : 'A second guardian joins each boss. Slain elites leave frost traps.',
+      );
+    r.modifiers.forEach(([name, text], index) => {
+      const field = index === 0 && r.hazards ? hazards[i] + ' surround you periodically. ' : '';
+      additions.push(field + '<b>' + name + '</b> · ' + text);
+    });
+    const steps = additions
+      .map((line, index) => `<li><span>${index + 1}</span><div>${line}</div></li>`)
+      .join('');
     $('tierInfo').innerHTML = `<h3>${difficulty(j)}</h3>
    <div class="tierStats"><span>Boss HP <b>×${+r.bossHP.toFixed(2)}</b></span><span>${i === finale ? 'Warden' : 'Enemy'} HP <b>×${+r.hp.toFixed(2)}</b></span><span>Damage taken <b>×${+r.damage.toFixed(2)}</b></span></div>
-   <ul>${mods.map((m) => '<li>' + m + '</li>').join('')}</ul>
+   ${steps ? '<ol aria-label="Added challenges by tier">' + steps + '</ol>' : ''}
    ${rewards(i, j)}
    <p class="tierGoal">${j > max ? 'Locked · Clear Ascension ' + (j - 1) + ' here with this class.' : adminMode ? 'Test any tier. Progress is temporary.' : j === lastTier ? 'Final tier' : !j ? 'Play at the original stage difficulty.' : j <= best ? 'Cleared · Replay for loot' : 'Victory unlocks Ascension ' + (j + 1) + ' here.'}</p>`;
     $('tierApply').textContent = j > max ? 'Locked' : 'Select ' + difficulty(j);

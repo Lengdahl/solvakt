@@ -42,15 +42,16 @@ test('each island covers all six slots and prioritizes missing pieces', () => {
   assert.ok(!slots.some((name) => /ring|trinket/i.test(name)));
 });
 
-test('later islands and rare tiers improve stats, identical items do not stack', () => {
+test('each boss has eight unique Legendaries and island level never changes their stats', () => {
   const gear = readGear();
-  for (let i = 0; i < 5; i++) assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, false);
+  for (let i = 0; i < 8; i++) assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, false);
   assert.equal(rollLoot(gear, 0, 0, () => 0).duplicate, true);
-  assert.equal(gear.owned.length, 5);
+  assert.equal(gear.owned.length, 8);
   const a = itemOf('0-0-0-0-0'),
     b = itemOf('0-0-0-0-3'),
     c = itemOf('3-0-0-0-3');
-  assert.ok(a.hp < b.hp && b.hp < c.hp && a.power < b.power && b.power < c.power);
+  assert.ok(a.hp < b.hp && a.power < b.power);
+  assert.equal(b, c);
 });
 
 test('a boss awards one item immediately even when the run ends in defeat', () => {
@@ -94,7 +95,7 @@ test('gear is snapshotted per run and swaps replace a single slot', () => {
   assert.ok(pose.m.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
   toggleGear(hood);
   assert.deepEqual(game.gear.bonus, [11, 0, 16, 10]);
-  assert.deepEqual(gearStats(profile.gear).bonus, [0, 22, 16, 10]);
+  assert.deepEqual(gearStats(profile.gear).bonus, [0, 25, 16, 10]);
   toggleGear(hood);
   toggleGear('3-0-0-0-3');
   assert.equal(profile.gear.worn[1], null);
@@ -201,9 +202,9 @@ test('quality upgrades change the model and stats independently for each slot', 
       const worn = slots.map((_, i) => (i === slot ? id : null));
       profile.gear = readGear({ owned: [id], worn });
       beginRun(0);
-      assert.equal(game.player.max, 100 + [5, 8, 12, 17][tier]);
-      assert.equal(game.gear.bonus[0], [7, 11, 16, 22][tier]);
-      assert.equal(itemOf(prefix + '-3-' + tier).power, [10, 14, 19, 25][tier]);
+      assert.equal(game.player.max, 100 + [5, 8, 12, 20][tier]);
+      assert.equal(game.gear.bonus[0], [7, 11, 16, 25][tier]);
+      assert.equal(itemOf(prefix + '-3-' + tier).power, [10, 14, 19, 28][tier]);
       assert.ok(game.mage.p.length > count, slots[slot] + ' tier ' + tier);
       count = game.mage.p.length;
     }
@@ -268,4 +269,67 @@ test('Epic and Legendary cloak wings move independently and match the equipped a
     }
     assert.equal(silhouettes.size, 4);
   }
+});
+
+test('Ember Robes merge across bosses and stay equipped at full power without a false notification', async () => {
+  const { legendaryPower } = await import('../src/game/legendary.js');
+  const oni = '0-2-4-0-3',
+    empress = '3-2-4-0-3',
+    frost = '0-2-4-1-3';
+  for (const equipped of [oni, empress]) {
+    const gear = readGear({
+      owned: [empress, oni, frost],
+      worn: [null, null, null, equipped],
+      unseen: [oni, frost],
+    });
+    assert.equal(gear.owned.length, 2);
+    assert.deepEqual(gear.unseen, [itemOf(frost).id]);
+    assert.equal(gear.worn[3], empress);
+    assert.deepEqual(gearStats(gear), { hp: 20, bonus: [25, 0, 0, 0] });
+    assert.equal(legendaryPower(itemOf(gear.worn[3])).name, 'Amber Heart');
+    assert.deepEqual(readGear(gear), gear);
+  }
+  const starter = readGear({ owned: [oni], worn: [null, null, null, oni], unseen: [oni] });
+  assert.deepEqual(starter.unseen, [empress]);
+  assert.deepEqual(gearStats(starter), { hp: 20, bonus: [25, 0, 0, 0] });
+});
+
+test('each class can collect exactly 24 named Legendaries across every island, Titan and chest', async () => {
+  const { titanLoot, milestoneLoot } = await import('../src/game/gear.js');
+  for (const necro of [false, true]) {
+    const gear = readGear();
+    for (const [region, map] of regions.entries()) {
+      for (const [rank, boss] of map.bosses.entries()) {
+        for (let i = 0; i < 8; i++) {
+          const reward = rollLoot(gear, region, rank, () => 0, necro);
+          assert.equal(reward.source, boss);
+          assert.equal(reward.duplicate, region !== 0);
+          assert.equal(itemOf(reward.id).hp, 20);
+        }
+      }
+      assert.equal(gear.owned.length, 24);
+      assert.equal(new Set(gear.owned.map((id) => itemOf(id).name)).size, 24);
+      gear.unseen = [];
+    }
+    assert.ok(titanLoot(gear, () => 0, necro).every((drop) => drop.duplicate));
+    assert.ok(milestoneLoot(gear, necro, () => 0).duplicate);
+    assert.deepEqual(gear.unseen, []);
+    assert.equal(gear.owned.length, 24);
+  }
+});
+
+test('a native Legendary replaces the inherited version of the same relic on load and on drop', async () => {
+  const { setCount } = await import('../src/game/gear.js');
+  const hat = '0-0-0-0-3',
+    native = 'h-3-0-0-0-3';
+  const loaded = readGear({ owned: [hat, native], worn: [null, hat] }, true);
+  assert.deepEqual(loaded.owned, [native]);
+  assert.equal(loaded.worn[1], native);
+  assert.equal(setCount(loaded), 1);
+  const old = readGear({ owned: [hat], worn: [null, hat] }, true);
+  assert.equal(setCount(old), 0);
+  assert.equal(rollLoot(old, 0, 0, () => 0, true).id, native);
+  assert.deepEqual(old.owned, [native]);
+  assert.equal(old.worn[1], native);
+  assert.equal(setCount(old), 1);
 });

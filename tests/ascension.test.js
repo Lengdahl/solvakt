@@ -63,11 +63,11 @@ test('existing Titan saves load without losing gear or sharing ascension records
   assert.equal(old.unlockedTier(0), 1);
   assert.equal(old.profile.earned, 16);
   assert.equal(old.profile.gear.owned.length, 1);
-  old.profile.ascensions.mage[1] = 7;
+  old.profile.ascensions.mage[1] = 3;
   old.saveProgress();
   save.ascensions.necromancer = ['1', -1, null, 100, 2.1];
   const next = await import('../src/game/progression.js?afterAscension');
-  assert.equal(next.unlockedTier(1), 8);
+  assert.equal(next.unlockedTier(1), 4);
   assert.deepEqual(
     next.profile.ascensions.necromancer,
     stages.map(() => 0),
@@ -83,7 +83,7 @@ test('every boss has strictly increasing Legendary odds. Actual drops follow the
         const roll = (n) => itemOf(rollLoot(readGear(), i, rank, () => n, false, tier).id).tier;
         assert.equal(roll(odds.legendary - 0.00001), 3);
         assert.equal(roll(odds.legendary), 2);
-        assert.equal(roll(0.99999), tier >= 3 ? 2 : 1);
+        assert.equal(roll(0.99999), tier >= 2 ? 2 : 1);
       }
     assert.ok(titanChance(tier) > titanChance(tier - 1));
     for (const n of [0.00001, -0.00001]) {
@@ -96,7 +96,7 @@ test('every boss has strictly increasing Legendary odds. Actual drops follow the
     }
   }
   assert.equal(titanChance(0), 0.4);
-  assert.equal(titanChance(10), 0.95);
+  assert.equal(titanChance(lastTier), 0.95);
 });
 test('milestone chest grants missing slots first and can never be claimed twice', () => {
   unlock();
@@ -118,10 +118,10 @@ test('milestone chest grants missing slots first and can never be claimed twice'
   }
 });
 test('each island guardian has a working echo with no independent victory or loot', () => {
-  unlock(10);
+  unlock(lastTier);
   for (let i = 0; i < finale; i++)
     for (let j = 0; j < 3; j++) {
-      beginRun(i, [], 10);
+      beginRun(i, [], lastTier);
       game.bossesDown = j;
       game.foes = [];
       startBoss(spawn);
@@ -144,10 +144,10 @@ test('each island guardian has a working echo with no independent victory or loo
     }
 });
 test('the Ascended Titan retains phase floors, dismisses Redwing and summons stronger wardens', () => {
-  unlock(10);
-  beginRun(finale, [], 10);
+  unlock(lastTier);
+  beginRun(finale, [], lastTier);
   const b = game.boss;
-  assert.equal(b.max, 144000);
+  assert.equal(b.max, 153600);
   assert.ok(b.echo.hp > 0);
   hit(b, 1e9, 'Glacial Lance');
   syncTitan(b, spawn);
@@ -158,14 +158,14 @@ test('the Ascended Titan retains phase floors, dismisses Redwing and summons str
   hit(b, 1e9, 'Glacial Lance');
   syncTitan(b, spawn);
   assert.equal(b.wardens.length, 2);
-  assert.equal(b.wardens[0].hp, 6720);
+  assert.equal(b.wardens[0].hp, 7000);
   assert.equal(b.hp, 0.3 * b.max);
   const w = b.wardens[0];
   hit(w, 1e9, 'Glacial Lance');
   assert.ok(game.warnings.some((mark) => mark.ice));
 });
 test('Ascension rifts do not overlap compulsory objectives and hazards differ by stage', () => {
-  unlock(10);
+  unlock(lastTier);
   for (let i = 0; i <= finale; i++) {
     beginRun(i, [], 5);
     game.time = 10;
@@ -185,8 +185,64 @@ test('Ascension rifts do not overlap compulsory objectives and hazards differ by
       [1.15, 1.85],
     );
   }
-  assert.equal(new Set([6, 7, 8].map((t) => rules(t, 0).mutation[0])).size, 3);
-  beginRun(0, [], 10);
+  assert.equal(new Set([0, 1, 2].map((i) => rules(3, i).modifiers[0][0])).size, 3);
+  beginRun(0, [], lastTier);
   hurt(10);
-  assert.equal(game.player.hp, game.player.max - 17);
+  assert.equal(game.player.hp, game.player.max - 18);
+});
+
+test('all ten old clears migrate once, retaining chest credit, mastery and pending tiers', async (t) => {
+  let save = {
+    clears: stages.map(() => true),
+    ascensions: { mage: [1, 2, 3, 4, 5], necromancer: [6, 7, 8, 9, 10] },
+    newTiers: { mage: [2, 0, 4, 5, 6], necromancer: [7, 8, 9, 10, 0] },
+  };
+  globalThis.localStorage = {
+    getItem: () => JSON.stringify(save),
+    setItem: (_, s) => (save = JSON.parse(s)),
+  };
+  t.after(() => delete globalThis.localStorage);
+  const old = await import('../src/game/progression.js?oldTen');
+  assert.equal(save.ascensionCap, 5);
+  assert.deepEqual(old.profile.ascensions.mage, [1, 1, 2, 2, 2]);
+  assert.deepEqual(old.profile.ascensions.necromancer, [3, 3, 3, 4, 5]);
+  assert.deepEqual(old.profile.newTiers.mage, [2, 0, 3, 3, 3]);
+  assert.deepEqual(old.profile.newTiers.necromancer, [4, 4, 4, 5, 0]);
+  const next = await import('../src/game/progression.js?newFive');
+  assert.deepEqual(next.profile.ascensions, old.profile.ascensions);
+  assert.deepEqual(next.profile.newTiers, old.profile.newTiers);
+  assert.equal(next.playableTier(0, 6), 0);
+  assert.equal(next.activeGear().owned.length, 0);
+  beginRun(2);
+  game.tier = 2;
+  next.recordRun(true, 5);
+  assert.equal(game.loot.length, 0);
+  game.tier = 3;
+  next.recordRun(true, 10);
+  assert.equal(game.loot.length, 1);
+});
+
+test('each of five tiers raises every multiplier and adds a lasting mechanic', () => {
+  assert.equal(lastTier, 5);
+  for (const i of stages.keys()) {
+    let previous = rules(0, i);
+    assert.deepEqual([previous.hp, previous.bossHP, previous.damage], [1, 1, 1]);
+    for (let tier = 1; tier <= lastTier; tier++) {
+      const current = rules(tier, i);
+      assert.ok(
+        current.bossHP > previous.bossHP && current.hp > previous.hp && current.damage > previous.damage,
+      );
+      assert.equal(current.rifts, true);
+      assert.equal(current.traps, tier >= 2);
+      assert.equal(current.guardian, tier >= 2);
+      assert.equal(current.hazards, tier >= 3);
+      assert.equal(current.modifiers.length, Math.max(0, tier - 2));
+      assert.ok(previous.modifiers.every((m) => current.modifiers.includes(m)));
+      previous = current;
+    }
+    assert.ok(previous.speed > 1 && previous.recovery > 1 && previous.frost);
+    assert.ok(previous.hp > 2.4 && previous.bossHP > 3 && previous.damage > 1.7);
+  }
+  assert.equal(lootOdds(0, 0, 5).legendary, 0.615);
+  assert.equal(lootOdds(3, 2, 5).legendary, 0.675);
 });

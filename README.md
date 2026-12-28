@@ -73,30 +73,32 @@ Two markers on the Titan’s health bar show the upcoming phases. Each triggers 
 - **65% · Skyfire.** The Titan flies for 15 seconds. Keep attacking while moving out of the marked impact circles. Every fourth volley spreads into three fireballs, and the pace increases halfway through.
 - **30% · Healing wardens.** The Titan becomes immune and stops attacking. Thornweaver marks a green cross to escape. Jump the expanding blue wave from Rime Herald to avoid a chill. Each warden has 2,800 HP and heals the Titan for 216 HP per second. Killing one halves the healing. Killing both immediately breaks the shield. Your staff and spells automatically target the wardens within range.
 
-Faster wins earn higher scores. On Standard, each victory awards two Veilgarden items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
+Faster wins earn higher scores. On Standard, each victory awards two items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
 
 ### Ascension
 
 Defeat the Prism Titan once to unlock **Ascension** above the name of every stage on the atlas. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for the current class. Both Necromancer paths share their records. Standard is always available.
 
-| Tier | Added challenge | Reward |
-| --- | --- | --- |
-| 1 | More elites from the first wave | Rare or better |
-| 2 | Bosses mark the same spot for two eruptions | Higher Epic and Legendary chances |
-| 3 | Slain elites and wardens leave frost traps | Epic or better |
-| 4 | An extra guardian fights alongside the boss | Higher Legendary chance |
-| 5 | Each stage gains its own pattern of ground hazards | Higher Legendary chance |
-| 6–10 | Haste, Winter or Frenzy changes by stage and tier | Higher Legendary chance at every tier |
+| Tier | Added challenge | Legendary chance per island boss | Titan bonus chance |
+| --- | --- | ---: | ---: |
+| Standard | Original stage | 1.5–7.5% | 40% |
+| 1 | Earlier elites and double eruptions during boss fights | 13.5–19.5% | 51% |
+| 2 | Second guardian and frost traps when elites or wardens die | 25.5–31.5% | 62% |
+| 3 | Stage hazards and the first modifier | 37.5–43.5% | 73% |
+| 4 | Two active modifiers | 49.5–55.5% | 84% |
+| 5 | All three modifiers active | 61.5–67.5% | 95% |
 
-Each tier adds 20% of base boss health, 14% of base enemy health and 7% of base incoming damage. Move closer to the guardian you want to focus. The extra guardian disappears when the main boss falls or the Titan takes flight.
+Every tier adds 44% of base boss HP, 30% of base enemy HP and 16% of base incoming damage. Move closer to the guardian you want to focus. The extra guardian disappears when the main boss falls or the Titan takes flight. Each stage has its own modifier order. Haste increases enemy speed by 10%, Winter adds chill to ground eruptions and fireballs, and Frenzy increases boss recovery speed by 20%.
 
-Each island boss gains 6 percentage points of Legendary chance per tier. Skyvault keeps its guaranteed Legendary and its bonus Epic-or-better drop. The bonus Legendary chance rises from 40% on Standard to 95% at tier 10. The first victory at tiers **3, 6, 9 and 10** on each stage and class also awards a Legendary chest. It prioritizes slots that have no Legendary in the collection.
+Island drops are at least Rare at tier 1 and at least Epic from tier 2. Skyvault keeps its guaranteed Legendary and its bonus Epic-or-better drop. The first victory at each of tiers **2, 3, 4 and 5** on each stage and class also awards a Legendary chest. It prioritizes slots that have no Legendary in the collection.
+
+The previous ten tiers convert on load. Clears of 1–2 count as tier 1, 3–5 as tier 2, 6–8 as tier 3, 9 as tier 4 and 10 as tier 5. This preserves first-clear chest credit and final mastery.
 
 ### Testing Legendary gear
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary Veilgarden pieces and a copy of your current talent build. All ten Ascension tiers are available on every stage. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers are available on every stage. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
 
@@ -108,7 +110,9 @@ Every equipped Legendary grants a named effect. Open Gear and select a slot to c
 
 Every defeated island boss drops one item, even if you lose the round. Open an item on the Victory or Defeat screen, or select **Gear** from the atlas. Drag the character to rotate the preview. Select a slot to compare items, equip or remove them, and see which bosses to hunt. Your choices apply to the next run and stay in this browser.
 
-The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each island boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
+The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each island boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve stats below Legendary quality. Later bosses and islands raise the odds of Rare, Epic and Legendary items.
+
+Every named Legendary has one fixed set of stats and one power across all stages. For example, Legendary Ember Robes always give +20 HP, +25% Fire damage and Amber Heart. Existing copies merge and stay equipped. Other elements remain separate choices. Bosses favor uncollected Legendaries across both of their slots before repeating one. Repeats add no backpack entry or notification.
 
 For the Mage, your weapon sets the element of every basic attack, including extra bolts from Fourfold. Ember Staff fires Foxfire Dart, Rime Staff fires Frost Dart and Grove Staff fires Nature Dart. Bolts use the total matching damage bonus from all equipped pieces. A Dawn Staff or empty weapon slot keeps Foxfire Dart. Healing bonuses only improve healing. Other spells keep their own elements.
 
@@ -119,9 +123,9 @@ Each Mage piece adds maximum HP and a percentage bonus to Fire, Frost, Nature or
 | Uncommon | +5 | +7% | +10% | A plumed hat, bronze details and a gem clasp |
 | Rare | +8 | +11% | +14% | Silver trim, shoulder crests and gems |
 | Epic | +12 | +16% | +19% | An armored hood, winged cloak and crystal focus |
-| Legendary | +17 | +22% | +25% | Gold armor, a crown halo, full wings and orbiting crystals |
+| Legendary | +20 | +25% | +28% | Gold armor, a crown halo, full wings and orbiting crystals |
 
-These are Moonlit Shrine values per piece. Each item grants HP and either one school bonus or healing. Each later island adds 1 HP and one percentage point to that bonus. Existing drops use the updated stats automatically.
+These are Moonlit Shrine values per piece. Each item grants HP and either one school bonus or healing. Below Legendary quality, each later island adds 1 HP and one percentage point to that bonus. Existing drops use the updated stats automatically.
 
 The shape of each equipped piece follows its aspect. Epic and Legendary cloaks spread flame feathers, ice shards, leaves or golden plumes when you jump. These effects are cosmetic.
 

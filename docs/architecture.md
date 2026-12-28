@@ -55,7 +55,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 
 [progression.js](../src/game/progression.js) reads and writes `solvakt.progress.v1` in browser storage. Save data belongs to the current browser and site address. A different host or port has a separate save.
 
-[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, roll code and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Version 0.13 maps the old 12-slot array to six positions and retains the original item codes. Retired IDs are archived separately and grant no bonuses. Previously collected gloves stay usable after their drop pool changed.
+[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, roll code and rarity in that order. Legendary IDs from all bosses resolve to the original Veilgarden ID for their slot, roll and class. The drop stores its actual boss separately. Normalize owned, worn and unread IDs together in `readGear`. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Version 0.13 maps the old 12-slot array to six positions and retains the original item codes. Retired IDs are archived separately and grant no bonuses. Previously collected gloves stay usable after their drop pool changed.
 
 `resolveBoss` records loot once on the kill. The results view can be reopened without running `recordRun` again. Apply school bonuses only in `hit` and route recovery through `heal` so small ticks accumulate fractional bonuses.
 
@@ -69,7 +69,7 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 ## Ascension and loadouts
 
-[Ascension rules](../src/game/ascension.js) supply the same tier multipliers and reward thresholds to [the atlas](../src/ui/ascension.js) and combat. Only the highest clear per class and stage persists. The main guardian owns objectives, drops and victory. Its companion has a separate attack clock and pauses during objectives.
+[Ascension rules](../src/game/ascension.js) supply the same tier multipliers and reward thresholds to [the atlas](../src/ui/ascension.js) and combat. The highest clear and pending unlock per class and stage persist. The `ascensionCap` field distinguishes five-tier saves from older ten-tier records. The migration table preserves chest credit. The main guardian owns objectives, drops and victory. Its companion has a separate attack clock and pauses during objectives.
 
 [Legendary powers](../src/game/legendary.js) are resolved from worn IDs at run start. [Evolutions](../src/game/evolutions.js) are stored on the current player. The [evolution picker](../src/ui/evolutions.js) handles both the level-up prompt and the full duel loadout. Keep numerical changes in `evolved` so tooltips and attacks agree. [Aftershocks](../src/game/aftershocks.js) record ground position at cast time and credit each pulse to the original spell.
 

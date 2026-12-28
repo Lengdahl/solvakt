@@ -59,12 +59,13 @@ const newLabel = '<b class="newLoot">New</b> ';
 function gearRow(item, isNew) {
   const old = equippedItem(activeGear().worn[item.slot]);
   const equipped = old?.id === item.id;
+  const origin = item.tier === 3 ? 'All stages' : item.boss;
   const action = equipped ? 'Unequip' : old ? 'Swap' : 'Equip';
   return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
     ${gearIcon(item.slot, item)}
-    <div><small>${isNew ? newLabel : ''}${qualities[item.tier]} · ${slots[item.slot]} · ${item.boss}</small>
+    <div><small>${isNew ? newLabel : ''}${qualities[item.tier]} · ${slots[item.slot]} · ${origin}</small>
     ${itemInfo(item)}${changes(item, old)}</div>
-    <button data-item="${item.id}" aria-label="${action} ${item.name} from ${item.boss}">${action}</button></div>`;
+    <button data-item="${item.id}" aria-label="${action} ${item.name} · ${qualities[item.tier]} · ${origin}">${action}</button></div>`;
 }
 
 function sources(slot) {
