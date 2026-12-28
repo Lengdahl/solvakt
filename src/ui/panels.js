@@ -1,3 +1,4 @@
+import { shadow } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { keys, release } from '../core/input.js';
 import { changeMode } from '../core/session.js';
@@ -39,7 +40,8 @@ function storageNote() {
 }
 
 // Talent artwork is ordered fire, nature, frost. Gear uses fire, frost, nature.
-export const spellClass = (school) => 'school' + [0, 2, 1][school];
+export const spellClass = (school) =>
+  school === shadow ? 'shadowSchool' : 'school' + [0, 2, 1][school];
 
 // The first 30 icons use the original sprite sheet.
 const masteryGlyphs = [

@@ -11,6 +11,11 @@
   position: relative;
   isolation: isolate;
 }
+.shadowSchool {
+  --hue: #daaaff;
+  --glow: #963be4;
+  --fog: #8d29ce2e;
+}
 .school0 {
   --hue: #ffb573;
   --fog: #b234141f;

@@ -301,7 +301,8 @@ test('all 33 talents have distinct artwork and pacts match the spells they grant
 test('Grave Guard separates per-skeleton damage from a full volley and names the bonuses', () => {
   setup('gravecaller', [0, 0], legendaryGear(true));
   game.gear.bonus.fill(0);
-  game.gear.bonus[1] = 50;
+  game.gear.minionPower = 0;
+  game.gear.bonus[4] = 50;
   game.player.spellRanks['Grave Guard'] = 4;
   const guard = spellbook(game).find((s) => s.name === 'Grave Guard');
   const html = tipContent(game, guard);
@@ -310,13 +311,13 @@ test('Grave Guard separates per-skeleton damage from a full volley and names the
   assert.match(html, /156<\/b> full volley/);
   assert.match(html, /\+20% Raise Dead/);
   assert.match(html, /\+10% Hollow King/);
-  assert.match(html, /\+50% Frost gear/);
+  assert.match(html, /\+50% Shadow gear/);
   assert.doesNotMatch(html, /per damaging volley/);
 });
 
 test('Withering Hex totals use unrounded damage, heal once per pulse and show capped Mistwalk values', () => {
   setup('hexbinder', [6, 6], legendaryGear(true));
-  game.gear.bonus = [0, 0, 25, 38];
+  game.gear.bonus = [0, 0, 0, 38, 25];
   Object.assign(game.player.spellRanks, { 'Withering Hex': 4, Mistwalk: 4 });
   const spells = spellbook(game);
   const hex = tipContent(

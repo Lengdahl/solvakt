@@ -1,4 +1,4 @@
-import { graveMagic, graveChill } from './classes.js';
+import { graveMagic, graveChill, shadow } from './classes.js';
 import { regions } from './constants.js';
 import { rand } from '../core/math.js';
 
@@ -8,8 +8,14 @@ const pieces = ['Staff', 'Cowl', 'Mantle', 'Robes', 'Cloak', 'Gloves'];
 const codes = [10, 0, 2, 4, 3, 6];
 const gearId = (region, rank, slot, aspect, tier) => [region, rank, codes[slot], aspect, tier].join('-');
 export const qualities = ['Uncommon', 'Rare', 'Epic', 'Legendary'];
-export const aspects = ['Fire', 'Frost', 'Nature', 'Healing'];
-export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e'];
+export const aspects = ['Fire', 'Frost', 'Nature', 'Healing', 'Shadow'];
+export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e', '#d396ff'];
+export const minionDye = '#68ffcf';
+export const gearSchools = (necro) => (necro ? [0, shadow, 3] : [0, 1, 2, 3]);
+// The four roll codes are saved in item IDs. They are not damage schools.
+export const gearRolls = (necro) =>
+  necro ? ['Fire', 'Legion', 'Shadow', 'Healing'] : ['Fire', 'Frost', 'Nature', 'Healing'];
+export const itemDye = (item) => (item.minionPower ? minionDye : dyes[item.aspect]);
 // Each island adds one point to both stats. Quality makes the bigger jump.
 const healthByTier = [5, 8, 12, 17];
 const powerByTier = [7, 11, 16, 22];
@@ -69,7 +75,8 @@ for (const [region, map] of regions.entries()) {
     }
   }
 }
-// The Hollow King set uses the normal boss tables and the same four elemental rolls.
+// Preserve each drop's identity. Former Frost rolls specialize in summons,
+// and former Nature rolls give the full Shadow bonus to all Shadow spells.
 const relics = ['Scythe', 'Diadem', 'Pauldrons', 'Ribplate', 'Shroud', 'Talons'];
 const relicId = (id, relic) => (relic ? 'h-' + id : id);
 for (const piece of [...catalogue.values()]) {
@@ -80,27 +87,44 @@ for (const piece of [...catalogue.values()]) {
       ...piece,
       id,
       hollow: true,
-      name: ['Cinder', 'Gravefrost', 'Blight', 'Spirit'][piece.aspect] + ' ' + relics[piece.slot],
+      aspect: [0, shadow, shadow, 3][piece.aspect],
+      power: piece.aspect === 1 ? Math.round(piece.power * 0.6) : piece.power,
+      minionPower: piece.aspect === 1 ? Math.round(piece.power * 0.8) : 0,
+      name: ['Cinder', 'Legion', 'Shadow', 'Spirit'][piece.aspect] + ' ' + relics[piece.slot],
     }),
   );
 }
 export const setCount = (gear) => gear.worn.filter((id) => catalogue.get(id)?.hollow).length;
 export const itemOf = (id) => catalogue.get(id);
 
-// The default attack and the healing staff use Fire. Only the weapon selects the element.
+// Early Necromancer saves also contain unprefixed items copied from the Mage.
+// Give these the new stats without changing IDs or awarding Hollow King pieces.
+export function classItem(id, necro) {
+  const piece = itemOf(id);
+  if (!necro || !piece || piece.hollow) return piece;
+  const relic = itemOf(relicId(id, true));
+  return { ...relic, id, hollow: false, inherited: true };
+}
+
+export const isSummon = (name) => !!graveMagic[name]?.summon;
+export const minionBonus = (gear, source) => (isSummon(source) ? gear.minionPower || 0 : 0);
+
+// A healing or empty weapon defaults to Shadow for Soul Bolt and Fire for Foxfire Dart.
 export function staffAttack(gear, necro = false) {
-  const aspect = itemOf(gear.worn[0])?.aspect;
+  const aspect = classItem(gear.worn[0], necro)?.aspect;
+  if (necro) return { school: aspect === 0 ? 0 : shadow, icon: 46, label: 'Soul Bolt', necro: true };
   const school = aspect === 1 || aspect === 2 ? aspect : schools[staffSpell];
-  if (necro) return { school, icon: 46, label: 'Soul Bolt' };
   return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };
 }
 
 export const damageSchool = (source, staff) =>
   source === staffSpell
     ? staff.school
-    : source === graveChill.name
-      ? graveChill.school
-      : (schools[source] ?? graveMagic[source]?.school);
+    : source === 'Veilstep' && staff?.necro
+      ? shadow
+      : source === graveChill.name
+        ? graveChill.school
+        : (schools[source] ?? graveMagic[source]?.school);
 
 export function readGear(data, necro = false) {
   const owned = [
@@ -126,16 +150,16 @@ export function readGear(data, necro = false) {
 
 // Test gear uses real drops from the last island, including the correct boss for each slot.
 const mixedSet = [0, 1, 2, 1, 0, 3];
-export function legendarySet(aspect = null, necro = false) {
+export function legendarySet(roll = null, necro = false) {
   const region = regions.length - 1;
   return slots.map((_, slot) => {
     const rank = regions[region].bosses.findIndex((_, i) => poolFor(region, i).includes(slot));
-    return relicId(gearId(region, rank, slot, aspect ?? mixedSet[slot], 3), necro);
+    return relicId(gearId(region, rank, slot, roll ?? mixedSet[slot], 3), necro);
   });
 }
 
 export function legendaryGear(necro = false) {
-  const owned = aspects.flatMap((_, i) => legendarySet(i, necro));
+  const owned = gearRolls(necro).flatMap((_, i) => legendarySet(i, necro));
   return readGear({ owned, worn: legendarySet(null, necro) }, necro);
 }
 
@@ -178,12 +202,15 @@ export function titanLoot(gear, random = rand, necro = false) {
   return rewards;
 }
 
-export function gearStats(gear) {
-  const result = { hp: 0, bonus: [0, 0, 0, 0] };
+export function gearStats(gear, necro = gear.worn.some((id) => itemOf(id)?.hollow)) {
+  const result = necro
+    ? { hp: 0, bonus: aspects.map(() => 0), minionPower: 0 }
+    : { hp: 0, bonus: [0, 0, 0, 0] };
   for (const id of gear.worn) {
-    const piece = itemOf(id);
+    const piece = classItem(id, necro);
     if (!piece) continue;
     result.hp += piece.hp;
+    if (necro) result.minionPower += piece.minionPower;
     result.bonus[piece.aspect] += piece.power;
   }
   return result;
@@ -201,7 +228,7 @@ export function rollLoot(gear, region, rank, random = rand, necro = false) {
     luck = region + rank;
   const tier =
     roll < 0.015 + 0.012 * luck ? 3 : roll < 0.11 + 0.045 * luck ? 2 : roll < 0.42 + 0.06 * luck ? 1 : 0;
-  const options = aspects.map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
+  const options = gearRolls(necro).map((_, i) => relicId(gearId(region, rank, slot, i, tier), necro));
   const fresh = options.filter((id) => !gear.owned.includes(id));
   const id = select(fresh.length ? fresh : options);
   if (fresh.length) gear.owned.push(id);

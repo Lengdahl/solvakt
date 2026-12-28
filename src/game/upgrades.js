@@ -182,8 +182,14 @@ export function spellChoices(ranks) {
     pool.splice(pool.indexOf(spell), 1);
   }
   if (!count) {
-    // Offer one spell per school on an empty bar.
-    for (const school of [0, 1, 2]) take(pool.filter((s) => s.school === school));
+    // The Necromancer has two damage schools. Keep a support pick in the first draft.
+    if (available === upgrades) {
+      for (const school of [0, 1, 2]) take(pool.filter((s) => s.school === school));
+    } else {
+      take(pool.filter((s) => s.school === 0));
+      take(pool.filter((s) => s.offensive));
+      take(pool.filter((s) => !s.offensive));
+    }
   } else {
     take(pool.filter((s) => ranks[s.name]));
     // Offer the companion spell on the first draft, even with three pacts.

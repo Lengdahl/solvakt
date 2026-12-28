@@ -1,3 +1,4 @@
+import { shadow } from '../game/classes.js';
 import { meteorCore } from '../game/balance.js';
 import { PI, TAU, clamp, cos, hyp, sin } from '../core/math.js';
 import { spellColors } from '../game/constants.js';
@@ -275,12 +276,13 @@ function briars(e, u) {
   }
 }
 
-// Gear order is Fire, Frost, Nature. Use the same palette from launch through impact.
-const boltColors = [
-  { halo: '#fa2714', core: '#ffad28', edge: '#fff38a' },
-  { halo: '#353bff', core: '#16cfff', edge: '#bafdff' },
-  { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
-];
+// Use the same school palette from launch through impact.
+const boltColors = {
+  [shadow]: { halo: '#6321ca', core: '#bd52ff', edge: '#f8cfff' },
+  0: { halo: '#fa2714', core: '#ffad28', edge: '#fff38a' },
+  1: { halo: '#353bff', core: '#16cfff', edge: '#bafdff' },
+  2: { halo: '#00934d', core: '#3aff91', edge: '#dcff68' },
+};
 
 // Spirits arc out from the caster, then lift away. Each trail follows the same
 // world-space path as its mask, even when the camera turns mid-cast.

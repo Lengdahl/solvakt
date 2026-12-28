@@ -7,8 +7,8 @@ import { pillar, section } from '../geometry.js';
 const gold = '#ffbd45',
   ink = '#191937';
 const metal = ['#d69253', '#cedff7', '#b69bff', '#ffd267'];
-const shade = ['#752332', '#223a7e', '#114854', '#83391d'];
-const light = ['!#ffb16e', '!#a1f7ff', '!#87ffb7', '!#fff4a8'];
+const shade = ['#752332', '#223a7e', '#114854', '#83391d', '#301347'];
+const light = ['!#ffb16e', '!#a1f7ff', '!#87ffb7', '!#fff4a8', '!#d795ff'];
 const inlay = (m, a, b, r, c) => section(m, a, b, r, r, c, 4);
 function gem(m, x, y, z, r, c) {
   pillar(m, x, y - 1.42 * r, z, 1.42 * r, 0, r, c, 4, 0.75);
@@ -90,7 +90,9 @@ export function pauldrons(m, { tier, aspect }, d) {
   }
 }
 
-export function cloak(m, { tier, aspect }, cloth) {
+export function cloak(m, { tier, aspect, minionPower }, cloth) {
+  // Legion uses the green plume palette while its damage scales with Shadow.
+  if (minionPower) aspect = 2;
   const rim = metal[tier],
     width = 0.46 + 0.035 * tier;
   // The pleats meet along the same seams so they stay closed as the cloth flutters.

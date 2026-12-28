@@ -1,10 +1,15 @@
-import { heroes, graveChill } from '../game/classes.js';
+import { heroes, graveChill, graveMagic } from '../game/classes.js';
 import { poolForHero, upgrades } from '../game/upgrades.js';
 import { $ } from '../core/dom.js';
 import { playTone } from '../core/audio.js';
 import { regions } from '../game/constants.js';
 import {
   aspects,
+  gearSchools,
+  gearRolls,
+  classItem,
+  itemDye,
+  minionDye,
   setCount,
   dyes,
   damageSchool,
@@ -23,25 +28,28 @@ import { portrait } from '../render/portrait.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
 
+const equippedItem = (id) => classItem(id, profile.classId === 'necromancer');
+
 function changes(item, old) {
-  if (!old || item === old) return '';
+  if (!old || item.id === old.id) return '';
   const net = [
     item.hp - old.hp,
     ...aspects.map((_, i) => (i === item.aspect ? item.power : 0) - (i === old.aspect ? old.power : 0)),
+    (item.minionPower || 0) - (old.minionPower || 0),
   ];
   const diff = net
     .map((v, i) =>
       !v
         ? ''
-        : `<span class="${v > 0 ? 'gain' : 'loss'}">${v > 0 ? '+' : ''}${v}${i ? '% ' + aspects[i - 1] : ' HP'}</span>`,
+        : `<span class="${v > 0 ? 'gain' : 'loss'}">${v > 0 ? '+' : ''}${v}${i ? '% ' + (aspects[i - 1] ?? 'Minion Power') : ' HP'}</span>`,
     )
     .join('');
   return '<small class="gearDiff">' + (diff || 'Same bonuses') + '</small>';
 }
 
 function gearRow(item) {
-  const old = itemOf(activeGear().worn[item.slot]);
-  const equipped = old === item;
+  const old = equippedItem(activeGear().worn[item.slot]);
+  const equipped = old?.id === item.id;
   const action = equipped ? 'Unequip' : old ? 'Swap' : 'Equip';
   return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
     ${gearIcon(item.slot, item)}
@@ -79,7 +87,8 @@ function setProgress(gear) {
 }
 function stats(gear) {
   const { stats, soul } = buildStats();
-  const { hp, bonus } = gearStats(gear);
+  const { hp, bonus, minionPower } = gearStats(gear, !!soul);
+  const indices = gearSchools(!!soul);
   if (soul) bonus[3] += soul.healing;
   const staff = staffAttack(gear, !!soul);
   const fixed = Object.keys(schools).filter(
@@ -94,12 +103,24 @@ function stats(gear) {
       .filter((spell) => spell.damaging)
       .map((spell) => spell.name),
   ];
-  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${aspects.map((a, i) => `<div style="--dye:${dyes[i]}">${a}<b>+${bonus[i]}%</b></div>`).join('')}</div>
+  const totals = indices.map((i) => [aspects[i], bonus[i], dyes[i]]);
+  if (soul) totals.push(['Minion Power', minionPower, minionDye]);
+  const defaultSchool = soul ? 'Shadow' : 'Fire';
+  const summons = soul
+    ? `<div class="minionGuide">
+    <strong>Summon damage from gear</strong>
+    <div><span>Grave Guard <b>+${bonus[graveMagic['Grave Guard'].school] + minionPower}%</b></span>
+    <span>Soul Pyre <b>+${bonus[graveMagic['Soul Pyre'].school] + minionPower}%</b></span></div>
+    <small>Minion Power adds to Shadow for skeletons and Fire for the skull.${profile.hero !== 'gravecaller' ? ' Learn Raise Dead to use summons.' : ''}</small>
+  </div>`
+    : '';
+  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${totals.map(([name, value, color]) => `<div style="--dye:${color}">${name}<b>+${value}%</b></div>`).join('')}</div>
   <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
-  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your bolts. A Healing weapon or an empty weapon slot keeps them Fire.</p>${aspects
+  ${summons}
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your bolts. A Healing weapon or an empty slot gives them ${defaultSchool} damage.</p>${indices
     .map(
-      (a, i) =>
-        `<p><b>${a}</b> · ${
+      (i) =>
+        `<p><b>${aspects[i]}</b> · ${
           i === 3
             ? 'Healing spells, crystals, boss and level rewards'
             : sources
@@ -111,14 +132,14 @@ function stats(gear) {
     .join('')}</details>`;
 }
 
-function presets(gear, sets) {
+function presets(gear, sets, necro) {
   return `<div class="testSets" role="group" aria-label="Legendary gear presets">
     <strong>Legendary sets</strong>
-    ${['Mixed', ...aspects]
+    ${['Mixed', ...gearRolls(necro)]
       .map((name, i) => {
         const ids = sets[i];
         const active = ids.every((id, slot) => gear.worn[slot] === id);
-        return `<button data-set="${i}" style="--dye:${dyes[i - 1] || '#ffdfa2'}" aria-pressed="${active}">${name}</button>`;
+        return `<button data-set="${i}" style="--dye:${i ? itemDye(itemOf(ids[0])) : '#ffdfa2'}" aria-pressed="${active}">${name}</button>`;
       })
       .join('')}
   </div>`;
@@ -129,7 +150,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
   const gear = activeGear();
   const necro = profile.classId === 'necromancer';
   const sets = adminMode
-    ? [legendarySet(null, necro), ...aspects.map((_, i) => legendarySet(i, necro))]
+    ? [legendarySet(null, necro), ...gearRolls(necro).map((_, i) => legendarySet(i, necro))]
     : [];
   const angle = { value: -0.24 };
   let filter = itemOf(initial)?.slot ?? -1;
@@ -138,21 +159,21 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
   $('overlay').scrollTop = 0;
 
   function draw() {
-    const items = gear.owned.map(itemOf).reverse();
+    const items = gear.owned.map(equippedItem).reverse();
     const counts = slots.map((_, i) => items.filter((piece) => piece.slot === i).length);
     const selected = filter >= 0;
     const matches = items.filter((item) => !selected || item.slot === filter);
     if (selected) matches.sort((a, b) => b.tier - a.tier || b.region - a.region || b.power - a.power);
     const ordered = matches.sort((a, b) => Number(b.id === initial) - Number(a.id === initial));
     function slotButton(slot, i) {
-      const item = itemOf(gear.worn[i]);
+      const item = equippedItem(gear.worn[i]);
       return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected">
-        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
+        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${!item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <button id="leaveGear">‹ ${returnLabel}</button></header>
-      ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets) : ''}
+      ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets, necro) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
         <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
@@ -163,7 +184,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       <section class="pack"><header><h3>${selected ? slots[filter] : 'Backpack'} <small>· ${matches.length}</small></h3>
       ${selected ? '<button data-slot="-1">All gear</button>' : adminMode ? '<small>Test gear</small>' : '<small>Newest first</small>'}</header>
       <div class="packList">
-      ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(itemOf(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
+      ${selected && gear.worn[filter] ? '<h4>Equipped</h4>' + gearRow(equippedItem(gear.worn[filter])) + (matches.length > 1 ? '<h4>Alternatives</h4>' : '') : ''}
       ${ordered
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map(gearRow)

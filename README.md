@@ -16,7 +16,7 @@ Open **Classes** on the atlas, preview **Star Mage** or **Necromancer**, then pr
 Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities differ.
 
 - The Star Mage fires bolts for 15 base damage. **Winter Bell** freezes nearby enemies for 2.6 seconds and bosses for 0.65 seconds.
-- The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Frost damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
+- The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Shadow damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
 
 ### Necromancer skill tree
 
@@ -31,6 +31,17 @@ Without either outer talent you can still learn Soul Rend, Bone Prison, Marrow S
 ### Hollow King gear
 
 Defeat bosses as a Necromancer to collect a scythe, diadem, pauldrons, ribplate, shroud and talons. Any combination of elements and rarities counts. All Necromancer builds share the outfit. Open **Gear** to see your active bonuses.
+
+| Necromancer bonus | What it improves |
+| --- | --- |
+| Shadow | Grave Guard, Withering Hex, Bone Prison, Marrow Spike, Soul Rend, Death Chain, Grave Chill and Veilstep |
+| Fire | Soul Pyre, Funeral Flame and Blood Moon |
+| Healing | Health restored by drains, other heals and rewards |
+| Minion Power | Grave Guard and Soul Pyre, including cleaves and bounces |
+
+Soul Bolt deals Shadow damage unless you equip a Cinder Scythe, which makes it deal Fire damage. Bone spells use Shadow. Minion Power adds to each summon’s damage school. For example, a Legendary Legion piece from Veilgarden gives +15% Shadow and +20% Minion Power. That adds 35% to Grave Guard, 20% to Soul Pyre and 15% to other Shadow attacks.
+
+Previous Necromancer Frost pieces become Legion gear and Nature pieces become pure Shadow gear. Both keep their original slots, rarity and HP. Gear inherited from a Mage gets the same conversion in the Necromancer outfit and remains outside the Hollow King set.
 
 | Pieces worn | Additional bonus |
 | --- | --- |
@@ -68,7 +79,7 @@ Faster wins earn higher scores. Each victory awards two Veilgarden items. The fi
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands and Skyvault are available. In **Gear**, choose Mixed, Fire, Frost, Nature or Healing, or swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary Veilgarden pieces and a copy of your current talent build. All four islands and Skyvault are available. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
 
@@ -78,9 +89,9 @@ Every defeated island boss drops one item, even if you lose the round. Open an i
 
 The six slots are Weapon, Head, Shoulders, Chest, Cloak and Hands. Each island boss drops one item from a pair of slots. Defeating all three bosses on an island twice fills every slot in a new collection. Drops prioritize slots you have yet to collect. Later islands improve base stats, and later bosses and islands raise the odds of Rare, Epic and Legendary items. Exact duplicates share a single backpack entry.
 
-Your weapon sets the element of every basic attack, including extra bolts from Fourfold. Ember Staff fires Foxfire Dart, Rime Staff fires Frost Dart and Grove Staff fires Nature Dart. Bolts use the total matching damage bonus from all equipped pieces. A Dawn Staff or empty weapon slot keeps Foxfire Dart. Healing bonuses only improve healing. Other spells keep their own elements.
+For the Mage, your weapon sets the element of every basic attack, including extra bolts from Fourfold. Ember Staff fires Foxfire Dart, Rime Staff fires Frost Dart and Grove Staff fires Nature Dart. Bolts use the total matching damage bonus from all equipped pieces. A Dawn Staff or empty weapon slot keeps Foxfire Dart. Healing bonuses only improve healing. Other spells keep their own elements.
 
-Each piece adds maximum HP and a percentage bonus to fire, frost, nature or healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
+Each Mage piece adds maximum HP and a percentage bonus to Fire, Frost, Nature or Healing. Bonuses of the same kind add together. Expand **Which spells get bonuses?** in Gear for the full list.
 
 | Quality | Max HP | School damage | Healing | Appearance |
 | --- | ---: | ---: | ---: | --- |

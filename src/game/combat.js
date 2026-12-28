@@ -1,6 +1,6 @@
 import { graveChill } from './classes.js';
 import { frozenBonus, talentBonus, thornPower } from './balance.js';
-import { damageSchool } from './gear.js';
+import { damageSchool, minionBonus } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
@@ -41,7 +41,8 @@ export function bossMultiplier(f) {
 export function damageFor(run, amount, source, target) {
   amount *= 1 + talentBonus(run.stats, source) / 100;
   const school = damageSchool(source, run.staff);
-  if (school != null) amount *= 1 + run.gear.bonus[school] / 100;
+  // One additive gear multiplier, including secondary strikes and spell previews.
+  if (school != null) amount *= 1 + (run.gear.bonus[school] + minionBonus(run.gear, source)) / 100;
   if (target) {
     if (target.dreadUntil > run.time && source !== graveChill.name) amount *= 1 + graveChill.bonus / 100;
     if (source === 'Marrow Spike' && target.hp < target.max * 0.35) amount *= 1.4;

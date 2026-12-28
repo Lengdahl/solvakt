@@ -1,7 +1,7 @@
 import { deathCowl, boneFocus, hollowScythe, skull } from './undead.js';
 import { headdress } from './aspects.js';
 import { cloak, coronet, focus, gauntlet, pauldrons, vestments } from './regalia.js';
-import { dyes, itemOf } from '../../game/gear.js';
+import { itemDye, classItem } from '../../game/gear.js';
 import { PI, cos, sin } from '../../core/math.js';
 import { model, pillar, red, section, stone } from '../geometry.js';
 
@@ -23,21 +23,26 @@ function wizard(worn = [], hero = 'mage') {
           ? '!#5cffd8'
           : '!#e790ff'
       : '!#67faff';
-  const [weapon, hat, shoulders, chest, cape, hands] = worn.map(itemOf);
-  const dye = (slot, base) => (worn[slot] ? dyes[itemOf(worn[slot]).aspect] : base);
-  const fabric = (slot, base) =>
-    !worn[slot]
-      ? base
-      : itemOf(worn[slot]).hollow
-        ? ['#361833', '#162345', '#133233', '#38203c'][itemOf(worn[slot]).aspect]
-        : (itemOf(worn[slot]).tier >= 2
-            ? ['#8d1733', '#203da2', '#165049', '#873047']
-            : ['#b33625', '#3584ca', '#217f68', '#bf7a2c'])[itemOf(worn[slot]).aspect];
+  const items = worn.map((id) => classItem(id, necro));
+  const [weapon, hat, shoulders, chest, cape, hands] = items;
+  const dye = (slot, base) => (items[slot] ? itemDye(items[slot]) : base);
+  const glow = (slot) => (items[slot] ? '!' + itemDye(items[slot]) : ice);
+  const fabric = (slot, base) => {
+    const item = items[slot];
+    if (!item) return base;
+    if (necro)
+      return item.minionPower ? '#10443f' : { 0: '#5d1830', 3: '#503044', 4: '#402262' }[item.aspect];
+    return (
+      item.tier >= 2
+        ? ['#8d1733', '#203da2', '#165049', '#873047']
+        : ['#b33625', '#3584ca', '#217f68', '#bf7a2c']
+    )[item.aspect];
+  };
   const m = model(),
     hem = 0.31;
   m.regal = hat?.tier === 3 || weapon?.tier >= 2 || cape?.tier === 3;
   if (necro) {
-    m.staffLight = ice.slice(1);
+    m.staffLight = dye(0, ice.slice(1));
     m.radiance =
       hero === 'necromancer'
         ? [0.36, 0.71, 1]
@@ -86,7 +91,7 @@ function wizard(worn = [], hero = 'mage') {
     );
   }
   stone(m, 0, 0.69, 0.402, 0.075, 0.105, 0.06, ice);
-  if (chest?.hollow) {
+  if (necro && chest) {
     for (const d of [-1, 1])
       for (let i = 0; i < 3 + chest.tier; i++) {
         rod(
@@ -97,7 +102,7 @@ function wizard(worn = [], hero = 'mage') {
           edge,
         );
       }
-    skull(m, 0, 0.98, -0.297, 0.41, ice, -1);
+    skull(m, 0, 0.98, -0.297, 0.41, glow(3), -1);
   } else if (chest) vestments(m, chest);
   for (let d of [-1, 1]) {
     let armStart = m.p.length;
@@ -111,7 +116,7 @@ function wizard(worn = [], hero = 'mage') {
       fabric(5, silk),
     );
     stone(m, d * 0.62, d > 0 ? 1.18 : 0.83, arm - 0.21, 0.17, 0.19, 0.2, dye(5, '#763f35'));
-    if (hands?.hollow) {
+    if (necro && hands) {
       const y = d > 0 ? 1.18 : 0.83;
       for (let i = 0; i < 2 + hands.tier; i++) {
         const x = d * (0.57 + i * 0.034);
@@ -120,7 +125,7 @@ function wizard(worn = [], hero = 'mage') {
           [x + d * 0.04, y - 0.14, arm - 0.33],
           0.034,
           0.003,
-          i % 2 ? edge : ice,
+          i % 2 ? edge : glow(5),
         );
       }
     } else if (hands) gauntlet(m, hands, d, arm);
@@ -136,15 +141,15 @@ function wizard(worn = [], hero = 'mage') {
       rod([d * 0.446, 1.37, 0.13], [d * 0.615, 1.673, 0.168], 0.098, 0.004, edge);
       rod([d * 0.533, 1.29, 0.109], [d * 0.75, 1.51, 0.192], 0.076, 0.003, ice);
     }
-    if (shoulders?.hollow) {
-      skull(m, d * 0.49, 1.395, -0.13, 0.58, ice, -1);
+    if (necro && shoulders) {
+      skull(m, d * 0.49, 1.395, -0.13, 0.58, glow(2), -1);
       for (let i = 0; i <= shoulders.tier; i++)
         rod(
           [d * 0.52, 1.39, 0.12 - i * 0.066],
           [d * (0.82 - 0.04 * i), 1.55 + i * 0.064, 0.14 - i * 0.075],
           0.07,
           0.002,
-          i % 2 ? ice : edge,
+          i % 2 ? glow(2) : edge,
         );
     } else if (shoulders) pauldrons(m, shoulders, d);
   }
@@ -177,27 +182,18 @@ function wizard(worn = [], hero = 'mage') {
         );
       }
     }
-  if (cape?.hollow) {
-    skull(m, 0, 1.125, 0.48, 0.76, ice);
+  if (necro && cape) {
+    skull(m, 0, 1.125, 0.48, 0.76, glow(4));
     for (let i = -1 - cape.tier; i <= 1 + cape.tier; i++) {
       const x = i * 0.14;
-      rod([x, 0.58, 0.7], [x, 0.13 + Math.abs(i) * 0.055, 0.91], 0.075, 0.005, i % 2 ? ice : navy);
+      rod([x, 0.58, 0.7], [x, 0.13 + Math.abs(i) * 0.055, 0.91], 0.075, 0.005, i % 2 ? glow(4) : navy);
     }
   }
   m.head = m.p.length;
   stone(m, 0, 1.698, -0.025, 0.47, 0.48, 0.455, '#231b40');
   for (let d of [-1, 1])
-    stone(
-      m,
-      d * 0.089,
-      1.669,
-      -0.236,
-      0.079,
-      0.049,
-      0.033,
-      hat?.tier >= 2 ? '!' + dyes[hat.aspect] : ice,
-    );
-  if (necro) deathCowl(m, dye(1, edge), ice, fabric(1, navy), hat?.tier, hero);
+    stone(m, d * 0.089, 1.669, -0.236, 0.079, 0.049, 0.033, hat?.tier >= 2 ? '!' + itemDye(hat) : ice);
+  if (necro) deathCowl(m, dye(1, edge), glow(1), fabric(1, navy), hat?.tier, hero);
   else if (hat?.tier >= 2) headdress(m, hat);
   else {
     pillar(m, 0, 1.764, 0, 0.048, 0.61, 0.618, edge, 28);
@@ -210,7 +206,7 @@ function wizard(worn = [], hero = 'mage') {
     stone(m, 0, 1.956, 0.321, 0.122, 0.153, 0.095, ice, 5);
     if (hat) coronet(m, hat);
   }
-  if (hat?.hollow)
+  if (necro && hat)
     for (let i = -1 - hat.tier; i <= 1 + hat.tier; i++) {
       const a = i * 0.31;
       rod(
@@ -218,7 +214,7 @@ function wizard(worn = [], hero = 'mage') {
         [0.42 * sin(a), 2.37 - 0.04 * Math.abs(i), -0.36 * cos(a)],
         0.052,
         0.003,
-        i % 2 ? edge : ice,
+        i % 2 ? edge : glow(1),
       );
     }
   // Crescent staff with a hovering crystal.
@@ -228,7 +224,7 @@ function wizard(worn = [], hero = 'mage') {
   rod([0.56, 0.078 + h, -0.4], [x, 1.88 + h, -0.389], 0.039, 0.046, fabric(0, '#925531'));
   rod([0.615, 0.67 + h, -0.4], [0.65, 1.03 + h, -0.389], 0.052, 0.049, edge);
   rod([x, 1.64 + h, -0.389], [x, 1.87 + h, -0.389], 0.084, 0.062, edge);
-  if (weapon?.hollow) hollowScythe(m, x, ice, weapon.tier);
+  if (necro && weapon) hollowScythe(m, x, glow(0), weapon.tier);
   else if (necro) boneFocus(m, x, ice);
   else {
     for (let d of [-1, 1]) {
@@ -239,7 +235,7 @@ function wizard(worn = [], hero = 'mage') {
     pillar(m, x, 1.907 + h, -0.39, 0.18, 0.004, 0.105, worn[0] ? '!' + dye(0, ice) : '!#299eff', 5);
     pillar(m, x, 2.087 + h, -0.39, 0.192, 0.105, 0.004, worn[0] ? dye(0, ice) : ice, 5);
   }
-  if (weapon && !weapon.hollow) focus(m, weapon, x);
+  if (weapon && !necro) focus(m, weapon, x);
   return m;
 }
 const idleMage = wizard();

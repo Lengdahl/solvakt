@@ -736,3 +736,33 @@
     width: 100%;
   }
 }
+
+.minionGuide {
+  margin-top: 9px;
+  padding: 8px;
+  border: 1px solid #67e9cc42;
+  border-radius: 6px;
+  background: linear-gradient(110deg, #17394693, #271d4194);
+  font-size: 13px;
+}
+.minionGuide strong {
+  font: 600 14px Cinzel;
+  color: #ffe4a0;
+}
+.minionGuide > div {
+  display: flex;
+  justify-content: center;
+  gap: 5px 19px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.minionGuide b {
+  color: #81ffd1;
+}
+#panel .minionGuide small {
+  color: #c6d6e9;
+  font-size: 12px;
+}
+.gearStats > div {
+  align-content: center;
+}

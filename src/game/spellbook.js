@@ -23,7 +23,7 @@ import {
 } from './balance.js';
 import { damageFor, strongest, bossMultiplier, targetable } from './combat.js';
 import { airTime } from './constants.js';
-import { aspects, healingFor, schools, staffSpell } from './gear.js';
+import { aspects, healingFor, damageSchool, minionBonus, staffSpell } from './gear.js';
 import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
 import { learnedSpells } from './upgrades.js';
 
@@ -224,7 +224,10 @@ export function spellbook(run) {
       text: 'Jump over low shockwaves and eruptions. Steer or dash in the air.',
     },
   );
-  return slots.map((s) => ({ ...s, school: s.school ?? schools[s.name] ?? (s.heals ? 3 : null) }));
+  return slots.map((s) => ({
+    ...s,
+    school: s.school ?? damageSchool(s.name, run.staff) ?? (s.heals ? 3 : null),
+  }));
 }
 
 // Area spells use a representative enemy. Single-target spells use their own cast range.
@@ -259,6 +262,8 @@ export function spellDetails(
     const extra = talentBonus(stats, s.name);
     if (gear.bonus[s.school])
       modifiers.push('+' + gear.bonus[s.school] + '% ' + aspects[s.school] + ' gear');
+    const minion = minionBonus(gear, s.name);
+    if (minion) modifiers.push('+' + minion + '% Minion Power');
     if (s.bonus) {
       const setBonus = s.name === 'Soul Rend' ? 0 : run.soul.setPower;
       const talent = s.bonus - setBonus;

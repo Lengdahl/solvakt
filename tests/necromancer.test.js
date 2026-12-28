@@ -107,9 +107,9 @@ for (const hero of ['gravecaller', 'hexbinder']) {
   );
 }
 
-test('guards run to the strongest enemy, scale with Frost and add a third at rank three', () => {
+test('guards run to the strongest enemy, scale with Shadow and add a third at rank three', () => {
   const target = setup('gravecaller');
-  game.gear.bonus[1] = 50;
+  game.gear.bonus[4] = 50;
   const weak = { ...target, z: -1, hp: 100 };
   game.foes.push(weak);
   tick(1 / 60);
@@ -134,7 +134,7 @@ test('one drain per pulse across three targets, with conditional Blood Moon and 
   const f = setup('hexbinder');
   game.foes.push({ ...f, x: 0.3 }, { ...f, x: 0.7 }, { ...f, x: 0.9 });
   game.player.hp = 50;
-  game.gear.bonus = [50, 0, 25, 50];
+  game.gear.bonus = [50, 0, 0, 50, 25];
   game.player.spellRanks['Blood Moon'] = 1;
   tick(1 / 60);
   assert.equal(game.damage['Withering Hex'], 3 * 8 * 1.25);

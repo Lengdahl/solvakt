@@ -7,6 +7,7 @@ const colors = [
   ['#35339c', '#2879ef', '!#49dbff', '!#ddffff'],
   ['#075752', '#07ad75', '!#8eea48', '!#efffa1'],
   ['#a83f58', '#ed8957', '!#ffd780', '!#ffffed'],
+  ['#391348', '#8039bd', '!#c668ff', '!#f9d5ff'],
 ];
 const gold = '#ffc35a';
 const trim = ['#bf7845', '#b4daf9', '#c5a5ff', gold];
@@ -55,7 +56,7 @@ export function mantleWings(m, { aspect, tier }) {
   if (tier < 2) return;
   m.wings = m.p.length;
   const legendary = tier === 3;
-  // Feathered flames, ice lances, leaves or a fan of sun feathers.
+  // Feathered flames, ice lances, leaves, sun feathers or hooked shadow blades.
   const shapes = [
     [
       [0.942, 2.01, -0.19],
@@ -82,6 +83,12 @@ export function mantleWings(m, { aspect, tier }) {
       [1.045, 1.147, -0.048],
       [0.94, 0.88, -0.056],
     ],
+    [
+      [0.87, 2.12, -0.22],
+      [1.13, 1.64, -0.2],
+      [0.96, 1.26, -0.14],
+      [1.05, 0.62, 0.18],
+    ],
   ][aspect];
   for (const d of [-1, 1]) {
     for (let i = 0; i < (legendary ? shapes.length : 2); i++) {
@@ -89,7 +96,7 @@ export function mantleWings(m, { aspect, tier }) {
       const size = legendary ? 1 : 0.78;
       const root = [0.185, 1.155 - i * 0.045, 0.485 + i * 0.01];
       const tip = [0.185 + (x - 0.185) * size, 1.14 + (y - 1.14) * size, 0.485 + i * 0.058];
-      plume(m, d, aspect, root, tip, [0.104, 0.084, 0.13, 0.079][aspect] * size, bend * size);
+      plume(m, d, aspect, root, tip, [0.104, 0.084, 0.13, 0.079, 0.095][aspect] * size, bend * size);
     }
     if (legendary) {
       for (const [x, y, z] of [

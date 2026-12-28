@@ -3,6 +3,8 @@
 // Combat rank reserved for the second Necromancer spell, separate from the Mage's Fire Pact.
 export const pathPact = 33,
   soulPact = 34;
+// A damage school, independent of the four historical item roll codes.
+export const shadow = 4;
 export const soulSpells = [
   'Soul Rend',
   'Bone Prison',
@@ -14,7 +16,7 @@ export const soulSpells = [
 export const graveChill = {
   name: 'Grave Chill',
   icon: 54,
-  school: 1,
+  school: shadow,
   color: '#62ffd5',
   radius: 5.15,
   fear: 1.6,
@@ -57,7 +59,7 @@ export const graveMagic = {
   'Soul Rend': {
     powerTalent: 'Sanguine',
     icon: 40,
-    school: 2,
+    school: shadow,
     color: '#82fbd8',
     role: 'Life drain',
     tip: (v) => `Drain the strongest foe and up to ${v.targets - 1} others within 5 m.`,
@@ -67,7 +69,7 @@ export const graveMagic = {
   },
   'Bone Prison': {
     icon: 41,
-    school: 1,
+    school: shadow,
     color: '#8ecbff',
     role: 'Control',
     tip: (v) =>
@@ -84,7 +86,7 @@ export const graveMagic = {
   },
   'Marrow Spike': {
     icon: 42,
-    school: 1,
+    school: shadow,
     color: '#cceaff',
     role: 'Execution',
     tip: () => 'Drive a bone spear through the strongest foe in range.',
@@ -109,7 +111,7 @@ export const graveMagic = {
   },
   Mistwalk: {
     icon: 44,
-    school: 2,
+    school: shadow,
     color: '#66eec8',
     role: 'Mobility',
     tip: () => 'Shroud yourself in mist while moving. Dash speed stays the same.',
@@ -118,7 +120,7 @@ export const graveMagic = {
   },
   'Death Chain': {
     icon: 45,
-    school: 0,
+    school: shadow,
     color: '#ff7098',
     role: 'Chain',
     tip: () => 'Strike the strongest foe. The chain can hit two more foes within 5 m.',
@@ -134,9 +136,10 @@ export const graveMagic = {
       (soul?.cleave ? ' Cleave hits a second foe for half damage.' : '') +
       (soul?.chase ? ' Skeletons run 40% faster.' : ''),
     icon: 36,
-    school: 1,
+    school: shadow,
     color: '#74ffde',
     role: 'Summon',
+    summon: true,
     values: (r) => ({
       power: 4 + 4 * r,
       delay: (18 - r) / 10,
@@ -155,6 +158,7 @@ export const graveMagic = {
     school: 0,
     color: '#ff9c52',
     role: 'Summon',
+    summon: true,
     values: (r) => ({ power: 12 + 12 * r, delay: (23 - 3 * r) / 10, unit: 'per blast' }),
     describe: (v) =>
       `Summon a floating skull that blasts the strongest foe for ${v.power} every ${v.delay}s.`,
@@ -165,7 +169,7 @@ export const graveMagic = {
       `Curse up to ${v.targets ?? 3} foes near the strongest target for ${v.hits} pulses over ${Number((v.hits * 0.65).toFixed(2))}s.` +
       (soul?.root ? ' Roots foes for 1.5s and bosses for 0.4s.' : ''),
     icon: 38,
-    school: 2,
+    school: shadow,
     color: '#ce91ff',
     role: 'Life drain',
     values: (r) => ({

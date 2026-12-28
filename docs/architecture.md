@@ -18,7 +18,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 [The Necromancer tree](../src/game/soul-tree.js) shares the node layout and prerequisites with the Mage. The two outer roots exclude each other. At run start, `buildStats()` leaves the Mage indices zero and snapshots Necromancer talent effects and set bonuses into `game.soul`. [Class definitions](../src/game/classes.js) compute the values used in combat and previews. Both island and duel drafts use `startingRanks()` from [upgrades.js](../src/game/upgrades.js).
 
-[Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Administrative test sets are temporary.
+[Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Use `classItem` for inherited items so an unprefixed ID in the Necromancer outfit gets the corresponding stats without set credit. The four saved roll codes mean Fire, Legion, Shadow and Healing for a Necromancer. Legion grants 60% of the usual school bonus as Shadow and 80% as Minion Power, rounded separately. Shadow uses damage school index 4. Add Minion Power to the school bonus once for summons in `damageFor`. Administrative test sets are temporary.
 
 [Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
 
@@ -51,7 +51,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 
 [progression.js](../src/game/progression.js) reads and writes `solvakt.progress.v1` in browser storage. Save data belongs to the current browser and site address. A different host or port has a separate save.
 
-[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, aspect and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Version 0.13 maps the old 12-slot array to six positions and retains the original item codes. Retired IDs are archived separately and grant no bonuses. Previously collected gloves stay usable after their drop pool changed.
+[gear.js](../src/game/gear.js) builds the item catalogue. IDs encode island, boss rank, slot, roll code and rarity in that order. Keep indices stable when adding content. The save holds the collection and one optional equipped ID per slot. Never load stat values or item markup from storage. Version 0.13 maps the old 12-slot array to six positions and retains the original item codes. Retired IDs are archived separately and grant no bonuses. Previously collected gloves stay usable after their drop pool changed.
 
 `resolveBoss` records loot once on the kill. The results view can be reopened without running `recordRun` again. Apply school bonuses only in `hit` and route recovery through `heal` so small ticks accumulate fractional bonuses.
 

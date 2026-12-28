@@ -13,7 +13,7 @@ import { startingRanks, duelRanks } from './upgrades.js';
 function beginRun(region, selection) {
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const { stats, soul } = buildStats(),
-    gear = gearStats(activeGear()),
+    gear = gearStats(activeGear(), !!soul),
     health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
   if (soul) gear.bonus[3] += soul.healing;
   setRun({

@@ -34,7 +34,8 @@ test('both classes have the same baseline Veilstep, including cooldown, icon, hi
     const foe = setup(name);
     const s = slot('dash');
     assert.equal(s.name, 'Veilstep');
-    const tip = tipContent(game, s);
+    assert.equal(s.school, name === 'mage' ? 1 : 4);
+    const tip = tipContent(game, s).replace(name === 'mage' ? 'Frost' : 'Shadow', 'School');
     original ??= tip;
     assert.equal(tip, original);
     dash();
@@ -46,7 +47,7 @@ test('both classes have the same baseline Veilstep, including cooldown, icon, hi
   }
 });
 
-test('Grave Chill has a distinct cast, respects Frost gear, cooldown and range, and never freezes', () => {
+test('Grave Chill has a distinct cast, respects Shadow gear, cooldown and range, and never freezes', () => {
   const mageFoe = setup('mage');
   nova();
   assert.equal(mageFoe.frozen, 2.6);
@@ -55,7 +56,7 @@ test('Grave Chill has a distinct cast, respects Frost gear, cooldown and range, 
   const foe = setup();
   const far = spawn(0);
   far.z = 6;
-  game.gear.bonus[1] = 40;
+  game.gear.bonus[4] = 40;
   const q = slot('nova');
   assert.equal(q.name, 'Grave Chill');
   assert.notEqual(q.icon, mageIcon);
