@@ -329,6 +329,8 @@ h1 {
   height: 100%;
   background: #fd5a43;
 }
+.bar.inkAhead::before,
+.bar.midnightAhead::after,
 .bar.skyfireAhead::before,
 .bar.wardensAhead::after {
   content: '';
@@ -345,6 +347,14 @@ h1 {
 .bar.wardensAhead::after {
   left: 30%;
   background: #9affdf;
+}
+.bar.inkAhead::before {
+  left: 70%;
+  background: #ff99e1;
+}
+.bar.midnightAhead::after {
+  left: 35%;
+  background: #95fff4;
 }
 .bar.protectedTitan i {
   background: #62efbe;

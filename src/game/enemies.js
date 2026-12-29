@@ -1,3 +1,4 @@
+import { updateKeeper } from './keeper.js';
 import { updateTitan } from './titan.js';
 import { dashPower } from './balance.js';
 import { updateObjective } from './boss-objectives.js';
@@ -121,11 +122,14 @@ function enemyTurn(f, dt) {
       }
     }
   }
+  checkDash(f, player, d);
+  if (!fleeing && !casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
+}
+function checkDash(f, player, d) {
   if (player.dash > 0 && d < 1.26 + f.s * 0.46 && !player.touched.has(f)) {
     player.touched.add(f);
     hit(f, dashPower(player.level), 'Veilstep');
   }
-  if (!fleeing && !casting && f.hp > 0 && d < 0.48 + f.s * 0.45) hurt([14, 11, 22, 27][f.type]);
 }
 
 function updateWaves(dt) {
@@ -162,6 +166,10 @@ function updateWaves(dt) {
 }
 
 function updateEnemies(dt) {
+  if (game.boss?.keeper) {
+    updateKeeper(game.boss, dt);
+    return checkDash(game.boss, game.player, dist(game.boss, game.player));
+  }
   if (game.boss?.titan) updateTitan(game.boss, dt, spawn);
   updateObjective(game.boss, dt, spawn);
   for (let f of game.foes) if (f.hp > 0) enemyTurn(f, dt);

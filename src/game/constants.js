@@ -69,3 +69,12 @@ export {
   waveCount,
   bossCount,
 };
+
+export const orrery = 'orrery';
+export const orreryStage = {
+  name: 'The Orrery',
+  art: 'orrery',
+  difficulty: 'Mythic+',
+  info: 'Duel Veyr, Keeper of Hours, on a celestial clock. Win two guaranteed Legendaries.',
+  bosses: ['Veyr'],
+};

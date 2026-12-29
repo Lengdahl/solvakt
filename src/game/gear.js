@@ -242,8 +242,11 @@ export function titanLoot(gear, random = rand, necro = false, ascension = 0) {
 }
 
 // First-clear chests fill missing Legendary slots before giving alternative rolls.
-export function milestoneLoot(gear, necro = false, random = rand) {
-  const pool = titanPools.get(3).map((id) => relicId(id, necro));
+export function milestoneLoot(gear, necro = false, random = rand, exclude) {
+  const pool = titanPools
+    .get(3)
+    .map((id) => relicId(id, necro))
+    .filter((id) => id !== exclude);
   const slots = new Set(gear.owned.filter((id) => itemOf(id).tier === 3).map((id) => itemOf(id).slot));
   const missing = pool.filter((id) => !slots.has(itemOf(id).slot));
   const fresh = pool.filter((id) => !gear.owned.includes(id));

@@ -1,3 +1,4 @@
+import { syncKeeper } from './keeper.js';
 import { ascensionHazards } from './ascension.js';
 import { heal } from './gear.js';
 import { resolveBoss } from './encounters.js';
@@ -78,6 +79,7 @@ function tick(dt) {
   updateShots(dt);
   resolveWarnings(dt);
   syncTitan(game.boss, spawn);
+  syncKeeper(game.boss);
   collectDrops(dt);
   cleanup(dt);
   if (resolveBoss()) return 'victory';

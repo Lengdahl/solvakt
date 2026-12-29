@@ -16,7 +16,7 @@ import {
 } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
-import { finale, stages, regions } from './constants.js';
+import { finale, stages, regions, orrery } from './constants.js';
 
 const paths = ['Arcana', 'Vitality', 'Finesse'];
 // The first nine IDs keep the same meaning and rank limits as the original save.
@@ -113,6 +113,7 @@ const profile = {
   },
   shroud: readGear(),
   map: 0,
+  orreryBest: { mage: 0, necromancer: 0 },
   bestWave: { mage: 0, necromancer: 0 },
   ascensionCap: lastTier,
   ascensions: readAscensions(null, classIds),
@@ -196,7 +197,7 @@ export function refundAll() {
   };
 }
 const openRegion = (i) =>
-  i === endless
+  i === endless || i === orrery
     ? adminMode || profile.clears[finale]
     : Number.isInteger(i) &&
       i >= 0 &&
@@ -218,6 +219,8 @@ try {
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
+    const time = data.orreryBest?.[key];
+    if (Number.isFinite(time) && time > 0) profile.orreryBest[key] = time;
     const bestWave = data.bestWave?.[key];
     if (Number.isSafeInteger(bestWave) && bestWave > 0) profile.bestWave[key] = bestWave;
     const ranks = key === 'mage' ? profile.ranks : profile.soulRanks;
@@ -269,7 +272,7 @@ export const ascended = () => adminMode || profile.clears[finale];
 export const bestTier = (i) => profile.ascensions[i]?.best ?? 0;
 export const chestClaimed = (i, tier) => profile.ascensions[i].claimed[profile.classId].includes(tier);
 export const unlockedTier = (i) =>
-  i === endless
+  i === endless || i === orrery
     ? 0
     : adminMode
       ? lastTier
@@ -307,7 +310,11 @@ export function collectGear(rank) {
   if (adminMode) return;
   const necro = profile.classId === 'necromancer';
   const gear = activeGear();
-  if (game.endless) {
+  if (game.orrery) {
+    const first = milestoneLoot(gear, necro);
+    const second = milestoneLoot(gear, necro, undefined, first.id);
+    game.loot.push({ ...first, source: 'Veyr' }, { ...second, source: 'Veyr', bonus: true });
+  } else if (game.endless) {
     // Drop a collection-aware Legendary in place of each third boss roll.
     const drop =
       nextChest(game.bossesDown) === 1
@@ -339,6 +346,15 @@ function grant(n) {
 
 function recordRun(win, n) {
   if (adminMode) return false;
+  if (game.orrery) {
+    if (!win) return false;
+    const id = profile.classId;
+    const old = profile.orreryBest[id];
+    const improved = !old || game.time < old;
+    if (improved) profile.orreryBest[id] = game.time;
+    grant(old ? 1 : 2);
+    return improved;
+  }
   if (game.endless) {
     const id = profile.classId;
     const improved = game.wave > profile.bestWave[id];

@@ -4,7 +4,7 @@ import { heroes } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
 import { mode, setRun } from '../core/session.js';
-import { stages, regions, finale, waveCount } from '../game/constants.js';
+import { stages, regions, finale, orrery, orreryStage, waveCount } from '../game/constants.js';
 import {
   adminMode,
   ascended,
@@ -23,9 +23,10 @@ import { button, panel, setMode, updateGearBadge } from './panels.js';
 let previewMap = profile.map;
 
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
-const groupFor = (i) => (i === endless || i === finale ? 'challenges' : 'islands');
+const groupFor = (i) => (i === orrery || i === endless || i === finale ? 'challenges' : 'islands');
 const destinations = {
   ...stages,
+  [orrery]: orreryStage,
   [endless]: {
     name: 'Endless',
     art: 'eclipse',
@@ -40,6 +41,13 @@ function stageStats(i) {
     const worn = activeGear().worn;
     return `<div class="mapStats testStatus">Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
       <button id="leaveTest">Exit Admin</button></div>`;
+  }
+  if (i === orrery) {
+    const time = profile.orreryBest[profile.classId];
+    return `<div class="mapStats">
+      <div>${symbolFor('oni')}<span><small>Final boss</small>Veyr</span></div>
+      <div>${symbolFor('cup')}<span><small>${heroes[profile.hero].name} best</small>${time ? time.toFixed(1) + 's' : '—'}</span></div>
+    </div>`;
   }
   if (i === endless) {
     const wave = profile.bestWave[profile.classId];
@@ -72,20 +80,22 @@ function showMap(i, remember = false) {
   $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('scenery').className = r.art || 'shrine';
   const tier = chosenTier(i);
-  const canAscend = i !== endless && ascended() && !locked;
+  const canAscend = i !== endless && i !== orrery && ascended() && !locked;
   const pending = pendingTier(i);
   const selector = canAscend
     ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
     : `<span>${r.difficulty}</span>`;
   const format =
-    i === endless
-      ? 'Scaling waves'
-      : i === finale
-        ? 'Boss duel'
-        : `${waveCount} waves · ${r.bosses.length} bosses`;
+    i === orrery
+      ? 'Three phases'
+      : i === endless
+        ? 'Scaling waves'
+        : i === finale
+          ? 'Boss duel'
+          : `${waveCount} waves · ${r.bosses.length} bosses`;
   $('mapDetails').innerHTML = `
     <div class="eyebrow">${selector}<i></i>${format}</div>
-    <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Win to unlock Ascension and Endless.' : ''}</p>${stageStats(i)}`;
+    <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Unlock Ascension, the Orrery and Endless.' : ''}</p>${stageStats(i)}`;
   if (canAscend) $('ascend').onclick = () => tierMenu(i, menu);
   if (adminMode) {
     $('leaveTest').onclick = () => {
@@ -96,7 +106,7 @@ function showMap(i, remember = false) {
   }
   const requirement = !locked
     ? ''
-    : i === endless
+    : i === endless || i === orrery
       ? 'Defeat the Prism Titan in Skyvault first.'
       : i === finale
         ? 'Clear all islands first.'
@@ -114,7 +124,7 @@ function showMap(i, remember = false) {
 function stageCard(i, indices) {
   const r = destinations[i],
     locked = !openRegion(i),
-    cleared = profile.clears[i];
+    cleared = i === orrery ? Object.values(profile.orreryBest).some(Boolean) : profile.clears[i];
   const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
   const card = document.createElement('button');
   card.id = 'region' + i;
@@ -138,7 +148,7 @@ function stageCard(i, indices) {
 }
 
 function showGroup(group, remember = false) {
-  const indices = group === 'challenges' ? [finale, endless] : regions.map((_, i) => i);
+  const indices = group === 'challenges' ? [finale, orrery, endless] : regions.map((_, i) => i);
   for (const button of $('stageGroups').children) {
     button.setAttribute('aria-pressed', String(button.id === group));
   }
@@ -236,7 +246,7 @@ function showHelp() {
         : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
-      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Endless</b> unlocks for both classes when the Prism Titan falls. Choose Challenges → Endless. Survive two waves, beat a boss and carry your build to the next island. Each boss drops Epic or better gear. Every third boss guarantees a Legendary and favors missing pieces. After all five spells reach max rank, spend level-ups on Spell Mastery for up to +50% cast speed per spell. Pause and choose End Run to keep your loot and record your wave. Each class keeps its own best wave.</p><p><b>Ascension</b> opens on islands and Skyvault after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
+      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In both boss duels, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>The Orrery</b> opens after Skyvault. Jump the gold hands and stay outside the red center. At 70% HP Veyr traces your steps in pink. Leave the trail before it burns. At 35%, he stops time. Save Veilstep for the cyan flash to reflect Midnight. Win two Legendaries and try to beat your best time for each class.</p><p><b>Endless</b> unlocks for both classes when the Prism Titan falls. Choose Challenges → Endless. Survive two waves, beat a boss and carry your build to the next island. Each boss drops Epic or better gear. Every third boss guarantees a Legendary and favors missing pieces. After all five spells reach max rank, spend level-ups on Spell Mastery for up to +50% cast speed per spell. Pause and choose End Run to keep your loot and record your wave. Each class keeps its own best wave.</p><p><b>Ascension</b> opens on islands and Skyvault after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
       '</p></div>' +
       button('Back', 'back'),
     'How to Play',

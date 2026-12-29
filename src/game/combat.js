@@ -87,7 +87,7 @@ function hit(f, amount, source, secondary = false) {
     burst(f.x, f.z, '#ffc25e', 8);
     if (game.rules?.traps && f.type === 2 && (f.warden || !f.summoner))
       game.warnings.push({ x: f.x, z: f.z, r: 2.25, life: 1.3, full: 1.3, ice: true });
-    if (f.warden || f.titan || f.echo) return dealt;
+    if (f.warden || f.titan || f.keeper || f.echo) return dealt;
     game.drops.push({ x: f.x, z: f.z, value: f.type === 2 ? 3 : 1 });
     if (rand() < 0.024) game.drops.push({ x: f.x + 0.33, z: f.z, heal: true });
   } else burst(f.x, f.z, '#ffe9b7', 2);

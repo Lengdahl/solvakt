@@ -12,7 +12,7 @@ import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { game, hint, mode } from '../core/session.js';
 import { damageReport } from './damage-report.js';
-import { stages, finale, bossCount, waveCount } from '../game/constants.js';
+import { stages, finale, orrery, orreryStage, bossCount, waveCount } from '../game/constants.js';
 import {
   adminMode,
   bestTier,
@@ -126,10 +126,14 @@ function showPause() {
     (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
       '<b>' +
       (game.endless ? 'Endless · Wave ' + game.wave + ' · ' : '') +
-      stages[game.region].name +
+      (game.orrery ? orreryStage : stages[game.region]).name +
       '</b>' +
       summary() +
-      (game.endless ? endlessStatus() : '') +
+      (game.orrery
+        ? '<p>Stay outside the red center. Jump the gold hands. At 70%, leave your pink trail before it burns. At 35%, hold your dash until the cyan flash to reflect Midnight.</p>'
+        : game.endless
+          ? endlessStatus()
+          : '') +
       spellSummary() +
       button('Resume', 'go') +
       button('Spellbook', 'pauseBook', true) +
@@ -162,7 +166,7 @@ function ascensionBanner(title, detail) {
 
 function finish(win, retired = false) {
   const n = game.endless ? 0 : score(win),
-    record = !game.endless && !adminMode && n > best;
+    record = !game.orrery && !game.endless && !adminMode && n > best;
   if (record) {
     setBest(n);
   }
@@ -172,8 +176,8 @@ function finish(win, retired = false) {
   const previousBest = bestTier(game.region);
   const previousWave = profile.bestWave[profile.classId];
   const first = recordRun(win, n),
-    region = stages[game.region],
-    id = game.endless ? endless : game.region;
+    region = game.orrery ? orreryStage : stages[game.region],
+    id = game.orrery ? orrery : game.endless ? endless : game.region;
   const reward = game.earned
     ? '<p class="points">✦ +' +
       game.earned +
@@ -181,15 +185,22 @@ function finish(win, retired = false) {
       (game.earned === 1 ? '' : 's') +
       ' this run</p>'
     : '';
-  const unlocked = game.endless
-    ? null
-    : !vaultOpen && openRegion(finale)
-      ? finale
-      : first && !wasOpen && openRegion(id + 1)
-        ? id + 1
-        : null;
+  const unlocked =
+    game.orrery || game.endless
+      ? null
+      : !vaultOpen && openRegion(finale)
+        ? finale
+        : first && !wasOpen && openRegion(id + 1)
+          ? id + 1
+          : null;
   let banner = '';
-  if (game.endless) {
+  if (game.orrery) {
+    if (first)
+      banner = ascensionBanner(
+        'New best · ' + game.time.toFixed(1) + 's',
+        'Veyr defeated · Two Legendary drops',
+      );
+  } else if (game.endless) {
     if (first)
       banner = ascensionBanner(
         'New best · Wave ' + game.wave,
@@ -197,8 +208,8 @@ function finish(win, retired = false) {
       );
   } else if (first && id === finale) {
     banner = ascensionBanner(
-      'Ascension and Endless unlocked',
-      'Choose Endless under Challenges, or select Ascension above a stage name.',
+      'Ascension, the Orrery and Endless unlocked',
+      'Find Veyr and Endless under Challenges. Choose Ascension above a stage name.',
     );
   } else if (bestTier(id) > previousBest) {
     banner =
@@ -214,7 +225,7 @@ function finish(win, retired = false) {
   function showResult() {
     const progress = game.endless
       ? `Endless · Wave ${game.wave} · ${region.name}`
-      : id === finale
+      : id === finale || id === orrery
         ? region.name +
           ' · ' +
           region.bosses[0] +
@@ -238,7 +249,15 @@ function finish(win, retired = false) {
         summary() +
         (game.endless
           ? `<p><b>${game.bossesDown} ${game.bossesDown === 1 ? 'boss' : 'bosses'} defeated</b>${adminMode ? '' : ' · Best wave ' + profile.bestWave[profile.classId]}</p>`
-          : '<p><b>' + n + ' points</b>' + (record ? ' &nbsp; · &nbsp; New high score!' : '') + '</p>') +
+          : game.orrery
+            ? win
+              ? ''
+              : '<p>Phase ' + (game.boss?.phase ?? 3) + ' / 3</p>'
+            : '<p><b>' +
+              n +
+              ' points</b>' +
+              (record ? ' &nbsp; · &nbsp; New high score!' : '') +
+              '</p>') +
         reward +
         unlock +
         (game.endless
@@ -266,8 +285,9 @@ function finish(win, retired = false) {
 }
 
 const lastPicks = {};
-function prepareDuel() {
-  const tier = chosenTier(finale);
+function prepareDuel(id = finale) {
+  const keeper = id === orrery;
+  const tier = chosenTier(id);
   const upgrades = poolForHero(profile.hero);
   const { stats, soul } = buildStats();
   const powers = equippedPowers(activeGear(), !!soul);
@@ -276,10 +296,14 @@ function prepareDuel() {
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
   panel(
     'duel',
-    'Prism Titan',
-    `
+    keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
+    (keeper
+      ? `<div class="duelGuide"><span>Jump the hands</span><span>Avoid the center</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
+    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Time Ink burns where you walked. Save your dash for the flash to reflect Midnight.</p>`
+      : `
     <div class="duelGuide"><span>Jump fire rings</span><span>Sidestep charges</span><span>Gather seeds</span><span>Shelter in blue</span></div>
-    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>
+    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>`) +
+      `
     <div id="duelSpells">${upgrades
       .map(
         (
@@ -291,7 +315,7 @@ function prepareDuel() {
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
     <div class="duelActions">${button('Atlas', 'back', true)}${button('Fight', 'duelStart')}</div>`,
-    'Skyvault · ' + (tier ? difficulty(tier) : 'Mythic'),
+    keeper ? 'The Orrery · Mythic+' : 'Skyvault · ' + (tier ? difficulty(tier) : 'Mythic'),
   );
   $('panel').classList.add('duel');
   const buttons = $('duelSpells').querySelectorAll('button');
@@ -305,7 +329,9 @@ function prepareDuel() {
   refresh(
     adminMode
       ? 'Admin test · No rewards'
-      : `Guaranteed Legendary + a bonus Epic with a ${+(titanChance(tier) * 100).toFixed(1)}% chance to upgrade to Legendary.`,
+      : keeper
+        ? 'Two guaranteed Legendaries · Missing slots first.'
+        : `Guaranteed Legendary + a bonus Epic with a ${+(titanChance(tier) * 100).toFixed(1)}% chance to upgrade to Legendary.`,
   );
   buttons.forEach(
     (b, i) =>
@@ -327,15 +353,21 @@ function prepareDuel() {
   $('duelStart').onclick = () => {
     lastPicks[profile.hero] = [...selected];
     const spells = upgrades.filter((s) => selected.has(s.name));
-    duelEvolutions(spells, prepareDuel, (picks) => startRun(finale, lastPicks[profile.hero], picks));
+    duelEvolutions(
+      spells,
+      () => prepareDuel(id),
+      (picks) => startRun(id, lastPicks[profile.hero], picks),
+      keeper,
+    );
   };
 }
 
 function startRun(region = 0, selection, picks) {
   if (!openRegion(region)) return;
-  if (region === finale && !selection) return prepareDuel();
+  const duel = region === finale || region === orrery;
+  if (duel && !selection) return prepareDuel(region);
 
-  resetCamera(region === finale);
+  resetCamera(duel);
   enableAudio();
   playTone(250, 780, 0.39, 0.066);
   setMode('play');
@@ -344,13 +376,15 @@ function startRun(region = 0, selection, picks) {
     for (const spell of learnedSpells(game.player.spellRanks))
       evolve(game.player, spell, picks[spell.name]);
   hint(
-    region === endless
-      ? 'Endless · Boss every two waves'
-      : region === finale
-        ? 'Prism Titan · Jump the fire rings'
-        : touch
-          ? 'Left side to move · Right side to look'
-          : 'WASD to move · Space to jump · Shift to dash',
+    region === orrery
+      ? 'Veyr · Jump the gold hands'
+      : region === endless
+        ? 'Endless · Boss every two waves'
+        : region === finale
+          ? 'Prism Titan · Jump the fire rings'
+          : touch
+            ? 'Left side to move · Right side to look'
+            : 'WASD to move · Space to jump · Shift to dash',
     4,
   );
   updateHud();

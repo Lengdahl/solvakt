@@ -1,3 +1,5 @@
+import { keeper, keeperPose } from './models/keeper.js';
+import { drawKeeper, keeperRadar } from './keeper-effects.js';
 import { guard, pyre, guardPose } from './models/undead.js';
 import { drawMarkers, drawObjective } from './objective-effects.js';
 import { drawFireball, drawTitanPhase } from './titan-effects.js';
@@ -6,7 +8,7 @@ import { titan } from './models/titan.js';
 import { guardianPose, drawAttack } from './boss-effects.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
 import { mode } from '../core/session.js';
-import { finale, arena } from '../game/constants.js';
+import { finale, arena, orrery } from '../game/constants.js';
 import { magePose } from './animation.js';
 import { camYaw, zoom } from './camera.js';
 import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
@@ -64,7 +66,7 @@ function panorama() {
     ctx.save();
     ctx.translate(offset + i * sw + (i % 2 ? sw : 0), y);
     if (i % 2) ctx.scale(-1, 1);
-    if (regionId === finale) ctx.drawImage(sky, 0, 0, sw + 1, sh);
+    if (regionId === finale || regionId === orrery) ctx.drawImage(sky, 0, 0, sw + 1, sh);
     else if (regionId === 3 && gardenSky.naturalWidth) ctx.drawImage(gardenSky, 0, 0, sw + 1, sh);
     else if (regionId && skies.naturalWidth)
       ctx.drawImage(skies, 0, regionId === 1 ? 0 : 515, 1536, 507, 0, 0, sw + 1, sh);
@@ -83,6 +85,11 @@ function radar(game) {
   ctx.strokeStyle = '#e7b76fa6';
   ctx.lineWidth = 1.6;
   ctx.stroke();
+  if (game.boss?.keeper) {
+    keeperRadar(game, size);
+    ctx.restore();
+    return;
+  }
   circ(ctx, 0, 0, size * 0.53, '#28426644');
   ctx.strokeStyle = '#9fcaed42';
   ctx.lineWidth = 1;
@@ -174,7 +181,7 @@ function danger(p, foes) {
 }
 
 function renderScene(game) {
-  if (game.region !== regionId) loadRegion(game.region);
+  loadRegion(game.orrery ? orrery : game.region);
   const startTime = performance.now();
   const { player: p, foes, warnings, fx, drops, time: t } = game;
   setupCamera(p, gpu, budget);
@@ -207,14 +214,22 @@ function renderScene(game) {
     const behind = (f.z - p.z) * ca - (f.x - p.x) * sa;
     if (behind > 0.35 && Math.abs(q[0] - heroX) < fl * (f.s * 0.55 + 0.25) * q[2]) continue;
     if (gpu) gpu.occluder(f.x, 0.9 * f.s + (f.lift || 0), f.z, 0.34 * f.s, 0.59 * f.s);
-    const body = f.warden
-      ? wardens[f.name]
-      : f.titan
-        ? titan
-        : f.drake
-          ? hatchling
-          : creatures[f.island ?? regionId][f.type === 3 ? 3 + f.rank : f.type];
-    const bossPose = f.warden ? wardenPose(f) : f.type === 3 ? guardianPose(f, body) : null;
+    const body = f.keeper
+      ? keeper
+      : f.warden
+        ? wardens[f.name]
+        : f.titan
+          ? titan
+          : f.drake
+            ? hatchling
+            : creatures[f.island ?? regionId][f.type === 3 ? 3 + f.rank : f.type];
+    const bossPose = f.keeper
+      ? keeperPose(f)
+      : f.warden
+        ? wardenPose(f)
+        : f.type === 3
+          ? guardianPose(f, body)
+          : null;
     mesh(
       body,
       f.x,
@@ -222,8 +237,8 @@ function renderScene(game) {
       f.z,
       f.a,
       f.s,
-      !f.titan && f.flash > 0,
-      !f.titan && f.frozen > 0,
+      !f.titan && !f.keeper && f.flash > 0,
+      !f.titan && !f.keeper && f.frozen > 0,
       bossPose,
     );
   }
@@ -354,7 +369,8 @@ function renderScene(game) {
       if (q) glow(ctx, q[0], q[1], 0.74 * q[2], '#ffdc86', b.flash * 9);
     }
   }
-  if (game.boss) drawObjective(game.boss, p, t);
+  if (game.boss?.keeper) drawKeeper(game.boss, p, t);
+  else if (game.boss) drawObjective(game.boss, p, t);
   if (game.boss?.cast) drawAttack(game.boss);
   for (const w of foes) if ((w.warden || w.echo) && w.cast) drawAttack(w);
   for (let w of warnings) {

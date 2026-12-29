@@ -1,3 +1,4 @@
+import { keeperCue } from '../game/keeper.js';
 import { adminMode } from '../game/progression.js';
 import { $ } from '../core/dom.js';
 import { flightDuration, healingPerWarden } from '../game/titan.js';
@@ -32,13 +33,15 @@ function updateHud() {
   const flight = game.boss?.flight;
   const wardens = game.boss?.wardens;
   const trial = game.boss?.trial;
-  const wave = game.endless
-    ? (game.boss ? 'Boss ' + (game.bossesDown + 1) : 'Wave ' + game.wave) + ' · ∞'
-    : game.region === finale
-      ? 'Skyvault'
-      : game.boss
-        ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
-        : 'Wave ' + game.wave + ' / ' + waveCount;
+  const wave = game.boss?.keeper
+    ? 'Phase ' + game.boss.phase + ' / 3'
+    : game.endless
+      ? (game.boss ? 'Boss ' + (game.bossesDown + 1) : 'Wave ' + game.wave) + ' · ∞'
+      : game.region === finale
+        ? 'Skyvault'
+        : game.boss
+          ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
+          : 'Wave ' + game.wave + ' / ' + waveCount;
   ui(
     'wave',
     flight
@@ -68,7 +71,9 @@ function updateHud() {
       'bossName',
       game.boss.name +
         (game.boss.echo?.hp > 0 ? ' + ' + game.boss.echo.name : '') +
-        (game.boss.titan ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%' : ''),
+        (game.boss.titan || game.boss.keeper
+          ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%'
+          : ''),
     );
     bar('bossHP', game.boss.hp / game.boss.max);
   }
@@ -76,6 +81,20 @@ function updateHud() {
   bossBar.classList.toggle('skyfireAhead', game.boss?.stage === 0);
   bossBar.classList.toggle('wardensAhead', game.boss?.stage < 2);
   bossBar.classList.toggle('protectedTitan', !!wardens);
+  bossBar.classList.toggle('inkAhead', game.boss?.phase === 1 && !!game.boss.keeper);
+  bossBar.classList.toggle('midnightAhead', game.boss?.phase < 3 && !!game.boss.keeper);
+  if (game.boss?.keeper) {
+    const hint = $('hint');
+    const [title, action, color, progress] = keeperCue(game.boss);
+    hint.hidden = false;
+    hint.classList.add('casting');
+    if (hint.dataset.objective !== title) hint.dataset.objective = title;
+    ui('hint', action);
+    hint.style.setProperty('--cast-color', color);
+    hint.style.setProperty('--cast-progress', clamp(progress, 0, 1));
+    updateActionBar(game);
+    return;
+  }
   if (flight || wardens) {
     const hint = $('hint');
     hint.hidden = false;

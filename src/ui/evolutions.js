@@ -28,7 +28,7 @@ export function chooseEvolution(spell, done) {
 }
 
 const remembered = new Map();
-export function duelEvolutions(spells, back, fight) {
+export function duelEvolutions(spells, back, fight, keeper = false) {
   const picks = {};
   const rows = spells.map(({ name, school, icon }, i) => {
     picks[name] = remembered.get(name) ?? 0;
@@ -42,8 +42,8 @@ export function duelEvolutions(spells, back, fight) {
     `
    <p>Choose one evolution per spell. Your selections last for this duel.</p>
    <div class="duelPaths">${rows.join('')}</div>
-   <div class="tierActions">${button('Change spells', 'editDuel', true)}${button('Fight Titan', 'launchDuel')}</div>`,
-    'Skyvault · Max rank',
+   <div class="tierActions">${button('Change spells', 'editDuel', true)}${button(keeper ? 'Fight Veyr' : 'Fight Titan', 'launchDuel')}</div>`,
+    (keeper ? 'The Orrery' : 'Skyvault') + ' · Max rank',
   );
   $('panel').classList.add('evoPanel');
   const buttons = $('panel').querySelectorAll('[data-path]');

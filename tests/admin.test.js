@@ -68,6 +68,14 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.equal(tree.openRegion(3), true);
   assert.equal(tree.openRegion(4), true);
   assert.equal(tree.openRegion(5), false);
+  assert.ok(tree.openRegion('orrery'));
+  assert.equal(tree.unlockedTier('orrery'), 0);
+  beginRun('orrery');
+  game.boss.hp = 0;
+  assert.ok(resolveBoss());
+  assert.deepEqual(game.loot, []);
+  assert.equal(tree.recordRun(true, 0), false);
+  assert.equal(profile.orreryBest.mage, 0);
   assert.ok(tree.openRegion('endless'));
   assert.equal(tree.unlockedTier('endless'), 0);
   beginRun('endless');

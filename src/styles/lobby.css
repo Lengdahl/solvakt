@@ -990,14 +990,18 @@
 }
 
 /* Keep the eclipse centered on the painted moon at any aspect ratio. */
+#scenery.orrery,
 #scenery.eclipse,
+.orrery .thumbnail,
 .eclipse .thumbnail {
   --offset: 8vw;
   --moon-x: 61.93%;
   --moon-y: 41.2%;
   container-type: size;
 }
+#scenery.orrery,
 #scenery.eclipse,
+.orrery .thumbnail:before,
 .eclipse .thumbnail:before {
   background:
     linear-gradient(160deg, #432960, #8b4985 53%, #354e86),
@@ -1005,8 +1009,11 @@
       max(132vw, 300vh) auto;
   background-blend-mode: color;
 }
+#scenery.orrery:before,
 #scenery.eclipse:before,
+#scenery.orrery:after,
 #scenery.eclipse:after,
+.orrery .thumbnail:after,
 .eclipse .thumbnail:after {
   content: '';
   position: absolute;
@@ -1024,6 +1031,7 @@
     0 0 68px 18px #ff5b3188,
     0 0 132px 44px #e445a959;
 }
+#scenery.orrery:after,
 #scenery.eclipse:after {
   transform: translate(-50%, -50%) rotate(-24deg) scale(1.21);
   border: 1px solid #ffd49088;
@@ -1032,14 +1040,17 @@
   outline-offset: 6px;
   box-shadow: none;
 }
+.orrery .thumbnail,
 .eclipse .thumbnail {
   --offset: -17cqw;
 }
+.orrery .thumbnail:before,
 .eclipse .thumbnail:before {
   background-size:
     cover,
     auto 150%;
 }
+.orrery .thumbnail:after,
 .eclipse .thumbnail:after {
   width: 50cqh;
   box-shadow:
@@ -1048,18 +1059,21 @@
     0 0 15px 5px #ff6a46aa;
 }
 @media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #scenery.orrery,
   #scenery.eclipse {
     --offset: 0px;
     background-size:
       cover,
       auto 100%;
   }
+  #scenery.orrery:before,
   #scenery.eclipse:before,
+  #scenery.orrery:after,
   #scenery.eclipse:after {
     width: 33cqh;
   }
   #mapList:has(.eclipse) .destination {
-    flex-basis: calc((100% - var(--gap)) / 2);
+    flex-basis: calc((100% - var(--gap) * 2) / 3);
     min-width: 0;
     padding-right: 4px;
   }
@@ -1071,5 +1085,75 @@
   }
   #mapList:has(.eclipse) .caption small {
     font-size: 12px;
+  }
+}
+
+#scenery.orrery,
+.orrery .thumbnail:before {
+  background-image:
+    linear-gradient(155deg, #123b70, #199794 54%, #163663), url(../../assets/images/sky.webp);
+}
+#scenery.orrery:before,
+.orrery .thumbnail:after {
+  background:
+    radial-gradient(
+      circle,
+      #fffbd8 3%,
+      #eeb35c 4%,
+      transparent 5%,
+      transparent 54%,
+      #ffe4ac 55%,
+      transparent 56%
+    ),
+    conic-gradient(
+      from 13deg,
+      transparent 0 29deg,
+      #fff1ad 30deg 33deg,
+      transparent 34deg 294deg,
+      #fff1ad 295deg 299deg,
+      transparent 300deg
+    ),
+    radial-gradient(circle, #114257 12%, #1b7183ba 39%, #0a384afb 54%, transparent 55%),
+    repeating-conic-gradient(#ffdf96 0 2deg, #113644 2deg 30deg);
+  border: 2px solid #fff4bc;
+  box-shadow:
+    0 0 0 3px #91602e,
+    0 0 0 5px #ffdc8c,
+    0 0 34px 11px #8cfff9,
+    0 0 80px 30px #47fff557;
+}
+#scenery.orrery:after {
+  border: 2px solid #ffe6a5a6;
+  width: max(29vw, 66cqh);
+  aspect-ratio: 3.85;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  outline: 1px solid #ffe69a61;
+}
+.orrery .thumbnail:after {
+  box-shadow:
+    0 0 0 1px #e2a04f,
+    0 0 8px 2px #6effee;
+}
+#mapList:has(.orrery) .destination {
+  flex-grow: 1;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #mapList:has(.orrery) .destination {
+    padding: 0 2px;
+    text-align: center;
+  }
+  #mapList:has(.orrery) .thumbnail {
+    display: none;
+  }
+  #mapList:has(.orrery) .caption {
+    font-size: clamp(12px, 3.3vw, 17px);
+    padding: 0 1px;
+  }
+  #mapList:has(.orrery) .destination > svg {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 11px;
+    height: 11px;
   }
 }

@@ -43,9 +43,12 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('challenges').onclick();
   assert.deepEqual(
     get('mapList').children.map((card) => card.id),
-    ['region' + finale, 'regionendless'],
+    ['region' + finale, 'regionorrery', 'regionendless'],
   );
   assert.equal(lobby.previewMap, finale);
+  assert.equal(get('start').disabled, true);
+  get('regionorrery').onclick();
+  assert.match(get('requirement').textContent, /Prism Titan/);
   assert.equal(get('start').disabled, true);
   get('regionendless').onclick();
   assert.match(get('requirement').textContent, /Prism Titan/);
@@ -63,6 +66,11 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   assert.equal(profile.map, finale);
   assert.equal(get('start').disabled, false);
   assert.equal(get('requirement').hidden, true);
+  get('regionorrery').onclick();
+  assert.equal(profile.map, 'orrery');
+  assert.match(get('mapDetails').innerHTML, /Veyr/);
+  assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend"/);
+  assert.equal(get('start').disabled, false);
   profile.bestWave.mage = 12;
   get('region' + finale).onkeydown({ key: 'End', preventDefault() {} });
   assert.equal(profile.map, 'endless');

@@ -75,6 +75,16 @@ Two markers on the Titan’s health bar show the upcoming phases. Each triggers 
 
 Faster wins earn higher scores. On Standard, each victory awards two items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
 
+### The Orrery
+
+Defeat the Prism Titan with either class to unlock **Challenges → The Orrery** for both. Previous Titan clears count. Veyr, Keeper of Hours, has 72,000 HP on one fixed difficulty. Pick five max-rank spells and their evolutions before the duel.
+
+- **Clock Sweep** — Jump the gold hands or dash across them. Stay outside the red center. The radar shows the whole clock, including hands behind you.
+- **Time Ink at 70%** — The hands reverse and accelerate. Veyr records 3.2 seconds of movement. Leave your pink trail before it burns for five seconds. Try switching between inner and outer circles.
+- **Midnight at 35%** — Save Veilstep during the four-second countdown. Dash on the cyan flash to reflect the strike. You have 0.75 seconds. The clock resumes with three hands and Time Ink, then stops for another Midnight.
+
+Each win drops two different Legendaries, prioritizing missing slots. The Atlas tracks your fastest clear per class. This challenge has no Ascension tiers.
+
 ### Endless
 
 Defeat the Prism Titan once with either class, then select **Challenges → Endless**. Previous Titan wins count. Both classes start at level 1 with their equipped gear, talents and starting spells. Each class keeps its own best wave on this device.
@@ -263,6 +273,7 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 
 | Task | Start here |
 | --- | --- |
+| Tune Veyr and the clock mechanics | [keeper.js](src/game/keeper.js) |
 | Tune Endless scaling, rewards or mastery | [endless.js](src/game/endless.js) |
 | Adjust jump height or duration | [constants.js](src/game/constants.js) and [movement.js](src/game/movement.js) |
 | Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |

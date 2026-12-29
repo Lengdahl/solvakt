@@ -1,4 +1,5 @@
-import { finale } from '../game/constants.js';
+import { buildOrrery } from './models/orrery.js';
+import { finale, orrery } from '../game/constants.js';
 import { buildSkyvault } from './models/skyvault.js';
 import { buildGarden } from './models/garden.js';
 import { PI, TAU, cos, hyp, pick, rand, sin } from '../core/math.js';
@@ -416,6 +417,7 @@ function loadRegion(id) {
   regionId = id;
   props.length = 0;
   if (id === 0) buildArena();
+  else if (id === orrery) buildOrrery(floor, props);
   else if (id === finale) buildSkyvault(floor, props);
   else if (id === 3) buildGarden(floor, props);
   else buildWilds(id === 1);
