@@ -10,7 +10,7 @@ import { finale, arena } from '../game/constants.js';
 import { magePose } from './animation.js';
 import { camYaw, zoom } from './camera.js';
 import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
-import { props, regionId } from './environment.js';
+import { loadRegion, props, regionId } from './environment.js';
 import { adapt, budget, gpu } from './graphics.js';
 import { creatures, hatchling } from './models/enemies.js';
 import { sweep } from './particles.js';
@@ -174,6 +174,7 @@ function danger(p, foes) {
 }
 
 function renderScene(game) {
+  if (game.region !== regionId) loadRegion(game.region);
   const startTime = performance.now();
   const { player: p, foes, warnings, fx, drops, time: t } = game;
   setupCamera(p, gpu, budget);

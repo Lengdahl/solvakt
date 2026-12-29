@@ -73,9 +73,15 @@ Talent IDs are array indices in existing saves. Append new talents and use the l
 
 [Legendary powers](../src/game/legendary.js) are resolved from worn IDs at run start. [Evolutions](../src/game/evolutions.js) are stored on the current player. The [evolution picker](../src/ui/evolutions.js) handles both the level-up prompt and the full duel loadout. Keep numerical changes in `evolved` so tooltips and attacks agree. [Aftershocks](../src/game/aftershocks.js) record ground position at cast time and credit each pulse to the original spell.
 
+## Endless
+
+The [Endless rules](../src/game/endless.js) use the string `endless` for the Atlas selection. During play, `game.region` always names a real island and `game.endless` selects survival rules. This preserves the five campaign save slots and lets the renderer load the current island when it changes. The wave counter rises indefinitely. Only the six-entry spawn tables use a clamped wave index.
+
+The boss count selects the next island and rank independently. With four islands and three ranks the cycle visits twelve different bosses. If the island count changes, verify that the rotation still covers every pair. Award loot before advancing the boss count. Store the highest wave under `profile.bestWave` by class on defeat or retirement. Spell Mastery belongs to the current player and resets between runs.
+
 ## Skyvault
 
-The atlas and save arrays use `stages`. Wave encounters and gear tables use the four islands in `regions`. Skyvault occupies the `finale` index. Preserve that save slot or migrate it when adding islands.
+The campaign entries and save arrays use `stages`. Wave encounters and gear tables use the four islands in `regions`. Skyvault occupies the `finale` index. Preserve that save slot or migrate it when adding islands.
 
 [Run setup](../src/game/run.js) equips the five spells from [duelRanks](../src/game/upgrades.js) and spawns the Titan immediately. [Wave updates](../src/game/enemies.js) skip this stage. The Titan cycles through Solar Tide, Prism Rush, Heartseed, Prism Rush and Winterfall using the same cast and objective clocks as island bosses. The pink lane and charge collision share the path locked at the start of Prism Rush. Freezing the Titan allows frost combos while its attack clock keeps running. The [Titan model](../src/render/models/titan.js) and [arena](../src/render/models/skyvault.js) are independent of island model tables.
 
@@ -89,6 +95,8 @@ The atlas and save arrays use `stages`. Wave encounters and gear tables use the 
 - Set the stage’s `art` key in [constants.js](../src/game/constants.js) and style its thumbnail and scenery in [lobby.css](../src/styles/lobby.css). The [atlas](../src/ui/lobby.js) lists `regions` under Islands and subsequent stages under Challenges. No manual positioning is needed. Check the win and unlock messages in [run-screens.js](../src/ui/run-screens.js).
 
 ## Browser checklist
+
+- Choose Endless after a Titan clear. Check that the first boss leads to Frostspire, the third awards a Legendary, and Play Again restarts Endless at wave 1. Check that End Run keeps loot and records the best wave.
 
 - Load the lobby, preview a locked map, and return to Moonlit Shrine. Check the browser console for missing files.
 - Open the skill tree, spend and refund a point, then reload to check persistence.

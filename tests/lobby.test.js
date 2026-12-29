@@ -43,10 +43,15 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('challenges').onclick();
   assert.deepEqual(
     get('mapList').children.map((card) => card.id),
-    ['region' + finale],
+    ['region' + finale, 'regionendless'],
   );
   assert.equal(lobby.previewMap, finale);
   assert.equal(get('start').disabled, true);
+  get('regionendless').onclick();
+  assert.match(get('requirement').textContent, /Prism Titan/);
+  assert.equal(get('start').disabled, true);
+  assert.equal(profile.map, 1);
+  get('region' + finale).onclick();
   assert.equal(profile.map, 1);
   get('islands').onclick();
   assert.equal(lobby.previewMap, 1);
@@ -58,6 +63,13 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   assert.equal(profile.map, finale);
   assert.equal(get('start').disabled, false);
   assert.equal(get('requirement').hidden, true);
+  profile.bestWave.mage = 12;
+  get('region' + finale).onkeydown({ key: 'End', preventDefault() {} });
+  assert.equal(profile.map, 'endless');
+  assert.match(get('mapDetails').innerHTML, /Wave 12/);
+  assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend"/);
+  assert.equal(get('start').disabled, false);
+  assert.equal(get('scenery').className, 'eclipse');
   get('islands').onclick();
   assert.equal(lobby.previewMap, 2);
   assert.equal(get('region2')['aria-pressed'], 'true');

@@ -135,3 +135,14 @@
     display: none;
   }
 }
+
+#panel .endlessPreview {
+  margin: 0 auto 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d7cdf8;
+}
+#panel.report.retired h2 {
+  color: #ffe4ad;
+  font-size: clamp(26px, 7vw, 46px);
+}

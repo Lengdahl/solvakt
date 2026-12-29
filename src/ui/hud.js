@@ -1,7 +1,9 @@
+import { adminMode } from '../game/progression.js';
 import { $ } from '../core/dom.js';
 import { flightDuration, healingPerWarden } from '../game/titan.js';
 import { objectiveCue } from '../game/boss-objectives.js';
-import { bossCount, waveCount, finale } from '../game/constants.js';
+import { nextChest } from '../game/endless.js';
+import { bossCount, waveCount, finale, wavesPerBoss, waveSeconds } from '../game/constants.js';
 import { updateActionBar } from './action-bar.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
@@ -30,8 +32,9 @@ function updateHud() {
   const flight = game.boss?.flight;
   const wardens = game.boss?.wardens;
   const trial = game.boss?.trial;
-  const wave =
-    game.region === finale
+  const wave = game.endless
+    ? (game.boss ? 'Boss ' + (game.bossesDown + 1) : 'Wave ' + game.wave) + ' · ∞'
+    : game.region === finale
       ? 'Skyvault'
       : game.boss
         ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
@@ -48,6 +51,16 @@ function updateHud() {
             ? 'Enraged'
             : wave,
   );
+  const next = $('nextBoss');
+  next.hidden = !game.endless || !!game.boss;
+  if (!next.hidden) {
+    const seconds = Math.ceil(
+      (wavesPerBoss - ((game.wave - 1) % wavesPerBoss)) * waveSeconds - game.waveTime,
+    );
+    const chest = !adminMode && nextChest(game.bossesDown) === 1;
+    next.classList.toggle('guaranteed', chest);
+    ui('nextBoss', (chest ? '✦ Boss' : 'Boss') + ' in ' + seconds + 's');
+  }
   ui('kills', game.kills);
   $('boss').hidden = !game.boss;
   if (game.boss) {

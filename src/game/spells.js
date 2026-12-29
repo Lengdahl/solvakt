@@ -50,7 +50,13 @@ function castSchool(j, target) {
   const player = game.player,
     s = game.stats,
     rank = player.spellRanks[pactNames[j]],
-    v = evolved(player, pactNames[j], { power: spellPower(j, rank), radius: 5, heals: 2, targets: 3 }),
+    v = evolved(player, pactNames[j], {
+      power: spellPower(j, rank),
+      radius: 5,
+      heals: 2,
+      targets: 3,
+      delay: spellDelay(j, rank),
+    }),
     power = v.power;
   if (j === 0) {
     shootLine(j, target, 0, power);
@@ -75,7 +81,7 @@ function castSchool(j, target) {
     if (player.evolutions?.['Rime Needle'] === 'fan')
       for (const a of [-0.17, 0.17]) shootLine(j, target, a, power * 0.55);
   }
-  player.timers[j] = spellDelay(j, rank);
+  player.timers[j] = v.delay;
   playTone([320, 410, 1420][j], [76, 970, 520][j], 0.35, 0.034, j === 0 ? 'triangle' : 'sine');
 }
 
@@ -203,7 +209,11 @@ function updateMeteors(game, dt) {
     const targets = game.foes.filter((f) => targetable(f) && dist(f, player) < spellRange);
     if (targets.length) {
       // Favor clusters and the boss, even if they are behind the mage.
-      const v = evolved(player, 'Falling Sun', { radius: meteorRadius(rank), power: meteorPower(rank) });
+      const v = evolved(player, 'Falling Sun', {
+        radius: meteorRadius(rank),
+        power: meteorPower(rank),
+        delay: meteorDelay(rank),
+      });
       const radius = v.radius;
       let target = null,
         highest = -Infinity;
@@ -215,7 +225,7 @@ function updateMeteors(game, dt) {
           highest = score;
         }
       }
-      player.meteor = meteorDelay(rank);
+      player.meteor = v.delay;
       const shower = player.evolutions?.['Falling Sun'] === 'shower';
       const count = shower ? 3 : 1;
       const others = targets.filter((f) => f !== target);

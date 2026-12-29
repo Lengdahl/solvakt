@@ -158,6 +158,7 @@ export function spellbook(run) {
         rank,
         max: s.max,
         kind: 'Auto',
+        masteryRank: p.mastery?.[s.name] ?? 0,
         ...runSpell(s, p, stats, rank, run.soul, run.powers),
         evolution: evolution(p, s.name),
       });

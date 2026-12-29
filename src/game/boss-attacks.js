@@ -293,7 +293,7 @@ function bossTurn(b, dt, angle) {
     if (b.warden) b.attack = b.name === 'Thornweaver' ? 2.35 : 1.85;
     else if (b.echo) b.attack = 2.8;
     else if (b.titan) b.attack = b.stage === 2 || b.hp < b.max / 2 ? 0.62 : 0.94;
-    else b.attack = (b.hp < b.max * 0.5 ? 0.77 : 1.18) / regions[game.region].pace;
+    else b.attack = (b.hp < b.max * 0.5 ? 0.77 : 1.18) / (game.rules.pace ?? regions[game.region].pace);
   }
   return true;
 }

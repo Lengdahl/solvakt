@@ -1,3 +1,4 @@
+import { masteryCap } from './endless.js';
 import { heroes, graveMagic, pathPact, soulPact, soulSpells } from './classes.js';
 import { pick } from '../core/math.js';
 import { lanceBonus, meteorText, spellPower, spellDelay, wildMagic } from './balance.js';
@@ -211,4 +212,21 @@ export function learnSpell(player, spell) {
   else if (talent != null) player.timers[spellIds.indexOf(talent)] = 0.18;
   else if (spell.damaging || player.spellRanks[name] === 1) player.cooldowns[name] = 0.18;
   return true;
+}
+
+export function masteryChoices(player, spells) {
+  if (
+    !player.mastery ||
+    spells.length !== spellLimit ||
+    spells.some((s) => player.spellRanks[s.name] !== s.max)
+  )
+    return [];
+  const pool = spells.filter((s) => (player.mastery[s.name] ?? 0) < masteryCap);
+  const choices = [];
+  while (pool.length && choices.length < 3) {
+    const spell = pick(pool);
+    choices.push(spell);
+    pool.splice(pool.indexOf(spell), 1);
+  }
+  return choices;
 }

@@ -1,3 +1,4 @@
+import { endless, endlessRound, nextChest } from '../game/endless.js';
 import { equippedPowers } from '../game/legendary.js';
 import { chosenTier } from './ascension.js';
 import { duelEvolutions } from './evolutions.js';
@@ -31,7 +32,6 @@ import {
 import { beginRun } from '../game/run.js';
 import { startingRanks, learnedSpells, spellLimit, poolForHero, duelRanks } from '../game/upgrades.js';
 import { resetCamera, setView, wideView } from '../render/camera.js';
-import { loadRegion } from '../render/environment.js';
 import { changeQuality, quality } from '../render/graphics.js';
 import { renderScene } from '../render/scene.js';
 import { clock, updateHud } from './hud.js';
@@ -97,22 +97,46 @@ function pause() {
   showPause();
 }
 
+function endlessStatus() {
+  const count = nextChest(game.bossesDown);
+  const next = endlessRound(game.bossesDown).name;
+  const reward = adminMode ? '' : ' · Legendary in ' + count + (count === 1 ? ' boss' : ' bosses');
+  return `<p class="endlessPreview">${game.boss ? 'Fighting' : 'Next boss'} · ${next}<br>${game.bossesDown} ${game.bossesDown === 1 ? 'boss' : 'bosses'} defeated${reward}</p>`;
+}
+
+function confirmRetire() {
+  panel(
+    'pause',
+    'End this run?',
+    '<p>' +
+      (adminMode ? 'This test run will end without saving.' : 'You keep your loot and wave record.') +
+      ' You cannot resume this run.</p>' +
+      button('Resume', 'go') +
+      button('End Run', 'retire', true),
+    'Endless · Wave ' + game.wave,
+  );
+  $('go').onclick = pause;
+  $('retire').onclick = () => finish(false, true);
+}
+
 function showPause() {
   panel(
     'pause',
     adminMode ? 'Paused · Admin' : 'Paused',
     (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
       '<b>' +
+      (game.endless ? 'Endless · Wave ' + game.wave + ' · ' : '') +
       stages[game.region].name +
       '</b>' +
       summary() +
+      (game.endless ? endlessStatus() : '') +
       spellSummary() +
       button('Resume', 'go') +
       button('Spellbook', 'pauseBook', true) +
       button(wideView ? 'Shoulder View' : 'Wide View', 'camera', true) +
       button('Graphics · ' + quality, 'quality', true) +
       button(muted ? 'Unmute' : 'Mute', 'audioBtn', true) +
-      button('Main Menu', 'exit', true),
+      button(game.endless ? 'End Run' : 'Main Menu', 'exit', true),
   );
   $('quality').onclick = () => {
     changeQuality();
@@ -125,7 +149,7 @@ function showPause() {
   };
   $('go').onclick = pause;
   $('pauseBook').onclick = () => openSpellbook(showPause, game);
-  $('exit').onclick = menu;
+  $('exit').onclick = game.endless ? confirmRetire : menu;
   $('audioBtn').onclick = () => {
     $('sound').click();
     $('audioBtn').textContent = muted ? 'Unmute' : 'Mute';
@@ -136,9 +160,9 @@ function ascensionBanner(title, detail) {
   return `<div class="ascensionBanner" role="status"><strong>${title}</strong>${detail}</div>`;
 }
 
-function finish(win) {
-  let n = score(win),
-    record = !adminMode && n > best;
+function finish(win, retired = false) {
+  const n = game.endless ? 0 : score(win),
+    record = !game.endless && !adminMode && n > best;
   if (record) {
     setBest(n);
   }
@@ -146,9 +170,10 @@ function finish(win) {
   const vaultOpen = openRegion(finale);
   const wasOpen = openRegion(game.region + 1);
   const previousBest = bestTier(game.region);
+  const previousWave = profile.bestWave[profile.classId];
   const first = recordRun(win, n),
     region = stages[game.region],
-    id = game.region;
+    id = game.endless ? endless : game.region;
   const reward = game.earned
     ? '<p class="points">✦ +' +
       game.earned +
@@ -156,11 +181,25 @@ function finish(win) {
       (game.earned === 1 ? '' : 's') +
       ' this run</p>'
     : '';
-  const unlocked =
-    !vaultOpen && openRegion(finale) ? finale : first && !wasOpen && openRegion(id + 1) ? id + 1 : null;
+  const unlocked = game.endless
+    ? null
+    : !vaultOpen && openRegion(finale)
+      ? finale
+      : first && !wasOpen && openRegion(id + 1)
+        ? id + 1
+        : null;
   let banner = '';
-  if (first && id === finale) {
-    banner = ascensionBanner('Ascension unlocked', 'Open Ascension above any stage name in the Atlas.');
+  if (game.endless) {
+    if (first)
+      banner = ascensionBanner(
+        'New best · Wave ' + game.wave,
+        previousWave ? 'Previous best · Wave ' + previousWave : 'First Endless run with this class',
+      );
+  } else if (first && id === finale) {
+    banner = ascensionBanner(
+      'Ascension and Endless unlocked',
+      'Choose Endless under Challenges, or select Ascension above a stage name.',
+    );
   } else if (bestTier(id) > previousBest) {
     banner =
       game.tier === lastTier
@@ -173,8 +212,9 @@ function finish(win) {
   const unlock = unlocked != null ? '<p><b>' + stages[unlocked].name + ' unlocked!</b></p>' : '';
   // Opening the backpack and returning must not grant rewards a second time.
   function showResult() {
-    const progress =
-      id === finale
+    const progress = game.endless
+      ? `Endless · Wave ${game.wave} · ${region.name}`
+      : id === finale
         ? region.name +
           ' · ' +
           region.bosses[0] +
@@ -190,21 +230,20 @@ function finish(win) {
           (win ? '' : ' · Wave ' + game.wave + ' / ' + waveCount);
     panel(
       'end',
-      win ? 'Victory' : 'Defeat',
+      retired ? 'Run Ended' : win ? 'Victory' : 'Defeat',
       banner +
         '<div class="over">' +
         progress +
         '</div>' +
         summary() +
-        '<p><b>' +
-        n +
-        ' points</b>' +
-        (record ? ' &nbsp; · &nbsp; New high score!' : '') +
-        '</p>' +
+        (game.endless
+          ? `<p><b>${game.bossesDown} ${game.bossesDown === 1 ? 'boss' : 'bosses'} defeated</b>${adminMode ? '' : ' · Best wave ' + profile.bestWave[profile.classId]}</p>`
+          : '<p><b>' + n + ' points</b>' + (record ? ' &nbsp; · &nbsp; New high score!' : '') + '</p>') +
         reward +
         unlock +
-        runLoot(game.loot) +
-        damageReport(game) +
+        (game.endless
+          ? damageReport(game) + runLoot(game.loot)
+          : runLoot(game.loot) + damageReport(game)) +
         storageNote() +
         '<div class="reportActions">' +
         button(win ? 'Atlas' : 'Play Again', 'retry') +
@@ -213,7 +252,7 @@ function finish(win) {
         (win ? '' : button('Atlas', 'exit', true)) +
         '</div>',
     );
-    $('panel').classList.add('report', win ? 'victory' : 'defeat');
+    $('panel').classList.add('report', retired ? 'retired' : win ? 'victory' : 'defeat');
     $('retry').onclick = win ? menu : () => startRun(id);
     updateGearBadge($('gearEnd'));
     $('gearEnd').onclick = () => equipment(showResult, null, 'Results');
@@ -295,7 +334,6 @@ function prepareDuel() {
 function startRun(region = 0, selection, picks) {
   if (!openRegion(region)) return;
   if (region === finale && !selection) return prepareDuel();
-  loadRegion(region);
 
   resetCamera(region === finale);
   enableAudio();
@@ -306,11 +344,13 @@ function startRun(region = 0, selection, picks) {
     for (const spell of learnedSpells(game.player.spellRanks))
       evolve(game.player, spell, picks[spell.name]);
   hint(
-    region === finale
-      ? 'Prism Titan · Jump the fire rings'
-      : touch
-        ? 'Left side to move · Right side to look'
-        : 'WASD to move · Space to jump · Shift to dash',
+    region === endless
+      ? 'Endless · Boss every two waves'
+      : region === finale
+        ? 'Prism Titan · Jump the fire rings'
+        : touch
+          ? 'Left side to move · Right side to look'
+          : 'WASD to move · Space to jump · Shift to dash',
     4,
   );
   updateHud();

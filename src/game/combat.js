@@ -113,7 +113,12 @@ function hurt(n) {
   player.hp = Math.max(
     0,
     player.hp -
-      Math.round(n * (game.rules?.damage ?? 1) * (1 + 0.095 * game.region) * (1 - 0.1 * game.stats[5])),
+      Math.round(
+        n *
+          (game.rules?.damage ?? 1) *
+          (game.endless ? 1 : 1 + 0.095 * game.region) *
+          (1 - 0.1 * game.stats[5]),
+      ),
   );
   if (game.stats[18]) {
     ripple(player, 4, '#70faad');

@@ -988,3 +988,88 @@
     font-size: 16px;
   }
 }
+
+/* Keep the eclipse centered on the painted moon at any aspect ratio. */
+#scenery.eclipse,
+.eclipse .thumbnail {
+  --offset: 8vw;
+  --moon-x: 61.93%;
+  --moon-y: 41.2%;
+  container-type: size;
+}
+#scenery.eclipse,
+.eclipse .thumbnail:before {
+  background:
+    linear-gradient(160deg, #432960, #8b4985 53%, #354e86),
+    url(../../assets/images/sky.webp) calc(var(--moon-x) + var(--offset)) var(--moon-y) /
+      max(132vw, 300vh) auto;
+  background-blend-mode: color;
+}
+#scenery.eclipse:before,
+#scenery.eclipse:after,
+.eclipse .thumbnail:after {
+  content: '';
+  position: absolute;
+  width: max(14.55vw, 33cqh);
+  aspect-ratio: 1;
+  top: var(--moon-y);
+  left: calc(var(--moon-x) + var(--offset));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 54% 37%, #090b22 18%, #1a0d2b 59%, #753557 70%);
+  box-shadow:
+    0 0 0 1px #fff3be,
+    -2px 3px 4px 2px #fff5cb,
+    0 0 15px 6px #ffaa55,
+    0 0 68px 18px #ff5b3188,
+    0 0 132px 44px #e445a959;
+}
+#scenery.eclipse:after {
+  transform: translate(-50%, -50%) rotate(-24deg) scale(1.21);
+  border: 1px solid #ffd49088;
+  background: none;
+  outline: 1px dashed #ffe39f63;
+  outline-offset: 6px;
+  box-shadow: none;
+}
+.eclipse .thumbnail {
+  --offset: -17cqw;
+}
+.eclipse .thumbnail:before {
+  background-size:
+    cover,
+    auto 150%;
+}
+.eclipse .thumbnail:after {
+  width: 50cqh;
+  box-shadow:
+    0 0 0 1px #ffefad,
+    0 0 5px 2px #ffa347,
+    0 0 15px 5px #ff6a46aa;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #scenery.eclipse {
+    --offset: 0px;
+    background-size:
+      cover,
+      auto 100%;
+  }
+  #scenery.eclipse:before,
+  #scenery.eclipse:after {
+    width: 33cqh;
+  }
+  #mapList:has(.eclipse) .destination {
+    flex-basis: calc((100% - var(--gap)) / 2);
+    min-width: 0;
+    padding-right: 4px;
+  }
+  #mapList:has(.eclipse) .thumbnail {
+    width: 29%;
+  }
+  #mapList:has(.eclipse) .caption {
+    font-size: clamp(13px, 3.65vw, 18px);
+  }
+  #mapList:has(.eclipse) .caption small {
+    font-size: 12px;
+  }
+}

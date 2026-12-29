@@ -1,3 +1,4 @@
+import { masteryStep } from './endless.js';
 // The same descriptions appear in the draft, duel loadout, action bar and spellbook.
 const path = (id, name, text) => ({ id, name, text });
 export const evolutions = {
@@ -206,5 +207,6 @@ export function evolved(p, name, v, powers = {}, rank = p.spellRanks?.[name]) {
   }
   if (name === 'Withering Hex' && powers.crown && rank === 4) v.hits++;
   if (name === 'Soul Rend' && powers.siphon) v.heals++;
+  if (v.delay && p.mastery?.[name]) v.delay /= 1 + (masteryStep * p.mastery[name]) / 100;
   return v;
 }

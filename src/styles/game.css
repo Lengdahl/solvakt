@@ -372,6 +372,14 @@ h1 {
   font-size: 14px;
   letter-spacing: 2px;
 }
+#nextBoss {
+  color: #c9c4ff;
+  font-size: clamp(11px, 1.1vw, 15px);
+  white-space: nowrap;
+}
+#nextBoss.guaranteed {
+  color: var(--gold);
+}
 #boss {
   margin-top: 10px;
   font-size: 16px;

@@ -1,3 +1,5 @@
+import { masteryCap, masteryStep, endlessRound, nextChest } from '../game/endless.js';
+import { regions } from '../game/constants.js';
 import { evolved } from '../game/evolutions.js';
 import { chooseEvolution } from './evolutions.js';
 import { graveMagic, graveValues } from '../game/classes.js';
@@ -6,8 +8,14 @@ import { lootLabel } from './gear-art.js';
 import { playTone } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { game, hint } from '../core/session.js';
-import { grant } from '../game/progression.js';
-import { spellChoices, learnSpell, learnedSpells, spellLimit } from '../game/upgrades.js';
+import { adminMode, grant } from '../game/progression.js';
+import {
+  masteryChoices,
+  spellChoices,
+  learnSpell,
+  learnedSpells,
+  spellLimit,
+} from '../game/upgrades.js';
 import { updateHud } from './hud.js';
 import { iconArt, spellClass, panel, setMode } from './panels.js';
 
@@ -21,6 +29,17 @@ function spellSlots(ranks, learned) {
   return `<div class="runSlots"><strong>Spells ${learned.length}/${spellLimit}</strong>${icons}</div>`;
 }
 
+function endlessPreview() {
+  const { bossesDown, region, wave } = game;
+  const chest = nextChest(bossesDown);
+  const reward = adminMode
+    ? 'Admin · No rewards'
+    : chest === 1
+      ? 'Next boss drops a Legendary'
+      : 'Legendary in ' + chest + ' bosses';
+  return `<p class="endlessPreview">Wave ${wave} · ${regions[region].name} · ${endlessRound(bossesDown).name}<br><b>${reward}</b></p>`;
+}
+
 function levelUp() {
   const player = game.player;
   player.xp -= player.need;
@@ -29,18 +48,35 @@ function levelUp() {
   heal(game, 4 + 5 * game.stats[4]);
   let earned = player.level === 4 && grant(1);
   playTone(410, 1350, 0.53, 0.059);
-  const choices = spellChoices(player.spellRanks);
+  const learned = learnedSpells(player.spellRanks);
+  const upgrades = spellChoices(player.spellRanks);
+  const mastery = game.endless && !upgrades.length;
+  const choices = mastery ? masteryChoices(player, learned) : upgrades;
+  const loot = game.loot.find((drop) => !drop.shown);
+  if (loot) loot.shown = true;
   if (!choices.length) {
     // No empty choice screen once the entire build is maxed. Normal level healing still applies.
-    hint('All five spells at max rank', 2);
+    if (loot && game.endless) hint(regions[game.region].name + ' · ' + itemOf(loot.id).name, 3);
+    else if (!game.endless || game.hint <= 0) hint('All five spells at max rank', 2);
     return;
   }
-  const learned = learnedSpells(player.spellRanks);
   const full = learned.length >= spellLimit;
   const last = learned.length === spellLimit - 1;
-  const title = full ? 'Upgrade a Spell' : last ? 'One Spell Slot Left' : 'Choose a Spell';
+  const title = mastery
+    ? 'Spell Mastery'
+    : full
+      ? 'Upgrade a Spell'
+      : last
+        ? 'One Spell Slot Left'
+        : 'Choose a Spell';
   const html = choices
     .map(({ name, max, icon, describe, school, role }, k) => {
+      if (mastery) {
+        const boost = (player.mastery[name] ?? 0) + 1;
+        return `<button class="${spellClass(school)}" id="choice${k}">
+          ${iconArt(icon)}<h3>${name}</h3><small>Mastery ${boost}/${masteryCap}</small>
+          <span>Cast speed +${(boost - 1) * masteryStep}% → +${boost * masteryStep}% for this run.</span></button>`;
+      }
       const rank = player.spellRanks[name] + 1;
       return `<button class="${spellClass(school)}" id="choice${k}">
       ${iconArt(icon)}<h3>${name}</h3>
@@ -48,12 +84,11 @@ function levelUp() {
       <span>${graveMagic[name] ? graveMagic[name].describe(evolved(player, name, graveValues(name, rank, game.soul), game.powers, rank)) : describe(rank)}</span></button>`;
     })
     .join('');
-  const loot = game.loot.find((drop) => !drop.shown);
-  if (loot) loot.shown = true;
   panel(
     'level',
     title,
-    (loot ? lootLabel(itemOf(loot.id), loot.duplicate) : '') +
+    (game.endless && !game.boss && game.waveTime === 0 ? endlessPreview() : '') +
+      (loot ? lootLabel(itemOf(loot.id), loot.duplicate) : '') +
       spellSlots(player.spellRanks, learned) +
       '<div class="choices">' +
       html +
@@ -63,6 +98,10 @@ function levelUp() {
   choices.forEach(
     (spell, k) =>
       ($('choice' + k).onclick = () => {
+        if (mastery) {
+          player.mastery[spell.name] = (player.mastery[spell.name] ?? 0) + 1;
+          return resume();
+        }
         if (!learnSpell(player, spell)) return;
         if (player.spellRanks[spell.name] === spell.max) return chooseEvolution(spell, resume);
         resume();

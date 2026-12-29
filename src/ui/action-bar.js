@@ -1,3 +1,4 @@
+import { masteryStep } from '../game/endless.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { mode } from '../core/session.js';
@@ -64,6 +65,9 @@ export function tipContent(run, s) {
         : '',
     target ? `<div class="targetPower">${fmt(amount)} ${metric} vs ${target}</div>` : '',
     healing ? `<div class="spellHeal">${healing}</div>` : '',
+    s.masteryRank
+      ? `<div class="powerNote">Mastery ${s.masteryRank} · +${s.masteryRank * masteryStep}% cast speed</div>`
+      : '',
     ...notes.map((n) => `<div class="spellNote">${n}</div>`),
     `<p>${s.text}</p>`,
     s.evolution ? `<div class="powerNote">✦ <b>${s.evolution.name}</b> · ${s.evolution.text}</div>` : '',

@@ -1,3 +1,4 @@
+import { endless } from '../game/endless.js';
 import { tierMenu, chosenTier } from './ascension.js';
 import { heroes } from '../game/classes.js';
 import { $ } from '../core/dom.js';
@@ -22,7 +23,16 @@ import { button, panel, setMode, updateGearBadge } from './panels.js';
 let previewMap = profile.map;
 
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
-const groupFor = (i) => (i < regions.length ? 'islands' : 'challenges');
+const groupFor = (i) => (i === endless || i === finale ? 'challenges' : 'islands');
+const destinations = {
+  ...stages,
+  [endless]: {
+    name: 'Endless',
+    art: 'eclipse',
+    difficulty: 'Survival',
+    info: 'Keep your spells as the islands shift. Face a boss every two waves. Every third boss drops a Legendary.',
+  },
+};
 const lastPreview = { islands: 0, challenges: finale };
 
 function stageStats(i) {
@@ -30,6 +40,13 @@ function stageStats(i) {
     const worn = activeGear().worn;
     return `<div class="mapStats testStatus">Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
       <button id="leaveTest">Exit Admin</button></div>`;
+  }
+  if (i === endless) {
+    const wave = profile.bestWave[profile.classId];
+    return `<div class="mapStats">
+      <div>${symbolFor('cup')}<span><small>${heroes[profile.hero].name} best</small>${wave ? 'Wave ' + wave : '—'}</span></div>
+      <div>${symbolFor('oni')}<span><small>Boss loot</small>Epic or better</span></div>
+    </div>`;
   }
   const score = profile.scores[i];
   return `<div class="mapStats">
@@ -39,8 +56,8 @@ function stageStats(i) {
 }
 
 function showMap(i, remember = false) {
-  if (!stages[i] || mode !== 'menu') return;
-  const r = stages[i],
+  if (!destinations[i] || mode !== 'menu') return;
+  const r = destinations[i],
     locked = !openRegion(i);
   previewMap = i;
   lastPreview[groupFor(i)] = i;
@@ -55,16 +72,21 @@ function showMap(i, remember = false) {
   $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('scenery').className = r.art || 'shrine';
   const tier = chosenTier(i);
+  const canAscend = i !== endless && ascended() && !locked;
   const pending = pendingTier(i);
-  const selector =
-    ascended() && !locked
-      ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
-      : `<span>${r.difficulty}</span>`;
-  const format = i === finale ? 'Boss duel' : `${waveCount} waves · ${r.bosses.length} bosses`;
+  const selector = canAscend
+    ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
+    : `<span>${r.difficulty}</span>`;
+  const format =
+    i === endless
+      ? 'Scaling waves'
+      : i === finale
+        ? 'Boss duel'
+        : `${waveCount} waves · ${r.bosses.length} bosses`;
   $('mapDetails').innerHTML = `
     <div class="eyebrow">${selector}<i></i>${format}</div>
-    <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Win to unlock Ascension.' : ''}</p>${stageStats(i)}`;
-  if (ascended() && !locked) $('ascend').onclick = () => tierMenu(i, menu);
+    <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Win to unlock Ascension and Endless.' : ''}</p>${stageStats(i)}`;
+  if (canAscend) $('ascend').onclick = () => tierMenu(i, menu);
   if (adminMode) {
     $('leaveTest').onclick = () => {
       const url = new URL(location.href);
@@ -74,9 +96,11 @@ function showMap(i, remember = false) {
   }
   const requirement = !locked
     ? ''
-    : i === finale
-      ? 'Clear all islands first.'
-      : 'Clear ' + stages[i - 1].name + ' first.';
+    : i === endless
+      ? 'Defeat the Prism Titan in Skyvault first.'
+      : i === finale
+        ? 'Clear all islands first.'
+        : 'Clear ' + stages[i - 1].name + ' first.';
   const label = locked
     ? 'Locked'
     : (adminMode ? 'Start Test' : 'Start Run') + (tier ? ' · A' + tier : '');
@@ -88,7 +112,7 @@ function showMap(i, remember = false) {
 }
 
 function stageCard(i, indices) {
-  const r = stages[i],
+  const r = destinations[i],
     locked = !openRegion(i),
     cleared = profile.clears[i];
   const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
@@ -114,14 +138,14 @@ function stageCard(i, indices) {
 }
 
 function showGroup(group, remember = false) {
-  const indices = stages.map((_, i) => i).filter((i) => groupFor(i) === group);
+  const indices = group === 'challenges' ? [finale, endless] : regions.map((_, i) => i);
   for (const button of $('stageGroups').children) {
     button.setAttribute('aria-pressed', String(button.id === group));
   }
   const count = indices.filter((i) => openRegion(i)).length;
   $('unlocked').textContent = adminMode
     ? 'Test only · No progress saved'
-    : group === 'challenges' && indices.length === 1 && count === 0
+    : group === 'challenges' && count === 0
       ? regions.filter((_, i) => profile.clears[i]).length + ' / ' + regions.length + ' islands cleared'
       : count + ' / ' + indices.length + ' unlocked';
   $('mapList').replaceChildren(...indices.map((i) => stageCard(i, indices)));
@@ -166,8 +190,15 @@ function menuFrame(t) {
     let X = ((x + 0.02 * sin(a * 7 + t * 0.42) - 0.01 * t + Math.ceil(0.01 * t) + 1) % 1) * W,
       Y = ((y - (0.013 + b * 0.028) * t + Math.ceil(0.05 * t)) % 1) * H;
     let r = (1 + sin(t * 1.4 + a * 88)) * (0.3 + b * 0.75);
-    glow(ctx, X, Y, r * 5 + 0.05, previewMap === 1 ? '#73dbff' : '#ff8923', 0.48);
-    circ(ctx, X, Y, r, previewMap === 1 ? '#bcedff' : '#ffd57b');
+    glow(
+      ctx,
+      X,
+      Y,
+      r * 5 + 0.05,
+      previewMap === endless ? '#cb81ff' : previewMap === 1 ? '#73dbff' : '#ff8923',
+      0.48,
+    );
+    circ(ctx, X, Y, r, previewMap === endless ? '#ffe3ff' : previewMap === 1 ? '#bcedff' : '#ffd57b');
   }
 }
 
@@ -205,7 +236,7 @@ function showHelp() {
         : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting Pact spells count toward the five. Once your slots are full, level up the spells you chose. Staff attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
-      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Ascension</b> opens on all stages after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
+      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In Skyvault, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>Endless</b> unlocks for both classes when the Prism Titan falls. Choose Challenges → Endless. Survive two waves, beat a boss and carry your build to the next island. Each boss drops Epic or better gear. Every third boss guarantees a Legendary and favors missing pieces. After all five spells reach max rank, spend level-ups on Spell Mastery for up to +50% cast speed per spell. Pause and choose End Run to keep your loot and record your wave. Each class keeps its own best wave.</p><p><b>Ascension</b> opens on islands and Skyvault after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
       '</p></div>' +
       button('Back', 'back'),
     'How to Play',

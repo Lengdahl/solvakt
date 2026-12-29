@@ -7,7 +7,7 @@ import { TAU, cos, dist, hyp, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
 import { hit, hurt } from './combat.js';
 import { startBoss, islandHazard, advanceWave } from './encounters.js';
-import { arena, stages, finale, waveSeconds, wavesPerBoss } from './constants.js';
+import { arena, stages, finale, waveSeconds, wavesPerBoss, waveCount } from './constants.js';
 
 function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
   let player = game.player,
@@ -20,11 +20,12 @@ function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
     angle += 2.4;
   }
   const stage = stages[game.region];
-  const scale = 1 + (game.wave - 1) * 0.15;
+  const wave = Math.min(game.wave, waveCount);
+  const scale = 1 + (wave - 1) * 0.15;
   const hp = Math.round(
     [16, 15, 54, 1][type] *
-      [1, 1.46, 2.05, 2.74, 3.38, 4.12][game.wave - 1] *
-      stage.power *
+      [1, 1.46, 2.05, 2.74, 3.38, 4.12][wave - 1] *
+      (game.endless ? 1 : stage.power) *
       game.rules.hp,
   );
   let f = {
@@ -38,7 +39,7 @@ function spawn(type, angle = rand() * TAU, r = 8.5 + rand() * 2) {
       [1.42, 2.62, 1.04, 1.6][type] *
       (0.93 + rand() * 0.16) *
       scale ** 0.55 *
-      stage.pace *
+      (game.endless ? 1 : stage.pace) *
       game.rules.speed,
     seed: rand() * 8,
     a: Math.atan2(player.x - x, player.z - z),
@@ -129,7 +130,8 @@ function enemyTurn(f, dt) {
 
 function updateWaves(dt) {
   if (game.region === finale) return;
-  const stage = stages[game.region];
+  const pace = game.rules.pace ?? stages[game.region].pace;
+  const wave = Math.min(game.wave, waveCount);
   if (!game.boss) {
     game.waveTime += dt;
     if (game.waveTime >= waveSeconds - 1e-8) {
@@ -140,20 +142,21 @@ function updateWaves(dt) {
       advanceWave();
     }
     if (game.time >= game.nextStorm) {
-      game.nextStorm = game.time + Math.max(5, 10 - game.wave) / stage.pace;
+      game.nextStorm = game.time + Math.max(5, 10 - wave) / pace;
       islandHazard();
     }
   }
   if (game.boss?.trial || (game.spawn -= dt) > 0) return;
-  const interval = game.boss ? 1.95 : [0.54, 0.46, 0.39, 0.34, 0.3, 0.275][game.wave - 1];
-  game.spawn = (interval * (0.9 + rand() * 0.2)) / stage.pace;
+  const interval = game.boss ? 1.95 : [0.54, 0.46, 0.39, 0.34, 0.3, 0.275][wave - 1];
+  game.spawn = (interval * (0.9 + rand() * 0.2)) / pace;
   if (game.foes.length >= (game.boss ? 12 : 65)) return;
-  const count = game.boss ? 1 : 1 + Number(rand() < 0.045 * game.wave);
+  const count = game.boss ? 1 : 1 + Number(rand() < 0.045 * wave);
   for (let i = 0; i < count; i++) {
     const heavy =
       !game.boss &&
-      (game.tier || game.wave >= 2) &&
-      rand() < 0.11 + game.region * 0.015 + (game.tier ? 0.065 : 0);
+      (game.endless || game.tier || wave >= 2) &&
+      rand() <
+        (game.endless ? 0.16 + 0.01 * wave : 0.11 + game.region * 0.015 + (game.tier ? 0.065 : 0));
     spawn(heavy ? 2 : rand() < (game.wave === 1 ? 0.14 : 0.24) ? 1 : 0);
   }
 }

@@ -1,3 +1,4 @@
+import { endless, endlessRound, endlessRules } from './endless.js';
 import { equippedPowers } from './legendary.js';
 import { rules } from './ascension.js';
 import { dressedMage } from '../render/models/mage.js';
@@ -10,14 +11,17 @@ import { profile, playableTier, activeGear, combatLoadout } from './progression.
 import { prepareMagic } from './spells.js';
 import { startingRanks, duelRanks } from './upgrades.js';
 
-function beginRun(region, selection, requestedTier = 0) {
-  const tier = playableTier(region, requestedTier);
+function beginRun(destination, selection, requestedTier = 0) {
+  const survival = destination === endless;
+  const region = survival ? endlessRound(0).region : destination;
+  const tier = playableTier(destination, requestedTier);
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const { stats, soul, gear, health, staff } = combatLoadout();
   setRun({
     region,
     tier,
-    rules: rules(tier, region),
+    endless: survival,
+    rules: survival ? endlessRules(0) : rules(tier, region),
     nextHazard: 8,
     hero: profile.hero,
     powers: equippedPowers(activeGear(), !!soul),
@@ -80,6 +84,7 @@ function beginRun(region, selection, requestedTier = 0) {
       spellRanks: startingRanks(stats, profile.hero),
       cooldowns: {},
       evolutions: {},
+      mastery: survival ? {} : null,
     },
   });
   prepareMagic();

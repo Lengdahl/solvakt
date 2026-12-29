@@ -75,9 +75,19 @@ Two markers on the Titan’s health bar show the upcoming phases. Each triggers 
 
 Faster wins earn higher scores. On Standard, each victory awards two items. The first is always Legendary. The bonus has a 60% chance to be Epic and a 40% chance to be Legendary. Each roll favors uncollected items of its quality. The bonus favors a different equipment slot when possible. The two drops always have different item IDs.
 
+### Endless
+
+Defeat the Prism Titan once with either class, then select **Challenges → Endless**. Previous Titan wins count. Both classes start at level 1 with their equipped gear, talents and starting spells. Each class keeps its own best wave on this device.
+
+- Survive two 30-second waves to summon a boss. The wave clock stops until you beat it. Keep your build, gain a level, recover 22 HP before healing bonuses and move to the next island.
+- The four islands and three boss ranks rotate independently. All 12 island bosses appear before the cycle repeats. Rifts begin immediately. Ice traps, a second guardian, island hazards and chilling attacks join after successive boss kills.
+- Every boss drops Epic or better gear. The regular drop uses Ascension 2 odds at first, increasing by one tier every two kills up to Ascension 5. Every third boss gives a guaranteed Legendary instead, prioritizing missing slots and then unowned items.
+- Once all five spells reach max rank, **Spell Mastery** offers up to three choices on each level-up. Each point grants +10% cast speed to the chosen spell, up to +50% per spell for that run. Mastery stacks with evolutions.
+- Defeat or **Pause → End Run** records your wave and opens the full results. You keep all drops. Endless has no final victory and uses its own difficulty curve. Campaign scores, clears and Ascension progress stay separate.
+
 ### Ascension
 
-Defeat the Prism Titan once to unlock **Ascension** above the name of every stage on the atlas. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for **all classes**. For example, clear tier 3 with Star Mage and you can go straight to tier 4 with Necromancer. Existing saves keep the highest clear across classes on each stage. Standard is always available.
+Defeat the Prism Titan once to unlock **Ascension** above the name of each island and Skyvault. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for **all classes**. For example, clear tier 3 with Star Mage and you can go straight to tier 4 with Necromancer. Existing saves keep the highest clear across classes on each stage. Standard is always available.
 
 | Tier | Added challenge | Legendary chance per island boss | Titan bonus chance |
 | --- | --- | ---: | ---: |
@@ -98,7 +108,7 @@ The previous ten tiers convert on load. Clears of 1–2 count as tier 1, 3–5 a
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers are available on every stage. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers and Endless are available. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
 
@@ -253,6 +263,7 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 
 | Task | Start here |
 | --- | --- |
+| Tune Endless scaling, rewards or mastery | [endless.js](src/game/endless.js) |
 | Adjust jump height or duration | [constants.js](src/game/constants.js) and [movement.js](src/game/movement.js) |
 | Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |
 | Tune a spell or its visuals | [Spell rules](src/game/spells.js), [projectiles](src/game/projectiles.js), and [spell effects](src/render/spell-effects.js) |

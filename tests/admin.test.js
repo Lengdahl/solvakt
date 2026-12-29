@@ -68,6 +68,15 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.equal(tree.openRegion(3), true);
   assert.equal(tree.openRegion(4), true);
   assert.equal(tree.openRegion(5), false);
+  assert.ok(tree.openRegion('endless'));
+  assert.equal(tree.unlockedTier('endless'), 0);
+  beginRun('endless');
+  startBoss(spawn);
+  hit(game.boss, 1e6, 'Foxfire Dart');
+  resolveBoss();
+  assert.deepEqual(game.loot, []);
+  assert.equal(tree.recordRun(false, 0), false);
+  assert.equal(profile.bestWave.mage, 0);
   assert.equal(tree.openRegion(-1), false);
   profile.map = 3;
   tree.saveProgress();

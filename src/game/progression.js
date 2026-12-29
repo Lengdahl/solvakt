@@ -1,3 +1,4 @@
+import { endless, endlessTier, nextChest } from './endless.js';
 import { readAscensions, lastTier, milestone } from './ascension.js';
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
 import { heroes, heroKey, pathPact, soulPact } from './classes.js';
@@ -112,6 +113,7 @@ const profile = {
   },
   shroud: readGear(),
   map: 0,
+  bestWave: { mage: 0, necromancer: 0 },
   ascensionCap: lastTier,
   ascensions: readAscensions(null, classIds),
   newAscension: false,
@@ -194,13 +196,15 @@ export function refundAll() {
   };
 }
 const openRegion = (i) =>
-  Number.isInteger(i) &&
-  i >= 0 &&
-  i < stages.length &&
-  (adminMode ||
-    (i === finale
-      ? regions.every((_, index) => profile.clears[index])
-      : i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall)));
+  i === endless
+    ? adminMode || profile.clears[finale]
+    : Number.isInteger(i) &&
+      i >= 0 &&
+      i < stages.length &&
+      (adminMode ||
+        (i === finale
+          ? regions.every((_, index) => profile.clears[index])
+          : i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall)));
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
@@ -214,6 +218,8 @@ try {
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
+    const bestWave = data.bestWave?.[key];
+    if (Number.isSafeInteger(bestWave) && bestWave > 0) profile.bestWave[key] = bestWave;
     const ranks = key === 'mage' ? profile.ranks : profile.soulRanks;
     const saved = key === 'mage' ? data.ranks : migrateSoul(data, lanes);
     let left = profile.earned;
@@ -263,7 +269,13 @@ export const ascended = () => adminMode || profile.clears[finale];
 export const bestTier = (i) => profile.ascensions[i]?.best ?? 0;
 export const chestClaimed = (i, tier) => profile.ascensions[i].claimed[profile.classId].includes(tier);
 export const unlockedTier = (i) =>
-  adminMode ? lastTier : ascended() && openRegion(i) ? Math.min(lastTier, bestTier(i) + 1) : 0;
+  i === endless
+    ? 0
+    : adminMode
+      ? lastTier
+      : ascended() && openRegion(i)
+        ? Math.min(lastTier, bestTier(i) + 1)
+        : 0;
 export const playableTier = (i, tier) =>
   Number.isInteger(tier) && tier >= 0 && tier <= unlockedTier(i) ? tier : 0;
 
@@ -295,7 +307,14 @@ export function collectGear(rank) {
   if (adminMode) return;
   const necro = profile.classId === 'necromancer';
   const gear = activeGear();
-  if (game.region === finale) game.loot.push(...titanLoot(gear, undefined, necro, game.tier));
+  if (game.endless) {
+    // Drop a collection-aware Legendary in place of each third boss roll.
+    const drop =
+      nextChest(game.bossesDown) === 1
+        ? { ...milestoneLoot(gear, necro), source: 'Endless chest' }
+        : rollLoot(gear, game.region, rank, undefined, necro, endlessTier(game.bossesDown));
+    game.loot.push(drop);
+  } else if (game.region === finale) game.loot.push(...titanLoot(gear, undefined, necro, game.tier));
   else game.loot.push(rollLoot(gear, game.region, rank, undefined, necro, game.tier));
   saveProgress();
 }
@@ -320,6 +339,15 @@ function grant(n) {
 
 function recordRun(win, n) {
   if (adminMode) return false;
+  if (game.endless) {
+    const id = profile.classId;
+    const improved = game.wave > profile.bestWave[id];
+    if (improved) {
+      profile.bestWave[id] = game.wave;
+      saveProgress();
+    }
+    return improved;
+  }
   const first = win && !profile.clears[game.region];
   if (first && game.region === finale) profile.newAscension = true;
   if (win && playableTier(game.region, game.tier)) {
