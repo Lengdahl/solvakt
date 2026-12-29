@@ -302,7 +302,7 @@ export const healingFor = (run, base) => healingUnits(run, base) / 100;
 // still use the same healing bonuses but stay out of the spell totals.
 export function heal(run, base, source) {
   const p = run.player;
-  if (p.hp <= 0 || p.hp >= p.max) return;
+  if (p.hp <= 0 || p.hp >= p.max || run.boss?.healLockUntil > run.time) return;
   const scaled = healingUnits(run, base) + p.healRemainder;
   const restored = Math.min(p.max - p.hp, Math.floor(scaled / 100));
   p.hp += restored;

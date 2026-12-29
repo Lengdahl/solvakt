@@ -539,6 +539,18 @@ h1 {
   }
 }
 
+#life[data-lock]::after {
+  content: attr(data-lock);
+  display: inline-block;
+  color: #ffabb8;
+  font-size: clamp(10px, 1vw, 14px);
+  font-weight: bold;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border: 1px solid #ff6682aa;
+  border-radius: 3px;
+  background: #351022e6;
+}
 #life header {
   font: normal clamp(13px, 1.3vw, 19px) Cinzel;
   letter-spacing: 0.04em;

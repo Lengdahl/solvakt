@@ -130,7 +130,7 @@ function showPause() {
       '</b>' +
       summary() +
       (game.orrery
-        ? '<p>Stay outside the red center. Jump the gold hands. At 70%, leave your pink trail before it burns. At 35%, hold your dash until the cyan flash to reflect Midnight.</p>'
+        ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
         : game.endless
           ? endlessStatus()
           : '') +
@@ -298,8 +298,8 @@ function prepareDuel(id = finale) {
     'duel',
     keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
     (keeper
-      ? `<div class="duelGuide"><span>Jump the hands</span><span>Avoid the center</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
-    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Time Ink burns where you walked. Save your dash for the flash to reflect Midnight.</p>`
+      ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
+    <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Miss the green ring and healing stops for up to 6s. Miss the cyan flash and Veyr heals.</p>`
       : `
     <div class="duelGuide"><span>Jump fire rings</span><span>Sidestep charges</span><span>Gather seeds</span><span>Shelter in blue</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>`) +

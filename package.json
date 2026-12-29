@@ -1,6 +1,6 @@
 {
   "name": "solvakt",
-  "version": "0.39.0",
+  "version": "0.39.1",
   "private": true,
   "description": "Solvakt — Night of Spirits, a third-person survival game for the browser",
   "type": "module",

@@ -25,6 +25,12 @@ function bar(id, n) {
 function updateHud() {
   let player = game.player;
   ui('level', (game.tier ? 'A' + game.tier + ' · Lv ' : 'Level ') + player.level);
+  const healing = $('life').dataset;
+  const blocked = Math.ceil((game.boss?.healLockUntil ?? 0) - game.time);
+  if (blocked > 0) {
+    const label = 'No healing · ' + blocked + 's';
+    if (healing.lock !== label) healing.lock = label;
+  } else if (healing.lock) delete healing.lock;
   ui('health', player.hp + ' / ' + player.max);
   bar('hp', player.hp / player.max);
   $('xp').parentElement.hidden = game.region === finale;

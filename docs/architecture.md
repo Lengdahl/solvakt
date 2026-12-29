@@ -91,7 +91,7 @@ The campaign entries and save arrays use `stages`. Wave encounters and gear tabl
 
 The Atlas uses the string `orrery` for this duel. [Run setup](../src/game/run.js) sets `game.orrery` and reuses the `finale` region for the duel camera, level, wave suppression and damage scaling. The separate flag selects Veyr, his arena, and the two Legendary drops. [Progression](../src/game/progression.js) checks the shared Titan clear and saves the shortest time per class in `orreryBest`. The duel never writes to campaign scores or Ascension tiers.
 
-[Keeper logic](../src/game/keeper.js) owns the phase gates and dial. [Telegraphs and radar](../src/render/keeper-effects.js) read the same angles, trail samples, ranges and timestamps as collisions. The [clock floor](../src/render/models/orrery.js) and [articulated owl](../src/render/models/keeper.js) work with both renderers.
+[Keeper logic](../src/game/keeper.js) owns the phase gates and dial. [Telegraphs and radar](../src/render/keeper-effects.js) read the same angles, trail samples, band radii and timestamps as collisions. A failed Hour Lock sets a six-second healing deadline on Veyr. The next successful lock clears it. The shared healing function checks the active boss before applying a heal. Midnight can restore boss health up to the phase-three threshold. The [clock floor](../src/render/models/orrery.js) and [articulated owl](../src/render/models/keeper.js) work with both renderers.
 
 ## Adding an island
 

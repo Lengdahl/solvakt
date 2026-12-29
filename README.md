@@ -77,11 +77,12 @@ Faster wins earn higher scores. On Standard, each victory awards two items. The 
 
 ### The Orrery
 
-Defeat the Prism Titan with either class to unlock **Challenges → The Orrery** for both. Previous Titan clears count. Veyr, Keeper of Hours, has 72,000 HP on one fixed difficulty. Pick five max-rank spells and their evolutions before the duel.
+Defeat the Prism Titan with either class to unlock **Challenges → The Orrery** for both. Previous Titan clears count. Veyr, Keeper of Hours, has 90,000 HP on one fixed difficulty. Pick five max-rank spells and their evolutions before the duel.
 
-- **Clock Sweep** — Jump the gold hands or dash across them. Stay outside the red center. The radar shows the whole clock, including hands behind you.
-- **Time Ink at 70%** — The hands reverse and accelerate. Veyr records 3.2 seconds of movement. Leave your pink trail before it burns for five seconds. Try switching between inner and outer circles.
-- **Midnight at 35%** — Save Veilstep during the four-second countdown. Dash on the cyan flash to reflect the strike. You have 0.75 seconds. The clock resumes with three hands and Time Ink, then stops for another Midnight.
+- **Clock Sweep** — Jump the three gold hands or dash across them. Stay outside the red center. The radar shows the whole clock, including hands behind you.
+- **Hour Lock** — The green band appears on the floor and radar 2.5 seconds before the check. Move into the band and stay there until the countdown ends. Missing it deals damage and stops healing for six seconds. Reaching the next band on time restores healing early. A shield or dash can absorb the damage, but you still need to reach the band to keep healing.
+- **Time Ink at 70%** — The hands reverse and accelerate. Veyr records 3.2 seconds of movement. You have 1.15 seconds to leave your pink trail before it burns for five seconds. The second Hour Lock of each pair targets the other band during the burn.
+- **Midnight at 35%** — Save Veilstep during the 3.5-second countdown. Dash within half a second of the cyan flash to reflect the strike. A miss deals heavy damage and restores up to 4,500 HP to Veyr, capped at 35% health. The clock resumes with four hands, Hour Lock and Time Ink, then stops for another Midnight.
 
 Each win drops two different Legendaries, prioritizing missing slots. The Atlas tracks your fastest clear per class. This challenge has no Ascension tiers.
 

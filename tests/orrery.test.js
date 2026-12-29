@@ -10,6 +10,9 @@ import { tick } from '../src/game/simulation.js';
 import {
   syncKeeper,
   keeperCue,
+  inBand,
+  lockLead,
+  healLockDuration,
   inkState,
   handAngles,
   windup,
@@ -19,7 +22,7 @@ import {
   dryTime,
   burnTime,
 } from '../src/game/keeper.js';
-import { itemOf, readGear, legendaryGear } from '../src/game/gear.js';
+import { heal, itemOf, readGear, legendaryGear } from '../src/game/gear.js';
 import { openRegion, pendingTier, profile, recordRun } from '../src/game/progression.js';
 import { learnedSpells } from '../src/game/upgrades.js';
 import { keeper, keeperPose } from '../src/render/models/keeper.js';
@@ -66,7 +69,7 @@ test('Titan victory opens a separate fixed-difficulty duel for both classes', ()
     beginRun(orrery, [], 5);
     assert.equal(game.tier, 0);
     assert.equal(game.boss.name, 'Veyr');
-    assert.equal(game.boss.max, 72000);
+    assert.equal(game.boss.max, 90000);
     assert.equal(game.player.level, 18);
     assert.equal(learnedSpells(game.player.spellRanks).length, 5);
     game.player.immune = 100;
@@ -82,8 +85,8 @@ test('Titan victory opens a separate fixed-difficulty duel for both classes', ()
 test('burst damage stops at both gates and all three owl poses have finite vertices', () => {
   const b = fight();
   for (const [phase, hp] of [
-    [1, 50400],
-    [2, 25200],
+    [1, 63000],
+    [2, 31500],
     [3, 0],
   ]) {
     assert.equal(b.phase, phase);
@@ -94,19 +97,19 @@ test('burst damage stops at both gates and all three owl poses have finite verti
     assert.equal(b.hp, hp);
     assert.equal(tick(1 / 60), hp ? undefined : 'victory');
   }
-  assert.equal(game.damage['Foxfire Dart'], 72000);
+  assert.equal(game.damage['Foxfire Dart'], 90000);
   assert.deepEqual(game.drops, []);
 });
 test('hands respect windup, jump height and dash immunity but punish standing still', () => {
   for (const action of [jump, sideDash, null]) {
     const b = fight();
     const p = game.player;
-    advance(windup + 1.24);
+    advance(windup + 0.61);
     assert.equal(p.hp, p.max);
     if (action) action();
     advance(0.51);
-    assert.equal(p.hp, action ? p.max : p.max - 47);
-    assert.equal(handAngles(b.dial).length, 2);
+    assert.equal(p.hp, action ? p.max : p.max - 63);
+    assert.equal(handAngles(b.dial).length, 3);
   }
 });
 test('Time Ink traces the actual path and burns only after an escape warning', () => {
@@ -126,7 +129,7 @@ test('Time Ink traces the actual path and burns only after an escape warning', (
   assert.equal(p.hp, p.max);
   advance(0.14);
   assert.equal(inkState(b.dial), 'burn');
-  assert.equal(p.hp, p.max - 43);
+  assert.equal(p.hp, p.max - 58);
   p.immune = 60;
   p.z = -5;
   advance(burnTime);
@@ -146,7 +149,7 @@ test('changing lanes avoids Time Ink and the center is unsafe', () => {
   tick(1 / 60);
   assert.ok(p.hp < p.max);
 });
-test('Midnight gives a full dash cooldown, reflects once and then repeats with three hands', () => {
+test('Midnight gives a full dash cooldown, reflects once and then repeats with four hands', () => {
   const b = fight(3),
     p = game.player;
   assert.ok(b.dial.chime);
@@ -160,7 +163,7 @@ test('Midnight gives a full dash cooldown, reflects once and then repeats with t
   assert.equal(b.hp, old - 1800);
   assert.equal(p.hp, p.max);
   assert.match(keeperCue(b)[1], /Reflected/);
-  assert.equal(handAngles(b.dial).length, 3);
+  assert.equal(handAngles(b.dial).length, 4);
   p.immune = 30;
   advance(windup + recordTime + dryTime + burnTime);
   assert.ok(b.dial.chime);
@@ -169,11 +172,12 @@ test('Midnight gives a full dash cooldown, reflects once and then repeats with t
 test('a premature dash cannot reflect Midnight, and a missed flash cannot hit twice', () => {
   const b = fight(3),
     p = game.player;
+  p.hp = p.max = 250;
   advance(chimeDelay - 0.25);
   sideDash();
   advance(parryWindow + 0.6);
-  assert.equal(p.hp, p.max - 94);
-  assert.equal(b.hp, 25200);
+  assert.equal(p.hp, p.max - 121);
+  assert.equal(b.hp, 31500);
   assert.match(keeperCue(b)[1], /Missed/);
 });
 test('victory awards distinct class Legendaries, prioritizes slots, and saves only faster times', () => {
@@ -232,4 +236,116 @@ test('existing Titan saves unlock the Orrery and retain both class records acros
   assert.equal(reloaded.profile.map, orrery);
   assert.deepEqual(reloaded.profile.orreryBest, { mage: 102.4, necromancer: 97.3 });
   assert.equal(reloaded.profile.scores[finale], 1234);
+});
+
+test('Hour Lock shows the band before impact, changes radius and releases a healing lock early', () => {
+  const b = fight(),
+    p = game.player;
+  p.hp = p.max = 300;
+  // Isolate both lock impacts from the moving hands.
+  p.immune = windup + 2.9;
+  advance(windup + 0.55);
+  const first = b.dial.lock;
+  assert.ok(first.inner);
+  assert.ok(Math.abs(first.at - b.dial.time - lockLead) < 0.07);
+  assert.equal(inBand(first, p), false);
+  assert.match(keeperCue(b)[1], /Move IN/);
+  assert.equal(inBand(first, { x: 0, z: first.max }), true);
+  assert.equal(inBand(first, { x: 0, z: first.min - 0.01 }), false);
+  advance(first.at - b.dial.time - 0.05);
+  assert.equal(p.hp, p.max);
+  advance(0.1);
+  assert.equal(p.hp, p.max - 77);
+  assert.equal(b.dial.lock, null);
+  assert.ok(b.healLockUntil > game.time + 5.9);
+  heal(game, 30, 'Spirit Bloom');
+  assert.equal(p.hp, p.max - 77);
+  assert.deepEqual(game.healing, {});
+  p.immune = 20;
+  advance(2);
+  const second = b.dial.lock;
+  assert.ok(!second.inner && second.min > first.max);
+  assert.match(keeperCue(b)[1], /Move OUT/);
+  p.z = 8.5;
+  assert.ok(inBand(second, p));
+  assert.match(keeperCue(b)[1], /Stay on green/);
+  advance(second.at - b.dial.time + 0.06);
+  assert.equal(b.healLockUntil, 0);
+  heal(game, 30, 'Spirit Bloom');
+  assert.equal(p.hp, p.max - 47);
+  assert.equal(game.healing['Spirit Bloom'], 30);
+});
+
+test('immunity cannot bypass the position check, which expires and never carries to the Titan', () => {
+  const b = fight(),
+    p = game.player;
+  p.immune = 100;
+  advance(windup + 7.25);
+  assert.equal(p.hp, p.max);
+  assert.ok(b.healLockUntil > game.time + healLockDuration - 0.2);
+  p.hp -= 30;
+  heal(game, 10);
+  assert.equal(p.hp, p.max - 30);
+  // Transition to phase three just before the next lock so it cannot reapply.
+  advance(4);
+  assert.ok(b.dial.lock);
+  hit(b, 1e6, 'Foxfire Dart');
+  syncKeeper(b);
+  hit(b, 1e6, 'Foxfire Dart');
+  syncKeeper(b);
+  assert.equal(b.dial.lock, null);
+  advance(2);
+  heal(game, 10);
+  assert.equal(p.hp, p.max - 20);
+  b.healLockUntil = game.time + 6;
+  beginRun(finale);
+  game.player.hp -= 10;
+  heal(game, 10);
+  assert.equal(game.player.hp, game.player.max);
+});
+
+test('the first lock in a new ink cycle stays on the last safe band', () => {
+  const b = fight(2);
+  game.player.immune = 60;
+  advance(windup + 1);
+  assert.equal(b.dial.lock.inner, true);
+  assert.equal(inkState(b.dial), 'record');
+  advance(5);
+  assert.equal(inkState(b.dial), 'burn');
+  assert.equal(b.dial.lock.inner, false);
+  advance(recordTime + dryTime + burnTime - 5);
+  assert.equal(inkState(b.dial), 'record');
+  assert.equal(b.dial.lock.inner, false);
+});
+
+test('missing Midnight rewinds 5% even through a ward, without crossing the phase-three gate', () => {
+  for (const [amount, recovered] of [
+    [8000, 4500],
+    [1500, 1500],
+  ]) {
+    const b = fight(3);
+    game.boneShield = true;
+    hit(b, amount, 'Foxfire Dart');
+    const before = b.hp;
+    advance(chimeDelay + parryWindow + 0.1);
+    assert.equal(b.hp, before + recovered);
+    assert.equal(b.phase, 3);
+    assert.equal(game.player.hp, game.player.max);
+    assert.match(keeperCue(b)[1], new RegExp('healed ' + recovered));
+    assert.equal(game.boneShield, false);
+    advance(0.4);
+    assert.equal(b.hp, before + recovered);
+  }
+});
+
+test('a late dash cannot undo a missed Midnight', () => {
+  const b = fight(3);
+  hit(b, 6000, 'Foxfire Dart');
+  game.player.immune = 20;
+  advance(chimeDelay + 0.55);
+  sideDash();
+  advance(0.2);
+  assert.equal(b.hp, 30000);
+  assert.equal(b.reflected, undefined);
+  assert.ok(b.missed);
 });

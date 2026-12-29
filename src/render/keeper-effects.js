@@ -1,9 +1,60 @@
 import { TAU, sin, cos, clamp } from '../core/math.js';
 import { arena } from '../game/constants.js';
-import { handAngles, handRadius, hubRadius, inkRadius, inkState, chimeDelay } from '../game/keeper.js';
+import {
+  handAngles,
+  handRadius,
+  hubRadius,
+  inkRadius,
+  inkState,
+  chimeDelay,
+  lockLead,
+  inBand,
+} from '../game/keeper.js';
 import { point, ring } from './drawing.js';
 import { strand, arcRing, flare } from './particles.js';
-import { ctx, circ, glow, ca, sa, W, H } from './viewport.js';
+import { ctx, circ, glow, ca, sa, W, H, project, scale } from './viewport.js';
+
+// Project the actual safe annulus in small segments so the part behind
+// the camera never fills the viewport. The countdown converges on its center.
+function drawLock(d, p, t) {
+  const { min, max, at } = d.lock;
+  const left = clamp((at - d.time) / lockLead, 0, 1);
+  const mid = (min + max) / 2;
+  const edge = (a, r) => project(cos(a) * r, 0.025, sin(a) * r);
+  const green = '#64ffaf';
+  const safe = inBand(d.lock, p);
+  ctx.save();
+  ctx.beginPath();
+  let inner = edge(0, min),
+    outer = edge(0, max);
+  for (let i = 1; i <= 96; i++) {
+    const a = (TAU * i) / 96,
+      nextInner = edge(a, min),
+      nextOuter = edge(a, max);
+    if ([inner, outer, nextOuter, nextInner].every((q) => q[2] > 0 && q[2] < 1)) {
+      ctx.moveTo(inner[0] / scale, inner[1] / scale);
+      for (const q of [outer, nextOuter, nextInner]) ctx.lineTo(q[0] / scale, q[1] / scale);
+      ctx.closePath();
+    }
+    inner = nextInner;
+    outer = nextOuter;
+  }
+  ctx.fillStyle = safe ? '#23ff9b30' : '#23ff9b4a';
+  ctx.fill();
+  for (const r of [min, max]) {
+    arcRing(0, 0.06, 0, r, green, 0.95, 0.087);
+    arcRing(0, 0.045, 0, mid + (r - mid) * left, green, 0.5, 0.035);
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (TAU * i) / 16;
+    const mark = (r, side) => [r * cos(a) - side * sin(a), 0.095, r * sin(a) + side * cos(a)];
+    for (const dir of [-1, 1]) {
+      const r = mid + dir * (0.47 + 0.13 * cos(t * 7));
+      strand([mark(r, -0.19), mark(r - dir * 0.26, 0), mark(r, 0.19)], green, 0.066, 0.93);
+    }
+  }
+  ctx.restore();
+}
 
 function drawHands(d, t) {
   const active = d.time >= 0;
@@ -97,6 +148,7 @@ export function drawKeeper(b, p, t) {
   const d = b.dial;
   if (d.chime) drawChime(d, p, t);
   else {
+    if (d.lock) drawLock(d, p, t);
     drawTrail(d, t);
     drawHands(d, t);
   }
@@ -138,6 +190,14 @@ export function keeperRadar(game, size) {
     ctx.arc(0, 0, size * 0.9, -Math.PI / 2, TAU * remaining - Math.PI / 2);
     ctx.stroke();
   } else {
+    if (d.lock) {
+      const { min, max } = d.lock;
+      ctx.beginPath();
+      ctx.arc(0, 0, ((min + max) * k) / 2, 0, TAU);
+      ctx.lineWidth = (max - min) * k;
+      ctx.strokeStyle = inBand(d.lock, game.player) ? '#57ffafaa' : '#57ffaf78';
+      ctx.stroke();
+    }
     ctx.beginPath();
     for (const p of d.trail) ctx.lineTo(...xy(p.x, p.z));
     ctx.lineWidth = inkRadius * 2 * k;
