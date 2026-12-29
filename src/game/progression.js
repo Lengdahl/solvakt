@@ -1,5 +1,6 @@
 import { endless, endlessTier, nextChest } from './endless.js';
 import { readAscensions, lastTier, milestone } from './ascension.js';
+import { loadoutList, readLoadouts, resolveGear } from './loadouts.js';
 import { soulTree, soulPath, migrateSoul, soulBonuses } from './soul-tree.js';
 import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
@@ -107,6 +108,7 @@ const classIds = Object.keys(trees);
 export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
 const profile = {
   classId: 'mage',
+  loadouts: Object.fromEntries(classIds.map((id) => [id, readLoadouts()])),
   soulRanks: talents.map(() => 0),
   get hero() {
     return this.classId === 'mage' ? 'mage' : soulPath(this.soulRanks);
@@ -170,6 +172,32 @@ function available(i, r = activeRanks(), necro = profile.classId === 'necromance
   );
 }
 
+function resolveLoadout(id, kind, values) {
+  const necro = id === 'necromancer';
+  if (kind === 'gear') return resolveGear(values, necro ? profile.shroud : profile.gear, necro);
+  const tree = trees[id].talents;
+  if (!Array.isArray(values) || values.length !== tree.length) return null;
+  let left = Math.min(rankCap, profile.earned);
+  for (const [i, n] of values.entries()) {
+    if (!Number.isInteger(n) || n < 0 || n > tree[i][2] || n > left) return null;
+    if (n && !available(i, values, necro)) return null;
+    left -= n;
+  }
+  return values.slice();
+}
+
+export function loadoutsFor(kind) {
+  const id = profile.classId;
+  const entries = profile.loadouts[id][kind];
+  const resolve = (values) => resolveLoadout(id, kind, values);
+  // An inherited Legendary can be replaced during a run since the last reload.
+  if (kind === 'gear') {
+    for (const entry of entries) entry.values = resolve(entry.values) ?? entry.values;
+  }
+  const current = kind === 'gear' ? activeGear().worn : activeRanks();
+  return loadoutList(entries, current, resolve, saveProgress);
+}
+
 function dependent(i) {
   const trial = activeRanks().slice();
   trial[i]--;
@@ -219,6 +247,11 @@ try {
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
+    if (!adminMode) {
+      profile.loadouts[key] = readLoadouts(data.loadouts?.[key], (kind, values) =>
+        resolveLoadout(key, kind, values),
+      );
+    }
     const time = data.orreryBest?.[key];
     if (Number.isFinite(time) && time > 0) profile.orreryBest[key] = time;
     const bestWave = data.bestWave?.[key];

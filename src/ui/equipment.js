@@ -34,6 +34,7 @@ import {
 import { portrait } from '../render/portrait.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
+import { loadoutButton, openLoadouts } from './loadouts.js';
 
 const equippedItem = (id) => classItem(id, profile.classId === 'necromancer');
 
@@ -186,7 +187,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
-      <button id="leaveGear">‹ ${returnLabel}</button></header>
+      <div class="gearActions">${loadoutButton}<button id="leaveGear">‹ ${returnLabel}</button></div></header>
       ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets, necro) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
@@ -210,6 +211,11 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
     portrait($('portrait'), gear.worn, angle, profile.hero);
     reviewGear(filter);
     $('leaveGear').onclick = back;
+    $('openLoadouts').onclick = () =>
+      openLoadouts('gear', () => {
+        draw();
+        $('openLoadouts').focus({ preventScroll: true });
+      });
     panel.querySelectorAll('[data-set]').forEach((btn) => {
       btn.onclick = () => {
         gear.worn = sets[Number(btn.dataset.set)].slice();

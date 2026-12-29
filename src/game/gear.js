@@ -146,17 +146,23 @@ export const damageSchool = (source, staff) =>
         ? graveChill.school
         : (schools[source] ?? graveMagic[source]?.school);
 
+// A genuine Hollow King Legendary supersedes its inherited counterpart.
+// Saved outfits can still refer to the old ID after the backpack upgrades it.
+export function ownedItemId(id, collected, necro) {
+  const item = itemOf(id);
+  if (!item || (!necro && item.hollow)) return null;
+  if (necro && item.tier === 3 && !item.hollow) {
+    const native = relicId(item.id, true);
+    if (collected.has(native)) return native;
+  }
+  return collected.has(item.id) ? item.id : null;
+}
+
 export function readGear(data, necro = false) {
   const saved = new Set(Array.isArray(data?.owned) ? data.owned : []);
   const valid = [...saved].map(itemOf).filter((item) => item && (necro || !item.hollow));
   const collected = new Set(valid.map((item) => item.id));
-  // A genuine Hollow King piece supersedes the same inherited Legendary.
-  const currentId = (id) => {
-    const item = itemOf(id);
-    if (!item || !collected.has(item.id)) return null;
-    const native = relicId(item.id, true);
-    return necro && item.tier === 3 && !item.hollow && collected.has(native) ? native : item.id;
-  };
+  const currentId = (id) => ownedItemId(id, collected, necro);
   const owned = [...new Set(valid.map((item) => currentId(item.id)))];
   const legacy = data?.worn?.length === 12;
   const worn = slots.map((_, slot) => {

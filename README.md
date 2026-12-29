@@ -18,6 +18,12 @@ Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities
 - The Star Mage fires bolts for 15 base damage. **Winter Bell** freezes nearby enemies for 2.6 seconds and bosses for 0.65 seconds.
 - The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Shadow damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
 
+### Saved loadouts
+
+Open **Skill Tree → Loadouts** to save the current talent tree or **Gear → Loadouts** to save all six equipment slots, including empty ones. Enter a name and choose **Save new**. Each class keeps separate lists in this browser. You can switch between Summoning and Curses by loading the other tree directly. Any extra points earned since you saved it remain available.
+
+Choose **Load** to switch just that tree or outfit. The game asks before replacing an unsaved setup. Open **•••** on a saved loadout to review individual talents or items, update the save from your current setup, rename it or delete it. Editing your character leaves saved copies intact. Admin loadouts disappear when the page reloads.
+
 ### Necromancer skill tree
 
 Spend up to **18 points** in one tree. The first talent in either outer branch unlocks its starting spell and its companion spell in level-up choices. To switch paths, refund the outer branch from the bottom up. Soulcraft stays learned. **Refund All** returns every point spent on the current class. Choose **Undo Refund** before spending a point or leaving the tree to restore the previous build.
@@ -49,7 +55,7 @@ Previous Necromancer Frost pieces become Legion gear and Nature pieces become pu
 | 4 | +20 maximum HP |
 | 6 | One more skeleton for Summoning or one more pulse per Withering Hex for Curses |
 
-Older saves keep the Mage tree, gear, earned points and stage progress. The previous Necromancer path maps to its matching branch. Replaced and incompatible nodes return their points. Only one Necromancer allocation is stored.
+Older saves keep the Mage tree, gear, earned points and stage progress. The previous Necromancer path maps to its matching branch. Replaced and incompatible nodes return their points. One Necromancer tree is active at a time.
 
 ### Choosing a stage
 

@@ -26,6 +26,10 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 [Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. [Necromancer effects](../src/render/necromancer-effects.js) draw bones and [soul fire](../src/render/models/soul-fire.js) in the solid 3D pass. Soul Pyre and Funeral Flame share animated meshes. Their glows and trails use the same positions in the effects pass. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
 
+## Saved loadouts
+
+The [loadout dialog](../src/ui/loadouts.js) uses `loadoutsFor(kind)` in [progression](../src/game/progression.js). A class has two lists under `profile.loadouts`. Talent entries copy ranks and gear entries copy stable item IDs or null for empty slots. [Loadout operations](../src/game/loadouts.js) keep those arrays independent from the active build. Loading validates the whole entry against prerequisites, point limits or owned slots before applying it. Inherited Legendaries follow their matching Hollow King upgrades. Admin sessions start with empty lists and skip persistence.
+
 ## Bosses and damage
 
 [encounters.js](../src/game/encounters.js) pauses wave time during each boss fight. Total run time continues. Defeating a guardian clears its active attack and prepares the next pair of waves. Only the final kill returns victory.

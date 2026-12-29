@@ -33,6 +33,7 @@ import {
 
 import { menu } from './lobby.js';
 import { button, iconArt, panel, storageNote } from './panels.js';
+import { loadoutButton, openLoadouts } from './loadouts.js';
 
 const rows = [[50], [29, 71], [17, 50, 83], [29, 71], [50], [29, 71]];
 const spots = rows.flatMap((xs, row) => xs.map((x) => [x, (100 * (row + 0.5)) / rows.length]));
@@ -228,10 +229,10 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   const info = `<div class="ledger">
     <b aria-live="polite">✦ ${freePoints()} available</b>
     <span>${profile.earned} / ${rankCap} earned</span>
-    <button id="refundAll" ${spent || undoRefund ? '' : 'disabled'}
+    <div class="treeActions">${loadoutButton}<button id="refundAll" ${spent || undoRefund ? '' : 'disabled'}
       title="${undoRefund ? 'Restore the previous build' : 'Refund all talent points for ' + heroes[profile.hero].name}">
       ${undoRefund ? 'Undo Refund' : 'Refund All'}
-    </button></div>`;
+    </button></div></div>`;
   const body =
     '<nav>' +
     tabs +
@@ -279,6 +280,11 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   };
   $('back').onclick = mageMenu;
   $('choose').onclick = menu;
+  $('openLoadouts').onclick = () =>
+    openLoadouts('talents', () => {
+      skillMenu(necro ? undefined : i);
+      $('openLoadouts').focus({ preventScroll: true });
+    });
   $('refundAll').onclick = () => {
     if (undoRefund) {
       undoRefund();
