@@ -5,7 +5,8 @@ import { drawMarkers, drawObjective } from './objective-effects.js';
 import { drawFireball, drawTitanPhase } from './titan-effects.js';
 import { wardens, wardenPose } from './models/wardens.js';
 import { titan } from './models/titan.js';
-import { guardianPose, drawAttack } from './boss-effects.js';
+import { guardianPose, drawAttack, drawStrike } from './boss-effects.js';
+import { attackFrame, attackGround } from './attack-ground.js';
 import { PI, TAU, clamp, cos, hyp, rand, sin } from '../core/math.js';
 import { mode } from '../core/session.js';
 import { finale, arena, orrery } from '../game/constants.js';
@@ -13,7 +14,7 @@ import { magePose } from './animation.js';
 import { camYaw, zoom } from './camera.js';
 import { mesh, point, ring, shadowAt, terrain } from './drawing.js';
 import { loadRegion, props, regionId } from './environment.js';
-import { adapt, budget, gpu } from './graphics.js';
+import { adapt, budget, gpu, quality } from './graphics.js';
 import { creatures, hatchling } from './models/enemies.js';
 import { sweep } from './particles.js';
 import { drawBones, drawSkullFire, drawFuneralFire } from './necromancer-effects.js';
@@ -187,8 +188,10 @@ function renderScene(game) {
   setupCamera(p, gpu, budget);
   panorama();
   const pose = magePose(game);
-  if (gpu) gpu.begin(game, pose);
-  else terrain();
+  const attacks = attackFrame(game);
+  const art = attackGround(attacks, quality, !gpu);
+  if (gpu) gpu.begin(game, pose, art);
+  else terrain(art);
   shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
   for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
   for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
@@ -262,6 +265,7 @@ function renderScene(game) {
     mesh(pyre, x, y, z, angle, 0.81);
     drawSkullFire(game.skull, t);
   }
+  for (const mark of attacks) drawStrike(mark);
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (const e of game.spells) {
     if (e.kind === 'frost') iceCrown(e, t);
@@ -371,8 +375,7 @@ function renderScene(game) {
   }
   if (game.boss?.keeper) drawKeeper(game.boss, p, t);
   else if (game.boss) drawObjective(game.boss, p, t);
-  if (game.boss?.cast) drawAttack(game.boss);
-  for (const w of foes) if ((w.warden || w.echo) && w.cast) drawAttack(w);
+  drawAttack(attacks);
   for (let w of warnings) {
     ring(w.x, w.z, w.r, w.ice ? '#83ecff' : '#ff5233', 0.038, w.ice ? '#269fff76' : '#ef191846');
     ring(

@@ -5,7 +5,21 @@ import { texture } from './environment.js';
 import { gpu } from './graphics.js';
 import { RH, RW, X0, Y0, Z0, ca, cp, ctx, depth, fl, pix, project, sa, scale, sp } from './viewport.js';
 
-function terrain() {
+// Decode the same transparent floor layer as the WebGL pass. Blend the
+// red/blue pair together and retain the terrain's opaque alpha.
+function floorPixel(base, art, x, z) {
+  const i = (x - art.x) / art.span + 0.5;
+  const j = (z - art.z) / art.span + 0.5;
+  if (i < 0 || j < 0 || i >= 1 || j >= 1) return base;
+  const ink = art.pixels[((i * art.size) | 0) + ((j * art.size) | 0) * art.size];
+  const a = ink >>> 24;
+  if (!a) return base;
+  const rb = (ink & 0xff00ff) * a + (base & 0xff00ff) * (256 - a);
+  const g = (ink & 0xff00) * a + (base & 0xff00) * (256 - a);
+  return 0xff000000 | ((rb >>> 8) & 0xff00ff) | ((g >>> 8) & 0xff00);
+}
+
+function terrain(art) {
   const dmax = 68;
   for (let y = Math.max(0, Math.floor(RH * 0.5 - (fl * sp) / cp)); y < RH; y++) {
     let down = (y - RH * 0.5) / fl,
@@ -21,7 +35,8 @@ function terrain() {
     for (let x = 0; x < RW; x++, u += du, v += dv, i++) {
       let r = (u - 1200) * (u - 1200) + (v - 1200) * (v - 1200);
       if (r > 910000) continue;
-      pix[i] = texture[(v | 0) * 2400 + (u | 0)];
+      const base = texture[(v | 0) * 2400 + (u | 0)];
+      pix[i] = art ? floorPixel(base, art, u / 40 - 30, v / 40 - 30) : base;
       depth[i] = 1 / q;
     }
   }

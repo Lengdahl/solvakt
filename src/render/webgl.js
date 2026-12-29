@@ -55,6 +55,10 @@ void main(){
   float r=length(dye.xy);
   dst=vec4(.008,.015,.045,.58*(1.-smoothstep(.15,1.,r)));
   return;
+ }else if(pass==3){
+  if(dot(worldPos.xz,worldPos.xz)>568.75) discard;
+  dst=texture(tiles,dye.xy*.5+.5);
+  return;
  }else{
   vec3 n=normalize(N);
   float diffuse=max(dot(n,vec3(-.54,.72,.43)),0.);
@@ -106,6 +110,11 @@ function makeRenderer() {
     'tintColor',
   ])
     loc[n] = gl.getUniformLocation(program, n);
+  const markings = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, markings);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -205,7 +214,7 @@ function makeRenderer() {
     gl.bindVertexArray(obj.vao);
     gl.drawArrays(gl.TRIANGLES, 0, obj.count);
   }
-  function begin(game, pose) {
+  function begin(game, pose, art) {
     if (!mask || canvas.width !== RW || canvas.height !== RH) {
       canvas.width = RW;
       canvas.height = RH;
@@ -262,10 +271,17 @@ function makeRenderer() {
     } else gl.uniform4f(loc.burst, 0, 0, 0, 0);
     gl.uniform1i(loc.pass, 1);
     paint(ground, 0, 0, 0, 0, 1);
-    gl.uniform1i(loc.pass, 2);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+    if (art) {
+      gl.uniform1i(loc.pass, 3);
+      gl.bindTexture(gl.TEXTURE_2D, markings);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art.canvas);
+      paint(shade, art.x, 0.008, art.z, 0, art.span * 0.5);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    }
+    gl.uniform1i(loc.pass, 2);
   }
   function shadow(x, z, r) {
     paint(shade, x, 0.015, z, 0, r * 1.6);

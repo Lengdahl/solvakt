@@ -1,4 +1,5 @@
 import { sin, cos, TAU, clamp } from '../core/math.js';
+import { spirit } from './models/strikes.js';
 import { mesh, ring, point } from './drawing.js';
 import { model, section, pillar, stone } from './geometry.js';
 import { flare, strand, sweep, arcRing } from './particles.js';
@@ -49,6 +50,8 @@ export function drawMarkers(t, time) {
         const angle = (i * TAU) / 6;
         mesh(crystal, o.x + t.radius * sin(angle), 0, o.z + t.radius * cos(angle), angle, 0.6);
       }
+    } else if (t.kind === 'wisps') {
+      mesh(spirit, o.x, 1.1 + 0.13 * sin(time * 4), o.z, a, 1);
     } else if (t.kind === 'eggs') mesh(egg, o.x, 0.04, o.z, a * 0.25, 1 + 0.045 * sin(a * 5));
     else if (t.kind === 'locks') mesh(crystal, o.x, 0.32 + sin(a) * 0.13, o.z, a, 1);
     else if (t.kind === 'seal') mesh(bell, o.x, 0.5 + sin(a) * 0.15, o.z, a, 1);
@@ -114,7 +117,7 @@ export function drawObjective(b, p, time) {
     const y = t.kind === 'wisps' ? 1.1 : t.kind === 'locks' ? 2.3 : 1.9;
     const q = point(o.x, y + 0.13 * sin(time * 4), o.z);
     if (q) {
-      const size = clamp(q[2] * (t.kind === 'wisps' ? 0.45 : 0.19), 6, 34);
+      const size = clamp(q[2] * (t.kind === 'wisps' ? 0.28 : 0.19), 6, 34);
       glow(ctx, q[0], q[1], size * 1.9, color, 0.85);
       flare(q[0], q[1], size, color, 1, time);
     }

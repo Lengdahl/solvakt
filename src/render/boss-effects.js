@@ -1,8 +1,12 @@
-import { cos, sin, TAU, clamp } from '../core/math.js';
+import { cos, sin, PI, TAU, clamp } from '../core/math.js';
 import { titanPose } from './models/titan.js';
 import { dragonPose } from './dragon-pose.js';
-import { ring, seg } from './drawing.js';
-import { ctx, project, scale } from './viewport.js';
+import { mesh, point } from './drawing.js';
+import { ctx } from './viewport.js';
+import { quality } from './graphics.js';
+import { aura, flare, fragments, strand, sweep } from './particles.js';
+import { palette } from './attack-art.js';
+import { frostSpire, rocks, thorn, roseThorn, lotus, meteor, plume } from './models/strikes.js';
 
 function guardianPose(b, body) {
   if (b.titan) return titanPose(b);
@@ -47,125 +51,171 @@ function guardianPose(b, body) {
   };
 }
 
-// Clip warning polygons against the near plane before perspective division.
-// Lines often extend behind the camera when the mage is inside a charge.
-function floorShape(points, fill, edge, width = 2) {
-  const depth = ([x, z]) => 1 / project(x, 0.04, z)[2];
-  ctx.beginPath();
-  let prev = points[points.length - 1],
-    q = depth(prev);
-  function vertex([x, z]) {
-    const [u, v] = project(x, 0.04, z);
-    ctx.lineTo(u / scale, v / scale);
-  }
-  for (const p of points) {
-    const d = depth(p);
-    if (d > 0.6 !== q > 0.6) {
-      const u = (0.6 - q) / (d - q);
-      vertex([prev[0] + u * (p[0] - prev[0]), prev[1] + u * (p[1] - prev[1])]);
-    }
-    if (d > 0.6) vertex(p);
-    prev = p;
-    q = d;
-  }
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill('evenodd');
-  ctx.lineWidth = width;
-  ctx.strokeStyle = edge;
-  ctx.stroke();
+function at(z, a, d, side = 0) {
+  return [z.x + d * sin(a) + side * cos(a), z.z + d * cos(a) - side * sin(a)];
 }
 
-function lane(z, c, color, fill) {
-  const dx = sin(z.angle),
-    dz = cos(z.angle),
-    w = z.width;
-  const at = (d, k) => [z.x + d * dx + k * dz, z.z + d * dz - k * dx];
-  const start = z.charge ? Math.max(0, z.length * clamp((c.time - z.at) / z.duration, 0, 1) - w) : 0;
-  floorShape([at(start, w), at(z.length, w), at(z.length, -w), at(start, -w)], fill, color, 2.4);
-  if (z.charge) {
-    for (let d = start + 0.8 + ((c.time * 3) % 1.65); d < z.length; d += 1.65) {
-      floorShape(
-        [at(d - 0.55, -0.56), at(d, 0), at(d - 0.55, 0.56), at(d - 0.36, 0)],
-        '#fff3cbcd',
-        '#ffca87',
-        1,
-      );
-    }
-  } else if (z.done) {
-    for (let d = 0.2; d < z.length; d += 0.59) {
-      const [x, y] = at(d, 0.33 * sin(d * 6));
-      seg(x, y, 0.04, x + 0.24, y, 0.79 + 0.23 * sin(d * 7), color, 0.115);
-    }
+function laneSpikes(z, c, dt, size) {
+  const ice = c.name === 'Ice Talons';
+  const pink = c.name === 'Thorn Waltz';
+  const spike = ice ? frostSpire : pink ? roseThorn : thorn;
+  const count = quality === 'Lite' ? 8 : 13;
+  for (let i = 0; i < count; i++) {
+    const d = (z.length * (i + 0.5)) / count;
+    const offset = 0.4 * sin(i * 3.8 + z.angle);
+    const [x, y] = at(z, z.angle, d, offset);
+    const rise = clamp(1 + dt * 4.5 - i * 0.036, 0, 1);
+    const f = size * rise * (0.72 + 0.25 * cos(i * 4.1));
+    if (f < 0.025) continue;
+    mesh(spike, x, 0.012, y, z.angle + i * 2.39, f);
+    if (pink && i % 3 === 0) mesh(lotus, x, 0.48 * f, y, z.angle + c.time * 3, 0.42 * f);
   }
 }
 
-function arc(z, start, end, r) {
-  return Array.from({ length: 49 }, (_, i) => {
-    const a = start + ((end - start) * i) / 48;
-    return [z.x + sin(a) * r, z.z + cos(a) * r];
-  });
-}
-function drawAttack(b) {
-  const c = b.cast;
-  const [mx, my, mz] = b.name === 'Ash Tyrant' ? dragonPose(b).mouth : [b.x, 1.24, b.z];
-  for (const z of c.zones) {
-    const t = c.time - z.at;
-    if (b.titan && t < -1.05) continue;
-    if (c.time < z.trackUntil || t > (z.duration || 0) + 0.23 || (t > 0 && z.charge && z.done)) continue;
-    const active = t >= 0;
-    const bright = t > -0.27;
-    const col = active ? '#fff5cd' : c.color;
-    const fill = c.color + (active ? '96' : bright ? '64' : '2e');
-    if (z.length != null) lane(z, c, col, fill);
-    else if (z.half) {
-      floorShape([[z.x, z.z], ...arc(z, z.angle - z.half, z.angle + z.half, z.r)], fill, col);
-      if (active) {
-        for (let i = 0; i < 11; i++) {
-          const a = z.angle - z.half + (2 * z.half * i) / 10;
-          const x = z.x + sin(a) * z.r,
-            end = z.z + cos(a) * z.r;
-          if (b.name !== 'Ash Tyrant') {
-            seg(mx, mz, my, x, end, 0.06, c.color, 0.1);
-            continue;
-          }
-          // Stagger the flame fronts so the outline of the cone stays legible.
-          const f = 0.25 + 0.74 * ((t * 4.25 + i * 0.37) % 1);
-          const px = mx + (x - mx) * f,
-            pz = mz + (end - mz) * f,
-            py = my * (1 - f);
-          ctx.globalAlpha = 0.36;
-          seg(mx, mz, my, x, end, 0.06, '#ff4014', 0.32);
-          ctx.globalAlpha = 0.74;
-          seg(mx, mz, my, px, pz, py, '#ffad29', 0.17);
-          ctx.globalAlpha = 1;
-          seg(px, pz, py, px + 0.12 * sin(i), pz, py + 0.22 + 0.18 * cos(i + t * 34), '#fff692', 0.078);
-        }
-      }
-    } else if (z.inner > 0) {
-      floorShape([...arc(z, 0, TAU, z.r), ...arc(z, TAU, 0, z.inner)], fill, col);
-      ring(z.x, z.z, z.inner, c.color, 0.056);
-      ring(z.x, z.z, z.r, c.color, 0.056);
-      if (b.titan) {
-        const radius = z.r - 0.44;
-        ring(z.x, z.z, radius, '#ffc347', 0.085);
-        for (let i = 0; i < 40; i++) {
-          const a = (i * TAU) / 40 + c.time;
-          const x = z.x + radius * sin(a),
-            y = z.z + radius * cos(a);
-          seg(x, y, 0.07, x, y, 0.31 + 0.14 * sin(23 * a + c.time * 9), '#ff7327', 0.09);
-        }
-      }
-    } else {
-      ring(z.x, z.z, z.r, col, 0.045, fill);
-      const u = 1 + Math.min(0, t) / (z.at - (z.trackUntil || 0));
-      if (!active) ring(z.x, z.z, z.r * u, '#fff4c4', 0.023);
-      if (z.trackUntil != null && !active) {
-        const h = 7 * (1 - u);
-        seg(z.x, z.z, h, z.x, z.z, h + 1.38, c.color, 0.22);
-        seg(z.x, z.z, h, z.x, z.z, h + 0.67, '#fffac2', 0.14);
-      }
-    }
+// Mesh pass: prisms and brambles rise through their own markings. Only
+// outlines and small buds are visible during the dodge window.
+export function drawStrike({ zone: z, cast: c, dt, heat, alpha }) {
+  if (z.charge || z.from != null || alpha <= 0) return;
+  const live = clamp((dt + 0.025) * 11, 0, 1);
+  const size = (0.19 * heat + live) * clamp((0.31 - dt) * 5, 0, 1);
+  if (z.trackUntil != null && dt < 0) {
+    mesh(meteor, z.x, 0.34 - 7 * dt, z.z, c.time * 6, 0.86);
   }
+  if (size < 0.025) return;
+  if (z.length != null) {
+    laneSpikes(z, c, dt, size);
+    return;
+  }
+  const fire = c.name === 'Fire Rain' || c.name === 'Scorched Earth' || c.name === 'Dragon Breath';
+  const bloom = c.name === 'Royal Bloom';
+  const earth = z.leap || c.name === 'Iron Club';
+  if (bloom) mesh(lotus, z.x, 0.02, z.z, c.time * 2, size * z.r * 0.68);
+  const count = quality === 'Lite' ? 4 : z.half ? 9 : z.r > 3 ? 14 : 6;
+  for (let i = 0; i < count; i++) {
+    const a = z.half ? z.angle + z.half * (i / (count - 1) - 0.5) * 1.78 : (i * TAU) / count;
+    const r = z.inner || 0;
+    const d = r + (z.r - r) * (0.61 + 0.2 * cos(i * 2.41));
+    const [x, y] = at(z, a, d);
+    let s = size * (0.78 + 0.22 * sin(i * 2.4));
+    if (fire) s *= 0.82 + 0.2 * sin(i * 8 + c.time * 21);
+    if (bloom) s *= 0.42;
+    mesh(bloom ? roseThorn : earth ? rocks : fire ? plume : frostSpire, x, 0.01, y, a, s);
+  }
+}
+
+function rush({ zone: z, cast: c, dt, boss: b }, colors) {
+  const head = z.length * clamp(dt / z.duration, 0, 1);
+  for (const s of [-1, 1]) {
+    const path = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i * 0.1;
+      const d = dt < 0 ? u * 2.35 - 1 : head - (1 - u) * Math.min(head, 4.6);
+      const side = s * z.width * (dt < 0 ? 0.35 + 0.5 * sin(u * PI) : 0.8 + 0.28 * (1 - u));
+      const [x, y] = at(z, z.angle, d, side);
+      path.push([x, dt < 0 ? 0.18 + 0.59 * sin(PI * u) : 0.23 + u * b.s * 0.64, y]);
+    }
+    strand(path, colors[1], dt < 0 ? 0.09 : 0.26, 0.9, true);
+    const [x, h, y] = path[10],
+      q = point(x, h, y);
+    if (q) flare(q[0], q[1], q[2] * 0.2, colors[2], 0.96, c.time * 6);
+  }
+}
+
+// Gold and lunar crests travel with the damaging band; placing sparks
+// inside its edges leaves the safe eye clean, even at full extension.
+function crest({ zone: z, cast: c, alpha }, colors) {
+  const r = (z.r + z.inner) * 0.5;
+  const count = quality === 'Lite' ? 9 : 18;
+  for (let i = 0; i < count; i++) {
+    const a = (i * TAU) / count + c.time * (z.to === 0 ? -0.44 : 0.38);
+    const [x, y] = at(z, a, r);
+    const q = point(x, 0.19 + 0.125 * sin(i * 2.1 + c.time * 8), y);
+    if (!q) continue;
+    const radius = clamp(q[2] * (0.09 + 0.05 * cos(3 * i + c.time * 6)), 1, 17);
+    flare(q[0], q[1], radius, colors[2], alpha, a);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i * PI) / 2 + c.time * (z.to === 0 ? -1 : 1);
+    sweep(z.x, 0.07, z.z, r, a, 1.52, 0.23, colors[2], 0.075, alpha * 0.85);
+  }
+}
+
+function breath({ boss: b, zone: z, cast: c, dt, alpha }) {
+  const [mx, my, mz] = dragonPose(b).mouth;
+  aura([mx, my, mz], 1.22, '#ff630d', alpha);
+  if (dt < 0) return;
+  const count = quality === 'Lite' ? 5 : 9;
+  for (let i = 0; i < count; i++) {
+    const a = z.angle + ((2 * i) / (count - 1) - 1) * z.half * 0.94;
+    const [x, y] = at(z, a, z.r);
+    const path = [];
+    const travel = 0.64 + 0.36 * sin(c.time * 17 + i * 1.6) ** 2;
+    for (let j = 0; j <= 10; j++) {
+      const u = j * travel * 0.1;
+      const curl = 0.27 * sin(c.time * 25 + i * 1.74 - u * 11) * sin(PI * u);
+      path.push([
+        mx + (x - mx) * u + curl * cos(a),
+        0.12 + my * (1 - u) + curl,
+        mz + (y - mz) * u - curl * sin(a),
+      ]);
+    }
+    strand(path, '#ff4216', 0.4, alpha * 0.67, true);
+    strand(path.slice(0, 7), '#ffb326', 0.18, alpha * 0.78, true);
+    aura(path[10], 0.97, '#ff5b12', alpha * 0.69);
+  }
+}
+
+function fallingStone({ zone: z, dt, cast: c }) {
+  const h = 0.34 - 7 * dt;
+  for (let i = 0; i < 3; i++) {
+    const path = [];
+    for (let j = 0; j <= 8; j++) {
+      const a = (i * TAU) / 3 + c.time * 9 + j * 0.44;
+      const r = 0.41 - 0.027 * j;
+      path.push([z.x + sin(a) * r, h + 0.3 * j, z.z + cos(a) * r]);
+    }
+    strand(path, '#ff641c', 0.19, 0.88, true);
+  }
+  aura([z.x, h, z.z], 1.12, '#ffab2b', 0.78);
+}
+
+function strikeSparks(mark, colors) {
+  const { zone: z, cast: c, dt, alpha, heat } = mark;
+  if (z.trackUntil != null && dt < 0) fallingStone(mark);
+  if (z.length == null && dt >= 0 && !z.inner && !z.half) {
+    fragments([z.x, 0.08, z.z], dt / 0.3, colors[3], 12, z.r * 0.94);
+    aura([z.x, 0.34, z.z], z.r * 0.84, colors[2], alpha * 0.75);
+  }
+  if (z.half && dt >= 0) {
+    sweep(z.x, 0.14, z.z, z.r * 0.76, z.angle - z.half, z.half * 2, 0.4, colors[2], 0.18, alpha);
+  }
+  const count = quality === 'Lite' ? 4 : z.length ? 16 : 9;
+  for (let i = 0; i < count; i++) {
+    const f = (i * 0.618 + c.time * 0.91) % 1;
+    const a = z.half ? z.angle + ((2 * i) / count - 1) * z.half : i * 2.4 + c.time * 0.65;
+    const [x, y] = z.length
+      ? at(z, z.angle, ((i + 0.5) / count) * z.length, z.width * 0.72 * sin(i * 3.57))
+      : at(z, a, (z.inner || 0) + (z.r - (z.inner || 0)) * (0.82 + 0.13 * cos(i * 2.8)));
+    const q = point(x, 0.055 + f * (0.36 + heat * 1.1), y);
+    if (!q) continue;
+    const size = clamp(q[2] * (0.05 + heat * 0.054) * sin(PI * f), 0.25, 15);
+    flare(q[0], q[1], size, colors[2], alpha, i + f * PI);
+  }
+}
+
+function drawAttack(marks) {
+  if (!marks.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const mark of marks) {
+    if (mark.alpha <= 0) continue;
+    const colors = palette(mark.cast.name);
+    if (mark.zone.charge) rush(mark, colors);
+    else if (mark.zone.from != null) crest(mark, colors);
+    else if (mark.cast.name === 'Dragon Breath') {
+      if (mark.dt >= -0.27) breath(mark);
+    } else strikeSparks(mark, colors);
+  }
+  ctx.restore();
 }
 export { guardianPose, drawAttack };

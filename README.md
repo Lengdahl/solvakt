@@ -196,7 +196,7 @@ Spirit Bloom waits for missing HP, then heals 8% to 14% of maximum health over f
 
 ### Reading boss attacks
 
-The bar under the attack cue fills before the first strike. Move out of marked lanes and cones, jump low shockwaves or use Veilstep to pass through danger.
+The bar under the attack cue fills before the first strike. The bright edges on the ground mark the danger area. Follow Redwing’s feathers to read the direction of the charge. Watch for glowing cracks behind the bull and stay clear until the embers erupt. Move out of marked lanes and cones, jump low shockwaves or use Veilstep to pass through danger.
 
 | Island | First fight | Second fight | Final fight |
 | --- | --- | --- | --- |
