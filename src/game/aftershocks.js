@@ -31,7 +31,7 @@ export function updateAftershocks() {
       let dealt = false;
       for (const f of game.foes)
         if (targetable(f) && dist(f, e) <= e.r && hit(f, e.power, e.name) > 0) dealt = true;
-      if (e.drain && dealt) heal(game, 1);
+      if (e.drain && dealt) heal(game, 1, e.name);
     }
   }
 }

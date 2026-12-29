@@ -49,16 +49,10 @@
   letter-spacing: 0.045em;
 }
 .talentBook header button,
-.talentBook #reset,
-.edits button,
-.refund button {
+.edits button {
   padding: 9px 16px;
   color: #ffe1a3;
   font-size: 15px;
-}
-.talentBook header button,
-.edits button,
-.refund button {
   min-width: 92px;
   border: 1px solid #dcb87585;
   background: linear-gradient(#2c3c4b, #14202d);
@@ -79,6 +73,7 @@
   border-color: #789;
 }
 .ledger {
+  flex-wrap: wrap;
   justify-content: center;
   gap: 18px;
   font-size: 14px;
@@ -87,10 +82,14 @@
 .ledger b {
   font-size: 16px;
 }
-.talentBook #reset {
-  padding: 8px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.talentBook #refundAll {
+  margin: 4px 0 8px;
+  padding: 7px 12px;
+  border: 1px solid #dcb8759e;
+  border-radius: 4px;
+  background: linear-gradient(#35475b, #192638);
+  color: #ffe1a3;
+  white-space: nowrap;
   font-size: 14px;
 }
 .talentBook nav {
@@ -352,22 +351,6 @@
   color: #b6cadd;
   font-size: 13px;
 }
-.talentBook .refund {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  background: #04101ef2;
-  grid-template-columns: auto auto;
-  gap: 12px;
-}
-.refund h3,
-.refund p {
-  grid-column: span 2;
-}
-.refund h3 {
-  font-size: 25px;
-}
 @media (max-width: 850px) {
   #panel.talentBook {
     padding: 10px;
@@ -415,7 +398,7 @@
   }
   .ledger b,
   .ledger span,
-  .talentBook #reset {
+  .talentBook #refundAll {
     font-size: 13px;
   }
   .talentBook footer {
@@ -455,11 +438,14 @@
     font-size: 12px;
   }
   .ledger {
-    gap: 6px;
+    gap: 0 6px;
+  }
+  .talentBook #refundAll {
+    padding-inline: 8px;
   }
   .ledger b,
   .ledger span,
-  .talentBook #reset {
+  .talentBook #refundAll {
     font-size: 12px;
   }
 }

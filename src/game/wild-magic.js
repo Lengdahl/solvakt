@@ -84,7 +84,7 @@ export function updateWildMagic(dt) {
     const age = game.time - e.start;
     if (e.kind === 'bloom') {
       while (e.ticks < e.pulses && age >= e.ticks + 1) {
-        heal(game, e.healing);
+        heal(game, e.healing, 'Spirit Bloom');
         if (p.evolutions?.['Spirit Bloom'] === 'grove') p.dashCD = Math.max(0, p.dashCD - 0.4);
         if (game.powers?.lotus) p.novaCD = Math.max(0, p.novaCD - 1);
         e.ticks++;

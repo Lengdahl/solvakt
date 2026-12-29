@@ -36,6 +36,7 @@ function beginRun(region, selection, requestedTier = 0) {
     waveTime: 0,
     bossesDown: 0,
     damage: {},
+    healing: {},
     gear,
     staff,
     mage: dressedMage(activeGear().worn, profile.hero),

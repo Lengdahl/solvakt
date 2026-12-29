@@ -237,6 +237,9 @@
   touch-action: pan-y;
   filter: drop-shadow(0 3px 4px #041126) drop-shadow(0 0 15px #8bdfff5c);
 }
+.doll #portrait.scythe {
+  object-position: center 93.5%;
+}
 #portrait:active {
   cursor: grabbing;
 }
@@ -665,6 +668,9 @@
   }
   #panel.report .primary {
     width: 118px;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
   }
 }
 

@@ -295,10 +295,14 @@ export function rollLoot(gear, region, rank, random = rand, necro = false, ascen
 // Accumulate fractional healing so even a small bonus matters for frequent small heals.
 const healingUnits = (run, base) => base * (100 + run.gear.bonus[3]);
 export const healingFor = (run, base) => healingUnits(run, base) / 100;
-export function heal(run, base) {
+// Only spell and talent heals pass a source. Crystals, level-ups and boss rewards
+// still use the same healing bonuses but stay out of the spell totals.
+export function heal(run, base, source) {
   const p = run.player;
   if (p.hp <= 0 || p.hp >= p.max) return;
   const scaled = healingUnits(run, base) + p.healRemainder;
-  p.hp = Math.min(p.max, p.hp + Math.floor(scaled / 100));
+  const restored = Math.min(p.max - p.hp, Math.floor(scaled / 100));
+  p.hp += restored;
+  if (source && restored > 0) run.healing[source] = (run.healing[source] ?? 0) + restored;
   p.healRemainder = p.hp === p.max ? 0 : scaled % 100;
 }

@@ -39,7 +39,7 @@ function autoAttack(dt) {
       player.casts++;
       if (player.casts % 3 === 0) {
         if (game.powers?.inferno) fire(target, 1);
-        if (game.powers?.siphon) heal(game, 2);
+        if (game.powers?.siphon) heal(game, 2, staffSpell);
       }
       for (let k = 0; k <= (game.stats[12] && player.casts % 4 === 0 ? 2 : 0); k++) fire(target, k);
     }

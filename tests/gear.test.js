@@ -109,7 +109,7 @@ test('all damage sources receive their own school bonus once, before the overkil
     damageRows(game)
       .map((row) => row.name)
       .sort(),
-    Object.keys(schools).sort(),
+    [...Object.keys(schools), 'Sacred Cedar', 'Spirit Bloom'].sort(),
   );
   game.stats.fill(0);
   game.gear.bonus = [4, 6, 9, 10];

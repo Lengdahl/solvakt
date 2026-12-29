@@ -47,7 +47,7 @@ function guards(target, { count, power }) {
       if (game.soul.cleave) echo(target, power * 0.5, 'Grave Guard', 2);
     }
   }
-  if (landed && game.soul.bond) heal(game, 1);
+  if (landed && game.soul.bond) heal(game, 1, 'Grave Guard');
   playTone(235, 78, 0.17, 0.025, 'triangle');
   return true;
 }
@@ -111,7 +111,7 @@ function cast(name, target, values) {
       link(drain || f === target ? from : [target.x, 1, target.z], f, name);
       if (!drain && game.powers?.clutch && f.type !== 3 && !f.warden)
         f.root = Math.max(f.root || 0, 1.5);
-      if (hit(f, values.power, name) > 0 && drain) heal(game, values.heals);
+      if (hit(f, values.power, name) > 0 && drain) heal(game, values.heals, name);
     }
     if (path === 'return' && targetable(target)) hit(target, values.power * 0.65, name);
   } else if (name === 'Marrow Spike') {
@@ -135,7 +135,7 @@ function cast(name, target, values) {
     for (const f of game.foes) {
       if (!targetable(f) || dist(f, target) > values.radius) continue;
       if (prison) f.root = Math.max(f.root || 0, f.type === 3 ? 0.4 : values.hold);
-      if (hit(f, values.power, name) > 0 && !prison && f.hp <= 0) heal(game, values.killHeal ?? 1);
+      if (hit(f, values.power, name) > 0 && !prison && f.hp <= 0) heal(game, values.killHeal ?? 1, name);
     }
   } else if (name === 'Soul Pyre') {
     const skull = game.skull;
@@ -183,7 +183,7 @@ export function updateNecromancy(dt) {
   const ranks = p.spellRanks;
   if (game.soul.regen && t >= game.nextRegen) {
     game.nextRegen += 5;
-    heal(game, game.soul.regen);
+    heal(game, game.soul.regen, 'Undying');
   }
   if (ranks['Grave Guard']) {
     const target = strongest(game, p, spellRange);
@@ -219,7 +219,7 @@ export function updateNecromancy(dt) {
           link([p.x, p.y + 1.22, p.z], f, 'Withering Hex');
         }
       }
-      if (drained) heal(game, e.heals);
+      if (drained) heal(game, e.heals, 'Withering Hex');
     }
   }
 }

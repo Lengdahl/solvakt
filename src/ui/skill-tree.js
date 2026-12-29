@@ -23,8 +23,8 @@ import {
   profile,
   rankCap,
   refund,
+  refundAll,
   rival,
-  saveProgress,
   slotOf,
   spellIds,
   spellName,
@@ -147,7 +147,7 @@ function skillLane(j, selected) {
   );
 }
 
-function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, confirm = false) {
+function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) {
   const { talents, paths } = activeTree();
   const necro = profile.classId === 'necromancer';
   const spec = necro
@@ -224,26 +224,20 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, confirm = false) {
     '<header><button id="back">Build</button><h2>' +
     (necro ? 'Necromancer' : 'Skill Tree') +
     '</h2><button id="choose">Atlas</button></header>';
-  const info =
-    '<div class="ledger"><b>✦ ' +
-    freePoints() +
-    ' available</b><span>' +
-    profile.earned +
-    ' / ' +
-    rankCap +
-    ' earned</span><button id="reset" ' +
-    (profile.earned === freePoints() ? 'disabled' : '') +
-    '>Reset Tree</button></div>';
+  const spent = profile.earned - freePoints();
+  const info = `<div class="ledger">
+    <b aria-live="polite">✦ ${freePoints()} available</b>
+    <span>${profile.earned} / ${rankCap} earned</span>
+    <button id="refundAll" ${spent || undoRefund ? '' : 'disabled'}
+      title="${undoRefund ? 'Restore the previous build' : 'Refund all talent points for ' + heroes[profile.hero].name}">
+      ${undoRefund ? 'Undo Refund' : 'Refund All'}
+    </button></div>`;
   const body =
     '<nav>' +
     tabs +
     '</nav><div class="groves">' +
     lanes.map((_, k) => skillLane(k, i)).join('') +
     '</div>';
-  const modal =
-    '<section class="refund"><h3>Reset all talents?</h3><p>All ' +
-    (profile.earned - freePoints()) +
-    ' spent points will be returned.</p><button id="cancel">Cancel</button><button id="refund" class="learn">Refund All</button></section>';
   $('panel').innerHTML =
     heading +
     spec +
@@ -258,31 +252,19 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, confirm = false) {
     (adminMode
       ? 'Test builds reset on reload. Refunds are free.'
       : necro
-        ? 'Refund the outer branch to change paths. Soulcraft stays learned. Reset Tree refunds everything.'
+        ? 'Refund the outer branch to keep Soulcraft. Refund All clears all three branches for this class.'
         : profile.earned === rankCap
           ? 'All 18 points earned. Refunds are free. Choose one upgrade per ultimate.'
           : 'Earn 1 point at level 4 each run. Win for 1 more, plus 1 on your first clear. Refunds are free.') +
-    '</div>' +
-    (confirm ? modal : '');
+    '</div>';
   $('overlay').scrollTop = prev;
-  if (confirm) {
-    for (const el of $('panel').children) if (!el.classList.contains('refund')) el.inert = true;
-    $('cancel').onclick = () => skillMenu(i);
-    $('cancel').focus();
-    $('refund').onclick = () => {
-      activeRanks().fill(0);
-      saveProgress();
-      skillMenu(lanes[j][0]);
-    };
-    return;
-  }
   const select = (k) => {
-    skillMenu(k);
+    skillMenu(k, undoRefund);
     $('node' + k).focus({ preventScroll: true });
     if ($('panel').querySelector('footer').getBoundingClientRect().bottom > innerHeight)
       $('panel').querySelector('footer').scrollIntoView({ block: 'end' });
   };
-  paths.forEach((_, k) => ($('path' + k).onclick = () => skillMenu(lanes[k][0])));
+  paths.forEach((_, k) => ($('path' + k).onclick = () => skillMenu(lanes[k][0], undoRefund)));
   talents.forEach((_, k) => ($('node' + k).onclick = () => select(k)));
   $('learn').onclick = () => {
     if (spend(i)) {
@@ -297,7 +279,15 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, confirm = false) {
   };
   $('back').onclick = mageMenu;
   $('choose').onclick = menu;
-  $('reset').onclick = () => skillMenu(i, true);
+  $('refundAll').onclick = () => {
+    if (undoRefund) {
+      undoRefund();
+      skillMenu(i);
+    } else {
+      skillMenu(lanes[j][0], refundAll());
+    }
+    $('refundAll').focus({ preventScroll: true });
+  };
 }
 
 function mageMenu() {

@@ -129,3 +129,39 @@ test('each sixth row requires its own ultimate and allows one reversible choice'
     assert.ok(refund(ultimate));
   }
 });
+
+test('Refund All and undo apply only to the selected class and survive a reload', async (t) => {
+  let saved = '{}';
+  globalThis.localStorage = { getItem: () => saved, setItem: (_, value) => (saved = value) };
+  t.after(() => delete globalThis.localStorage);
+  const { profile, spend, refundAll, freePoints } = await import('../src/game/progression.js?allPoints');
+  profile.earned = 18;
+  for (const id of [0, 0, 1, 2, 12, 14, 3, 3, 4, 5, 18, 20, 6, 6, 7, 8, 24, 26]) assert.ok(spend(id));
+  const mage = profile.ranks.slice();
+  assert.equal(freePoints(), 0);
+  const restore = refundAll();
+  assert.equal(freePoints(), 18);
+  assert.equal(refundAll(), undefined);
+  restore();
+  assert.deepEqual(profile.ranks, mage);
+  profile.classId = 'necromancer';
+  for (const id of [0, 1, 9, 3, 4, 15]) assert.ok(spend(id));
+  const soul = profile.soulRanks.slice();
+  const undo = refundAll();
+  assert.equal(profile.hero, 'necromancer');
+  assert.equal(freePoints(), 18);
+  assert.deepEqual(profile.ranks, mage);
+  const reset = await import('../src/game/progression.js?allReset');
+  assert.equal(reset.freePoints(), 18);
+  assert.deepEqual(reset.profile.ranks, mage);
+  undo();
+  assert.equal(profile.hero, 'gravecaller');
+  assert.deepEqual(profile.soulRanks, soul);
+  const restored = await import('../src/game/progression.js?allRestored');
+  assert.deepEqual(restored.profile.soulRanks, soul);
+  const stale = refundAll();
+  assert.ok(spend(6));
+  stale();
+  assert.equal(profile.hero, 'hexbinder');
+  assert.equal(freePoints(), 17);
+});

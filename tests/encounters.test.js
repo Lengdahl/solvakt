@@ -62,7 +62,7 @@ test('report credits bonuses, ignores overkill and resets for the next run', () 
     damageRows(game).map((r) => r.value),
     [38, 13, 0],
   );
-  assert.match(damageReport(game), /51<\/b> total/);
+  assert.match(damageReport(game), /<tfoot>.*Total<\/th><td>51<\/td>/);
   setup();
   assert.equal(
     damageRows(game).reduce((sum, r) => sum + r.value, 0),
@@ -70,16 +70,18 @@ test('report credits bonuses, ignores overkill and resets for the next run', () 
   );
   assert.doesNotMatch(damageReport(game), /NaN|Infinity/);
 });
-test('all equipped attacks appear separately, including retaliation and both damaging ultimates', () => {
+test('equipped spells include healing, retaliation and all three ultimates', () => {
   setup();
   for (const name in game.player.spellRanks) game.player.spellRanks[name] = 1;
   game.stats.fill(1);
   const names = damageRows(game).map((r) => r.name);
-  assert.equal(new Set(names).size, 13);
-  assert.ok(!names.includes('Windstride') && !names.includes('Spirit Bloom'));
+  assert.equal(new Set(names).size, 15);
+  assert.ok(!names.includes('Windstride'));
   for (const name of [
     'Ashwing',
     'Jade Tithe',
+    'Spirit Bloom',
+    'Sacred Cedar',
     'Rime Needle',
     'Thorn Knot',
     'Glacial Lance',

@@ -38,7 +38,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 [balance.js](../src/game/balance.js) shares base damage and upgrade values between combat, the talent tree and level-up cards. The role labels and draw categories live in [upgrades.js](../src/game/upgrades.js). Windstride and Spirit Bloom consume slots but are excluded from damage totals. Their cooldowns start on movement and missing HP respectively.
 
-Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/combat.js). Credit the health actually removed after bonuses. Register new sources in [damage-report.js](../src/ui/damage-report.js) so unlocked attacks appear even when they do zero damage.
+Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/combat.js). Credit the health actually removed after bonuses. Register new sources in [damage-report.js](../src/ui/damage-report.js) so unlocked attacks appear even when they do zero damage. For spell and passive healing, use `heal(game, base, source)` with the same source key as damage. The report credits the actual HP gained after bonuses, fractional carry and the health cap. Omit the source for non-spell recovery.
 
 ## State and saves
 

@@ -179,6 +179,20 @@ function refund(i) {
   saveProgress();
   return true;
 }
+
+// Keep the previous allocation only while the player is still editing the empty tree.
+export function refundAll() {
+  const ranks = activeRanks();
+  if (!ranks.some(Boolean)) return;
+  const previous = ranks.slice();
+  ranks.fill(0);
+  saveProgress();
+  return () => {
+    if (ranks !== activeRanks() || ranks.some(Boolean)) return;
+    ranks.splice(0, ranks.length, ...previous);
+    saveProgress();
+  };
+}
 const openRegion = (i) =>
   Number.isInteger(i) &&
   i >= 0 &&

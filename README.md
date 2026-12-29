@@ -1,6 +1,6 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage or Necromancer through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show damage by spell.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage or Necromancer through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show how much damage each spell dealt and how much HP it restored. Healing counts only HP actually recovered from spells and talents. Pickups, level-ups, revives and boss rewards are excluded.
 
 | Island | First boss | Second boss | Final boss |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities
 
 ### Necromancer skill tree
 
-Spend up to **18 points** in one tree. The first talent in either outer branch unlocks its starting spell and its companion spell in level-up choices. To switch paths, refund the outer branch from the bottom up. Soulcraft stays learned. Reset Tree refunds all three branches.
+Spend up to **18 points** in one tree. The first talent in either outer branch unlocks its starting spell and its companion spell in level-up choices. To switch paths, refund the outer branch from the bottom up. Soulcraft stays learned. **Refund All** returns every point spent on the current class. Choose **Undo Refund** before spending a point or leaving the tree to restore the previous build.
 
 - **Summoning** begins with **Raise Dead**. Grave Guard sends two skeletons after the strongest foe. A third joins at rank 3. Legion and a full set can bring the total to five. Lord of the Dead and the Bone Legion evolution can raise the squad to eight. Skull Pact starts your run with Soul Pyre.
 - **Curses** begins with **Hexcraft**. Withering Hex drains life and amplifies Blood Moon against affected enemies. Blood Pact starts your run with Blood Moon. Curses and Summoning are mutually exclusive.

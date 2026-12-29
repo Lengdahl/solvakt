@@ -68,7 +68,7 @@ function castSchool(j, target) {
         hit(f, power, 'Jade Tithe');
         if (s[17]) f.root = Math.max(f.root || 0, f.type === 3 ? 0.5 : 2);
       }
-    heal(game, Math.min(v.targets, count) * v.heals);
+    heal(game, Math.min(v.targets, count) * v.heals, 'Jade Tithe');
     if (game.powers?.lotus) player.novaCD = Math.max(0, player.novaCD - 2);
   } else {
     for (const angle of s[23] ? [-0.35, 0, 0.35] : [0]) shootLine(j, target, angle, power);
@@ -136,7 +136,7 @@ function updateSpells(dt) {
     e.pulse += e.j === 1 ? 1 : 0.5;
     if (e.j === 1) {
       if (dist(e, player) <= e.r) {
-        heal(game, e.power);
+        heal(game, e.power, 'Sacred Cedar');
         ripple(player, 1.3, '#69ffb5');
       }
     } else
