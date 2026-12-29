@@ -37,6 +37,15 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   profile.clears[0] = true;
   lobby.bindLobby();
   assert.equal(get('mapList').children.length, regions.length);
+  for (const [i, region] of regions.entries()) {
+    const card = get('region' + i);
+    card.onclick();
+    assert.ok(card.innerHTML.includes(`<span class="caption">${region.name}</span>`));
+    const status = ['Cleared', 'Unlocked', 'Locked', 'Locked'][i];
+    assert.equal(card['aria-label'], region.name + ', ' + status);
+    assert.match(get('mapDetails').innerHTML, /<div class="eyebrow">6 waves · 3 bosses<\/div>/);
+  }
+  get('region0').onclick();
   get('region0').onkeydown({ key: 'ArrowRight', preventDefault() {} });
   assert.equal(profile.map, 1);
   assert.equal(get('start').disabled, false);
@@ -46,6 +55,9 @@ test('stage picker separates the duel, remembers previews and saves only playabl
     ['region' + finale, 'regionorrery', 'regionendless'],
   );
   assert.equal(lobby.previewMap, finale);
+  assert.match(get('mapDetails').innerHTML, /Mythic<\/span><i><\/i>Boss duel/);
+  assert.match(get('regionorrery').innerHTML, /Mythic\+/);
+  assert.match(get('regionendless').innerHTML, /Survival/);
   assert.equal(get('start').disabled, true);
   get('regionorrery').onclick();
   assert.match(get('requirement').textContent, /Prism Titan/);
@@ -96,4 +108,8 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   lobby.menu();
   assert.equal(get('gear')['data-new'], 'false');
   assert.equal(get('balance').textContent, 1);
+  profile.ascensions[0].best = 2;
+  lobby.menu();
+  assert.match(get('region0').innerHTML, /Ascension 2 cleared/);
+  assert.match(get('region0')['aria-label'], /Ascension 2 cleared/);
 });

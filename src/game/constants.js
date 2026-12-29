@@ -7,7 +7,6 @@ const regions = [
   {
     name: 'Moonlit Shrine',
     art: 'shrine',
-    difficulty: 'Normal',
     info: 'Dodge eruptions in the maple grove.',
     bosses: ['Bell Keeper', 'Redwing', 'Oni King'],
     power: 1,
@@ -16,7 +15,6 @@ const regions = [
   {
     name: 'Frostspire',
     art: 'frost',
-    difficulty: 'Hard',
     info: 'Escape frost circles before they slow you.',
     bosses: ['Rime Stag', 'Snow Harrier', 'Glacier Warden'],
     power: 1.26,
@@ -25,7 +23,6 @@ const regions = [
   {
     name: 'Emberfall',
     art: 'ember',
-    difficulty: 'Expert',
     info: 'Outrun trails of volcanic fire.',
     bosses: ['Cinder Bull', 'Pyre Kite', 'Ash Tyrant'],
     power: 1.6,
@@ -34,7 +31,6 @@ const regions = [
   {
     name: 'Veilgarden',
     art: 'veil',
-    difficulty: 'Master',
     info: 'Find the gaps between blooming spirit seals.',
     bosses: ['Rootbinder', 'Dusk Moth', 'Violet Empress'],
     power: 2,

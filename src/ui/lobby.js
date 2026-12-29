@@ -84,7 +84,9 @@ function showMap(i, remember = false) {
   const pending = pendingTier(i);
   const selector = canAscend
     ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
-    : `<span>${r.difficulty}</span>`;
+    : r.difficulty
+      ? `<span>${r.difficulty}</span>`
+      : '';
   const format =
     i === orrery
       ? 'Three phases'
@@ -94,7 +96,7 @@ function showMap(i, remember = false) {
           ? 'Boss duel'
           : `${waveCount} waves · ${r.bosses.length} bosses`;
   $('mapDetails').innerHTML = `
-    <div class="eyebrow">${selector}<i></i>${format}</div>
+    <div class="eyebrow">${selector ? selector + '<i></i>' : ''}${format}</div>
     <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Unlock Ascension, the Orrery and Endless.' : ''}</p>${stageStats(i)}`;
   if (canAscend) $('ascend').onclick = () => tierMenu(i, menu);
   if (adminMode) {
@@ -126,12 +128,14 @@ function stageCard(i, indices) {
     locked = !openRegion(i),
     cleared = i === orrery ? Object.values(profile.orreryBest).some(Boolean) : profile.clears[i];
   const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
+  const best = bestTier(i);
+  const subtitle = best ? 'Ascension ' + best + ' cleared' : r.difficulty;
   const card = document.createElement('button');
   card.id = 'region' + i;
   card.className = 'destination ' + (r.art || 'shrine') + (locked ? ' closed' : '');
-  card.setAttribute('aria-label', [r.name, status, r.difficulty].join(', '));
+  card.setAttribute('aria-label', [r.name, status, subtitle].filter(Boolean).join(', '));
   card.innerHTML = `<span class="thumbnail"></span>
-    <span class="caption">${r.name}<small>${bestTier(i) ? 'Ascension ' + bestTier(i) + ' cleared' : r.difficulty}</small></span>
+    <span class="caption">${r.name}${subtitle ? '<small>' + subtitle + '</small>' : ''}</span>
     ${locked ? symbolFor('lockIcon') : cleared ? symbolFor('cup') : ''}`;
   card.onclick = () => showMap(i, true);
   card.onkeydown = (e) => {
