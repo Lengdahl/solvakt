@@ -9,6 +9,12 @@ import { spellIndex } from '../game/spell-index.js';
 import { formatValue as fmt } from '../game/spellbook.js';
 import { iconArt, setMode } from './panels.js';
 
+function spellTags(entry, control) {
+  const tags = [aspects[entry.school], entry.role, control];
+  if (control && entry.path) tags.push(heroes[entry.path].title);
+  return [...new Set(tags.filter(Boolean))].join(' · ');
+}
+
 function measures(s, normal) {
   const values = [];
   function stat(n, label) {
@@ -36,8 +42,6 @@ function measures(s, normal) {
 export function spellPage(entry, rank) {
   const { slot: s, details: d } = entry.levels[rank - 1];
   const control = s.control ? (touch ? 'Tap' : s.kind) : s.kind === 'Passive' ? 'Passive' : 'Auto';
-  const tags = new Set([aspects[s.school], entry.role, control].filter(Boolean));
-  if (entry.path) tags.add(heroes[entry.path].title);
   const title = entry.locked
     ? 'Path required'
     : entry.equipped
@@ -52,7 +56,7 @@ export function spellPage(entry, rank) {
       : '';
   return `<div class="bookSigil">${iconArt(s.icon)}</div>
   <h3>${entry.name}</h3>
-  <div class="bookType">${[...tags].join(' · ')}</div>
+  <div class="bookType">${spellTags(entry, control)}</div>
   ${ranks}
   <div class="bookValues">${measures(s, d.normal)}</div>
   <p>${s.text}</p>
@@ -104,7 +108,7 @@ export function openSpellbook(back, paused = null) {
     list.innerHTML = filtered
       .map(
         (e, i) => `<button data-spell="${i}" style="--tone:${dyes[e.school]}">
-      ${iconArt(e.icon)}<span>${e.name}<small>${aspects[e.school]} · ${e.role}</small></span>
+      ${iconArt(e.icon)}<span>${e.name}<small>${spellTags(e)}</small></span>
       ${e.rank ? `<b>R${e.rank}</b>` : ''}</button>`,
       )
       .join('');
