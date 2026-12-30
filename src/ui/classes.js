@@ -16,6 +16,7 @@ export function chooseClass(showBuild, showTree) {
       key: soulPath(profile.soulRanks),
       gear: profile.shroud,
     },
+    { id: 'ranger', name: 'Ranger', tag: 'Bow & beasts', key: 'ranger', gear: profile.quiver },
   ];
   const cards = options
     .map(
@@ -45,15 +46,20 @@ export function chooseClass(showBuild, showTree) {
     for (const option of options)
       $('hero-' + option.id).setAttribute('aria-pressed', String(option.id === id));
     const necro = id === 'necromancer';
-    $('heroInfo').innerHTML = necro
-      ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
+    $('heroInfo').innerHTML =
+      id === 'ranger'
+        ? `<div class="signature"><span>${iconArt(75)}Comet Shaft</span><span>${iconArt(86)}Duskfang</span></div>
+    <p>Loose arrows on the move. Pierce a line of enemies, hunt with a wolf and falcon, or lure foes into traps.</p>
+    <small>${heroes.ranger.bolt} damage per arrow · 12.5 m range · 10% critical chance</small>`
+        : necro
+          ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
       <p>Learn Raise Dead to summon skeletons or Hexcraft to drain life. Both can invest in Soulcraft.</p>
       <small>11 damage per bolt · Talent-based spells · Hollow King gear</small>`
-      : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
+          : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
       <p>Fire powerful staff bolts. Shatter frozen foes with Glacial Lance or burn down a boss with Cinder Brand.</p>
       <small>15 damage per bolt · All five slots open before Pacts</small>`;
     $('confirmClass').textContent =
-      id !== profile.classId ? 'Select' : necro ? 'Skill Tree' : 'Continue';
+      id !== profile.classId ? 'Select' : id !== 'mage' ? 'Skill Tree' : 'Continue';
     $('myBuild').disabled = id !== profile.classId;
   };
   for (const { id, key, gear } of options) {
@@ -66,7 +72,7 @@ export function chooseClass(showBuild, showTree) {
   $('confirmClass').onclick = () => {
     profile.classId = choice;
     saveProgress();
-    if (choice === 'necromancer') showTree();
+    if (choice !== 'mage') showTree();
     else menu();
   };
 }

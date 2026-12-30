@@ -1,7 +1,8 @@
+import { bowStats } from './ranger.js';
 import { staffSpell, heal } from './gear.js';
 import { boltDamage, boltDelay, boltRange } from './balance.js';
 import { playTone } from '../core/audio.js';
-import { PI, clamp, cos, dist, sin } from '../core/math.js';
+import { PI, rand, clamp, cos, dist, sin } from '../core/math.js';
 import { game } from '../core/session.js';
 import { hit, strongest, targetable, ripple } from './combat.js';
 import { magePose } from '../render/animation.js';
@@ -11,15 +12,22 @@ function enemyHeight(f) {
   return 0.2 + 0.9 * f.s + (f.lift || 0);
 }
 
-function fire(f, k) {
+function fire(f, k, bow, scale = 1) {
   let player = game.player,
     a = Math.atan2(f.x - player.x, f.z - player.z) + k * 0.22;
   if (k === 0) player.castTime = game.time;
+  const speed = bow?.speed ?? 15;
+  const critical = bow && rand() * 100 < bow.crit;
   game.shots.push({
+    speed,
+    rangeLimit: bow?.range ?? boltRange,
+    arrow: !!bow,
+    critical,
+    power: bow ? bow.power * scale * (critical ? bow.mult : 1) : null,
     x: player.x + 0.68 * cos(camYaw) + 0.39 * sin(camYaw),
     z: player.z - 0.39 * cos(camYaw) + 0.68 * sin(camYaw),
-    vx: sin(a) * 15,
-    vz: cos(a) * 15,
+    vx: sin(a) * speed,
+    vz: cos(a) * speed,
     target: f,
     life: 1.1,
     delay: k * 0.07,
@@ -32,8 +40,23 @@ function fire(f, k) {
 function autoAttack(dt) {
   const player = game.player;
   if ((player.cd -= dt) <= 0) {
-    let target = strongest(game, player, boltRange);
+    const bow = game.ranger ? bowStats(game.ranger, player, game.powers) : null;
+    let target = strongest(game, player, bow?.range ?? boltRange);
     if (target) {
+      if (bow) {
+        const r = game.ranger;
+        player.cd = bow.delay;
+        player.casts++;
+        fire(target, 0, bow);
+        let n = 1;
+        if (r[14] && player.casts % 4 === 0) {
+          fire(target, n++, bow, r[28] ? 1.4 : 0.7);
+          if (r[27]) fire(target, n++, bow, 0.7);
+        }
+        if (game.powers?.twang && player.casts % 3 === 0) fire(target, n, bow, 0.65);
+        playTone(390, 85, 0.085, 0.023, 'triangle');
+        return;
+      }
       player.cd = boltDelay(game.stats);
       playTone(850, 210, 0.117, 0.014, 'triangle');
       player.casts++;
@@ -50,7 +73,7 @@ function updateShots(dt) {
   for (let b of game.shots) {
     b.life -= dt;
     if ((b.delay -= dt) > 0) continue;
-    if (!targetable(b.target)) b.target = strongest(game, b, boltRange);
+    if (!targetable(b.target)) b.target = strongest(game, b, b.rangeLimit ?? boltRange);
     if (!b.target) {
       b.life = 0;
       continue;
@@ -62,18 +85,20 @@ function updateShots(dt) {
       b.trail.push(b.source);
       b.times.push(game.time);
     }
+    const speed = b.speed ?? 15;
     let f = b.target,
       d = dist(b, f);
-    if (d < 0.38 * f.s + dt * 15) {
+    if (d < 0.38 * f.s + dt * speed) {
       let hitPoint = [f.x, enemyHeight(f), f.z];
       game.spells.push({
         kind: 'impact',
+        critical: b.critical,
         start: game.time,
         duration: 0.26,
         hitPoint,
         trail: b.trail.concat([hitPoint]),
       });
-      const power = game.staff.power ?? boltDamage;
+      const power = b.power ?? game.staff.power ?? boltDamage;
       hit(f, power, staffSpell);
       if (
         game.powers?.reap &&
@@ -103,15 +128,15 @@ function updateShots(dt) {
       b.life = 0;
       continue;
     }
-    b.vx = ((f.x - b.x) / d) * 15;
-    b.vz = ((f.z - b.z) / d) * 15;
+    b.vx = ((f.x - b.x) / d) * speed;
+    b.vz = ((f.z - b.z) / d) * speed;
     b.x += b.vx * dt;
     b.z += b.vz * dt;
     let progress = clamp(1 - dist(b, b.target) / b.range, 0, 1),
       arch = sin(PI * progress);
     let y = b.source[1] * (1 - progress) + enemyHeight(b.target) * progress + 0.36 * arch;
     let blend = clamp(1 - (game.time - b.launched) * 12, 0, 1);
-    let drift = 0.19 * (b.index % 2 ? 1 : -1) * arch;
+    let drift = b.arrow ? 0 : 0.19 * (b.index % 2 ? 1 : -1) * arch;
     b.trail.push([
       b.x + (b.source[0] - b.x) * blend + (drift * b.vz) / 15,
       y,

@@ -1,6 +1,6 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage or Necromancer through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show how much damage each spell dealt and how much HP it restored. Healing counts only HP actually recovered from spells and talents. Pickups, level-ups, revives and boss rewards are excluded.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage, Necromancer or Ranger through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show how much damage each spell dealt and how much HP it restored. Healing counts only HP actually recovered from spells and talents. Pickups, level-ups, revives and boss rewards are excluded.
 
 | Island | First boss | Second boss | Final boss |
 | --- | --- | --- | --- |
@@ -11,12 +11,27 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 ### Choosing a class
 
-Open **Classes** on the atlas, preview **Star Mage** or **Necromancer**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
+Open **Classes** on the atlas, preview **Star Mage**, **Necromancer** or **Ranger**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
 
-Both classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities differ.
+All classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities differ.
 
 - The Star Mage fires bolts for 15 base damage. **Winter Bell** freezes nearby enemies for 2.6 seconds and bosses for 0.65 seconds.
 - The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Shadow damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
+- The Ranger shoots while moving. **Briarburst** roots nearby enemies and marks them for 15% extra damage for 3 seconds. Bosses break free sooner but keep the mark.
+
+### Ranger skill tree
+
+Spend up to 18 points across three paths. With two points, learn Yew Core and Star Nock for piercing arrows or Hide Vest and Moon Whistle to bring a wolf on every run. Starting skills count toward the five slots.
+
+| Path | Playstyle | Starting talent | Ultimate |
+| --- | --- | --- | --- |
+| Skystring | Long shots, critical hits and piercing | Star Nock grants Comet Shaft | Echo String fires an extra arrow every fourth attack |
+| Wildbond | Send a wolf and a diving falcon after priority targets | Moon Whistle grants Duskfang | Pack Cry increases critical chance while a companion is active |
+| Thorncraft | Kite enemies into traps and spread poison | Burr Pouch grants Thistle Mine | Briar Crown widens Briarburst and extends its mark |
+
+All nine skills can appear at level-up. Each has two evolution choices at rank 4. Try Sunfalcon and Duskfang together, then choose from Adder Kiss, Sleetfall, Flint Fan, Fern Balm and Gale Skates to round out the build.
+
+An unmodified arrow deals 14 damage at up to 12.5 m and has a 10% chance to deal double damage. A longbow sets the arrow element. An empty weapon slot or a Healing bow uses Nature. Fire boosts Sunfalcon and Flint Fan. Frost boosts Comet Shaft and Sleetfall. Nature powers Duskfang, poison, traps, Briarburst and Veilstep. Healing improves Fern Balm and healing talents. The Ranger collects a longbow, hood, pinions, jerkin, cape and bracers, with a unique Legendary effect for each slot.
 
 ### Saved loadouts
 
@@ -83,7 +98,7 @@ Faster wins earn higher scores. On Standard, each victory awards two items. The 
 
 ### The Orrery
 
-Defeat the Prism Titan with either class to unlock **Challenges → The Orrery** for both. Previous Titan clears count. Veyr, Keeper of Hours, has 90,000 HP on one fixed difficulty. Pick five max-rank spells and their evolutions before the duel.
+Defeat the Prism Titan with any class to unlock **Challenges → The Orrery** for everyone. Previous Titan clears count. Veyr, Keeper of Hours, has 90,000 HP on one fixed difficulty. Pick five max-rank spells and their evolutions before the duel.
 
 - **Clock Sweep** — Jump the three gold hands or dash across them. Stay outside the red center. The radar shows the whole clock, including hands behind you.
 - **Hour Lock** — The green band appears on the floor and radar 2.5 seconds before the check. Move into the band and stay there until the countdown ends. Missing it deals damage and stops healing for six seconds. Reaching the next band on time restores healing early. A shield or dash can absorb the damage, but you still need to reach the band to keep healing.
@@ -94,7 +109,7 @@ Each win drops two different Legendaries, prioritizing missing slots. The Atlas 
 
 ### Endless
 
-Defeat the Prism Titan once with either class, then select **Challenges → Endless**. Previous Titan wins count. Both classes start at level 1 with their equipped gear, talents and starting spells. Each class keeps its own best wave on this device.
+Defeat the Prism Titan once with any class, then select **Challenges → Endless**. Previous Titan wins count. All classes start at level 1 with their equipped gear, talents and starting spells. Each class keeps its own best wave on this device.
 
 - Survive two 30-second waves to summon a boss. The wave clock stops until you beat it. Keep your build, gain a level, recover 22 HP before healing bonuses and move to the next island.
 - The four islands and three boss ranks rotate independently. All 12 island bosses appear before the cycle repeats. Rifts begin immediately. Ice traps, a second guardian, island hazards and chilling attacks join after successive boss kills.
@@ -125,7 +140,7 @@ The previous ten tiers convert on load. Clears of 1–2 count as tier 1, 3–5 a
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
 
-You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers and Endless are available. In **Gear**, both classes can try Mixed, Fire and Healing. The Mage also has Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
+You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers and Endless are available. In **Gear**, all classes can try Mixed, Fire and Healing. The Mage and Ranger also have Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 
 Test sessions skip loot, permanent skill points, clears and high scores. Reload to reset the test build, or choose **Exit Admin** on the atlas to return to your regular save.
 
@@ -158,13 +173,13 @@ The shape of each equipped piece follows its aspect. Epic and Legendary cloaks s
 
 ### Spellbook
 
-Open **Spellbook** from the atlas or pause menu. Pick either class, filter by school or healing, then select a spell and a rank. The book includes basic attack variants, both Necromancer paths, talent spells and level-up choices. Each page explains how to unlock the spell. Healing includes spells that restore health while dealing damage.
+Open **Spellbook** from the atlas or pause menu. Pick any class, filter by school or healing, then select a spell and a rank. The book includes basic attack variants, both Necromancer paths, talent spells and level-up choices. Each page explains how to unlock the spell. Healing includes spells that restore health while dealing damage.
 
 The Spellbook shows base values for the selected spell rank at character level 1 and 100 HP. Gear, set bonuses, talents and buffs are excluded. Conditional effects are listed separately. When paused, learned spells appear first at their current ranks. The action bar still shows your actual combat values. Previewing a rank or another class leaves your build and run untouched. Press Escape to return.
 
 ### Spell evolutions
 
-At maximum rank, choose one of two evolutions for the rest of the run. There are 38 paths across 19 upgradable spells. Evolutions keep the original slot, damage attribution and rank. A star on the action bar marks an evolved spell. In Skyvault, confirm all five paths together before the duel. The Spellbook lists both paths separately from the unmodified spell values.
+At maximum rank, choose one of two evolutions for the rest of the run. There are 56 paths across 28 upgradable spells. Evolutions keep the original slot, damage attribution and rank. A star on the action bar marks an evolved spell. In Skyvault, confirm all five paths together before the duel. The Spellbook lists both paths separately from the unmodified spell values.
 
 ### Learning spells
 
@@ -218,7 +233,7 @@ At 67% health or lower, each guardian can start one timed challenge after its cu
 | Snow Harrier | Cover 14 meters in six seconds. | Slows you for three seconds. |
 | Glacier Warden | Run through both floating crystals. | Heals 7%. |
 | Cinder Bull | Stay in casting range and deal 7.5% of its maximum HP in damage. It has no guard. | Enrages for eight seconds. |
-| Pyre Kite | Move into range and use Winter Bell or Grave Chill. The ability refreshes when the challenge starts. | Enrages for eight seconds. |
+| Pyre Kite | Move into range and use Winter Bell, Grave Chill or Briarburst. The ability refreshes when the challenge starts. | Enrages for eight seconds. |
 | Ash Tyrant | Run over three eggs. | A drake hatches from each intact egg. |
 | Rootbinder | Get at least nine meters away. Break the tether within two seconds to avoid a hit. | Heals 7%. |
 | Dusk Moth | Stop moving and stay grounded for 1.5 seconds. | Heals 7%. |
@@ -256,7 +271,7 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 | Look | Drag or use left and right arrows | Drag on the right |
 | Jump | Space | Jump |
 | Dash | Shift | Veilstep |
-| Class ability | Q | Winter Bell or Grave Chill |
+| Class ability | Q | Winter Bell, Grave Chill or Briarburst |
 | Change view | C or scroll to zoom | Pause menu |
 | Pause | Esc or P | Pause button |
 

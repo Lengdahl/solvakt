@@ -1,7 +1,8 @@
+import { trailGrants } from '../game/ranger.js';
 import { soulGrants } from '../game/soul-tree.js';
 import { heroes, graveMagic, graveChill } from '../game/classes.js';
 import { enableAudio, playTone } from '../core/audio.js';
-import { gearStats, staffAttack } from '../game/gear.js';
+import { gearStats, gearKey, staffAttack } from '../game/gear.js';
 import { $ } from '../core/dom.js';
 import { mode } from '../core/session.js';
 import {
@@ -40,7 +41,12 @@ const spots = rows.flatMap((xs, row) => xs.map((x) => [x, (100 * (row + 0.5)) / 
 const choiceLabels = [6, 9].map((k) => `<div class="or" style="top:${spots[k][1]}%">or</div>`).join('');
 
 const treeIcon = (i) => activeTree().icons?.[i] ?? iconOf(i);
-const grantName = (i) => (profile.classId === 'necromancer' ? soulGrants[i] : spellName(i));
+const grantName = (i) =>
+  profile.classId === 'ranger'
+    ? trailGrants[i]
+    : profile.classId === 'necromancer'
+      ? soulGrants[i]
+      : spellName(i);
 function talentStatus(i) {
   const { talents, paths } = activeTree();
   const r = activeRanks(),
@@ -151,6 +157,7 @@ function skillLane(j, selected) {
 function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) {
   const { talents, paths } = activeTree();
   const necro = profile.classId === 'necromancer';
+  const ranger = profile.classId === 'ranger';
   const spec = necro
     ? `<div class="soulChoice" aria-live="polite">${profile.hero === 'gravecaller' ? 'Summoning · Grave Guard learned' : profile.hero === 'hexbinder' ? 'Curses · Withering Hex learned' : 'Learn Raise Dead for skeletons or Hexcraft for curses.'} <span>Soulcraft supports both.</span></div>`
     : '';
@@ -158,7 +165,8 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   if (mode !== 'skills') {
     panel('skills', 'Skill Tree', '');
   }
-  $('panel').className = 'talentBook' + (necro ? ' soulTree ' + profile.hero : '');
+  $('panel').className =
+    'talentBook' + (ranger ? ' rangerTree' : necro ? ' soulTree ' + profile.hero : '');
   const j = branchOf(i),
     s = slotOf(i),
     [name, desc, max] = talents[i],
@@ -223,7 +231,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     '>Refund</button></div>';
   const heading =
     '<header><button id="back">Build</button><h2>' +
-    (necro ? 'Necromancer' : 'Skill Tree') +
+    (ranger ? 'Ranger' : necro ? 'Necromancer' : 'Skill Tree') +
     '</h2><button id="choose">Atlas</button></header>';
   const spent = profile.earned - freePoints();
   const info = `<div class="ledger">
@@ -298,18 +306,20 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
 
 function mageMenu() {
   const { talents, paths } = activeTree();
-  const { soul } = buildStats();
+  const { soul, ranger } = buildStats();
   const s = activeRanks();
-  const staff = staffAttack(activeGear(), !!soul);
+  const staff = staffAttack(activeGear(), gearKey(profile.classId));
   const spells = [
     [staff.label, staff.icon],
-    soul ? [graveChill.name, graveChill.icon] : ['Winter Bell', 22],
+    ranger ? ['Briarburst', 109] : soul ? [graveChill.name, graveChill.icon] : ['Winter Bell', 22],
     ['Veilstep', 26],
   ];
   for (const [j, id] of spellIds.entries()) {
     const ult = lanes[j][8];
-    for (const k of soul ? [id] : [id, ult]) if (s[k]) spells.push([grantName(k), treeIcon(k)]);
+    for (const k of soul || ranger ? [id] : [id, ult])
+      if (s[k]) spells.push([grantName(k), treeIcon(k)]);
   }
+
   const hero = heroes[profile.hero];
   if (hero.starter) spells.push([hero.starter, graveMagic[hero.starter].icon]);
   const details = spells.map(([name, icon]) => '<div>' + iconArt(icon) + name + '</div>').join('');

@@ -78,9 +78,21 @@ const hollow = [
     'M9 22L16 25 24 22M10 14L16 20 24 15',
   ],
 ];
-export function gearIcon(slot, item) {
-  const [shape, trim] =
-    item?.hollow || item?.inherited
+const field = [
+  ['M3 4Q25 1 28 28L24 25Q20 9 6 8Z', 'M3 4L6 26L28 28M4 28L26 6M20 6L27 5 26 12M6 22L10 26'],
+  ['M4 22 6 9 16 3 26 9 28 22 16 29Z', 'M6 20L11 12 16 10 21 12 26 20 16 25ZM11 19 14 20M21 19 18 20'],
+  [
+    'M2 5 12 9 16 15 20 9 30 5 27 15 30 12 25 23 18 23 16 19 14 23 7 23 2 12 5 15Z',
+    'M4 9 13 19M28 9 19 19M3 15 10 22M29 15 22 22',
+  ],
+  ['M5 8 11 4 16 10 21 4 27 8 23 17 25 25 16 29 7 25 9 17Z', 'M8 8 23 22M24 8 9 22M8 20 16 24 24 20'],
+  ['M10 5 16 9 22 5 29 26 22 23 16 30 10 23 3 26Z', 'M8 11 16 17 24 11M6 18 16 23 26 18'],
+  ['M4 8 23 3 26 21 14 29Z', 'M7 13 23 8M12 24 25 16M10 11 21 18M12 21 21 10'],
+];
+export function gearIcon(slot, item, ranger = item?.ranger) {
+  const [shape, trim] = ranger
+    ? field[slot]
+    : item?.hollow || item?.inherited
       ? hollow[slot]
       : item?.tier >= 2 && ornate[slot]
         ? ornate[slot]

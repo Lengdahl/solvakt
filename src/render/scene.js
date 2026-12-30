@@ -1,3 +1,4 @@
+import { drawPack } from './ranger-effects.js';
 import { keeper, keeperPose } from './models/keeper.js';
 import { drawKeeper, keeperRadar } from './keeper-effects.js';
 import { guard, pyre, guardPose } from './models/undead.js';
@@ -195,6 +196,8 @@ function renderScene(game) {
   shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
   for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
   for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
+  for (const w of game.wolves || []) shadowAt(w.x, w.z, 0.45);
+  if (game.bird) shadowAt(game.bird.x, game.bird.z, 0.23);
   if (gpu) gpu.solids();
   let lights = [];
   for (let o of props) {
@@ -265,6 +268,7 @@ function renderScene(game) {
     mesh(pyre, x, y, z, angle, 0.81);
     drawSkullFire(game.skull, t);
   }
+  if (game.ranger) drawPack(game);
   for (const mark of attacks) drawStrike(mark);
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (const e of game.spells) {

@@ -18,11 +18,13 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Classes and summons
 
-[Class selection](../src/ui/classes.js) sets `profile.classId` to `mage` or `necromancer`. For the Necromancer, `soulPath(profile.soulRanks)` derives the loadout from Raise Dead or Hexcraft. Both zero means Soulcraft only. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.
+[Class selection](../src/ui/classes.js) sets `profile.classId` to `mage`, `necromancer` or `ranger`. For the Necromancer, `soulPath(profile.soulRanks)` derives the loadout from Raise Dead or Hexcraft. Both zero means Soulcraft only. The old `profile.hero` keys remain valid for older saves. [Progression](../src/game/progression.js) validates each allocation independently against the earned points and the same 18-point cap. Use `activeRanks()` and `activeGear()` in menu code.
+
+[The Ranger tree](../src/game/ranger.js) stores its 33 ranks in `profile.trailRanks`. Only shared passives and the three starting skill flags enter the shared stats array. [Ranger combat](../src/game/ranger-combat.js) reads a snapshot in `game.ranger`. The simulation and tooltips use the same bow, skill and Briarburst values. Companions live in `game.wolves` and `game.bird`, separate from enemies and Necromancer summons. [Ranger effects](../src/render/ranger-effects.js) animate the [models](../src/render/models/ranger.js) from that state. Ranger gear uses the `r-` prefix and lives in `profile.quiver`. Use `gearKey(profile.classId)` to select the correct drop catalogue.
 
 [The Necromancer tree](../src/game/soul-tree.js) shares the node layout and prerequisites with the Mage. The two outer roots exclude each other. At run start, `buildStats()` leaves the Mage indices zero and snapshots Necromancer talent effects and set bonuses into `game.soul`. [Class definitions](../src/game/classes.js) compute the values used in combat and previews. Both island and duel drafts use `startingRanks()` from [upgrades.js](../src/game/upgrades.js).
 
-[Gear](../src/game/gear.js) uses the same slot pools and rarity tables for both classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Use `classItem` for inherited items so an unprefixed ID in the Necromancer outfit gets the corresponding stats without set credit. The four saved roll codes mean Fire, Legion, Shadow and Healing for a Necromancer. Legion grants 60% of the usual school bonus as Shadow and 80% as Minion Power, rounded separately. Shadow uses damage school index 4. Add Minion Power to the school bonus once for summons in `damageFor`. Administrative test sets are temporary.
+[Gear](../src/game/gear.js) uses the same slot pools and rarity tables for all classes. Hollow King IDs prefix the regular item ID with `h-`. The Necromancer inventory lives in `profile.shroud`. Migration seeds it once from the previous shared outfit. Use `classItem` for inherited items so an unprefixed ID in the Necromancer outfit gets the corresponding stats without set credit. The four saved roll codes mean Fire, Legion, Shadow and Healing for a Necromancer. Legion grants 60% of the usual school bonus as Shadow and 80% as Minion Power, rounded separately. Shadow uses damage school index 4. Add Minion Power to the school bonus once for summons in `damageFor`. Administrative test sets are temporary.
 
 [Necromancy](../src/game/necromancy.js) updates `game.minions` and `game.skull` separately from enemies so summons never count toward waves or drop loot. [Undead models](../src/render/models/undead.js) render their movement and attacks. [Necromancer effects](../src/render/necromancer-effects.js) draw bones and [soul fire](../src/render/models/soul-fire.js) in the solid 3D pass. Soul Pyre and Funeral Flame share animated meshes. Their glows and trails use the same positions in the effects pass. Hex pulses heal once when at least one hit removes HP. Blood Moon checks the target’s `hexUntil` in the shared damage calculation.
 
@@ -51,7 +53,7 @@ Route damage through `hit(foe, amount, source)` in [combat.js](../src/game/comba
 | Data | Lifetime |
 | --- | --- |
 | `game.player` | Position, health, cooldowns, and upgrades for this run |
-| `game.gear`, `game.staff`, `game.mage` | Equipment bonuses, bolt element and mage model fixed at the start of the run |
+| `game.gear`, `game.staff`, `game.mage` | Equipment bonuses, weapon element and character model fixed at the start of the run |
 | `game.loot` | Boss drops listed in the result screen |
 | `game.stats` | Snapshot of permanent talent ranks when the run started |
 | `game.shots`, `game.spells`, `game.fx` | Projectiles, timed spell effects, and short-lived particles |

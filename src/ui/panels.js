@@ -1,3 +1,4 @@
+import { rangerIcon } from './ranger-art.js';
 import { shadow } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { keys, release } from '../core/input.js';
@@ -49,7 +50,7 @@ function storageNote() {
 
 // Talent artwork is ordered fire, nature, frost. Gear uses fire, frost, nature.
 export const spellClass = (school) =>
-  school === shadow ? 'shadowSchool' : 'school' + [0, 2, 1][school];
+  school === shadow ? 'shadowSchool' : 'school' + [0, 2, 1, 1][school];
 
 // The first 30 icons use the original sprite sheet.
 const masteryGlyphs = [
@@ -75,6 +76,7 @@ const masteryGlyphs = [
 // The Necromancer sheet starts at 36. The last two painted rows meet at
 // y=1019 instead of 1045, so center those rows independently to avoid bleed.
 function iconArt(n) {
+  if (n >= 72) return rangerIcon(n);
   if (n >= 36) {
     const cell = n - 36,
       row = Math.floor(cell / 6);

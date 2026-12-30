@@ -22,7 +22,12 @@ function branchTalents(ranks, i) {
 
 function talentPreview(ranks) {
   const { paths, icons } = activeTree();
-  const colors = icons ? ['#70eed2', '#afccff', '#e1a1ff'] : ['#ffc073', '#82e9b0', '#8ed8ff'];
+  const colors =
+    profile.classId === 'ranger'
+      ? ['#97e8ff', '#ffcf77', '#82ffa9']
+      : icons
+        ? ['#70eed2', '#afccff', '#e1a1ff']
+        : ['#ffc073', '#82e9b0', '#8ed8ff'];
   return `<div class="buildPaths">${paths
     .map((path, i) => {
       const points = invested(i, ranks);
@@ -56,7 +61,7 @@ function gearPreview(worn) {
     .map((id, i) => {
       const item = classItem(id, necro);
       const title = slots[i] + ' · ' + (item ? qualities[item.tier] + ' ' + item.name : 'Empty');
-      return `<span class="${item ? 'q' + item.tier : 'empty'}" role="img" aria-label="${title}" title="${title}">${gearIcon(i, item)}</span>`;
+      return `<span class="${item ? 'q' + item.tier : 'empty'}" role="img" aria-label="${title}" title="${title}">${gearIcon(i, item, profile.classId === 'ranger')}</span>`;
     })
     .join('');
   return `<div class="outfitPreview"><div>${pieces}</div><div class="outfitBonuses">

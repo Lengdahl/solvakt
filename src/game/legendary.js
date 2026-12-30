@@ -82,8 +82,21 @@ const necro = [
     ['Marrow Spike', 'Death Chain'],
   ),
 ];
+const ranger = [
+  power('twang', 'Second String', 'Every third basic attack releases a second arrow at 65% power.', [
+    'Foxfire Dart',
+  ]),
+  power('hawkeye', 'Amber Iris', 'Gain 10 percentage points of critical chance on basic arrows.', [
+    'Foxfire Dart',
+  ]),
+  power('moonpair', 'Two Moons', 'Add 20% damage to Duskfang and Sunfalcon.', ['Duskfang', 'Sunfalcon']),
+  power('pineguard', 'Pine Resin', 'Block one hit every 18s. Starts ready.'),
+  power('knot', 'Loose Knot', 'Reduce Briarburst’s cooldown by 2s.', ['Briarburst']),
+  power('burrow', 'Buried Burrs', 'Increase Thistle Mine’s blast radius by 1 m.', ['Thistle Mine']),
+];
 export function legendaryPower(item) {
   if (item?.tier !== 3) return null;
+  if (item.ranger) return ranger[item.slot];
   const hollow = item.hollow || item.inherited;
   const effect = (hollow ? necro : mage)[item.slot];
   if (!Array.isArray(effect)) return effect;

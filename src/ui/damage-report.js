@@ -14,7 +14,11 @@ const talents = [
 function damageRows(run) {
   const active = [
     [staffSpell, run.staff.icon, dyes[run.staff.school]],
-    run.soul ? [graveChill.name, graveChill.icon, graveChill.color] : ['Winter Bell', 22, '#76f1ff'],
+    run.ranger
+      ? ['Briarburst', 109, '#84ec71']
+      : run.soul
+        ? [graveChill.name, graveChill.icon, graveChill.color]
+        : ['Winter Bell', 22, '#76f1ff'],
     ['Veilstep', 26, '#d392ff'],
   ];
   if (run.soul) {

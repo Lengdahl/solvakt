@@ -1,3 +1,4 @@
+import { trailMagic, trailValues, trailRange, bowStats, briarburst, hasBeast } from './ranger.js';
 import { evolution, evolved } from './evolutions.js';
 import { graveMagic, graveValues, graveChill } from './classes.js';
 import { dist } from '../core/math.js';
@@ -32,9 +33,19 @@ import { learnedSpells } from './upgrades.js';
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
 
 // Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
-function runSpell(s, p, stats, rank, soul, powers) {
+function runSpell(s, p, stats, rank, soul, powers, ranger) {
   const name = s.name;
   const path = p.evolutions?.[name];
+  if (ranger) {
+    const v = evolved(p, name, trailValues(name, rank, ranger, powers, p), powers);
+    const { pace, ...values } = v;
+    return {
+      ...values,
+      remaining: () => p.cooldowns[name] ?? 0,
+      text: trailMagic[name].tip(v),
+      range: s.damaging ? trailRange : undefined,
+    };
+  }
   if (graveMagic[name]) {
     const values = evolved(p, name, graveValues(name, rank, soul), powers);
     return {
@@ -148,6 +159,28 @@ export function spellbook(run) {
         (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
     },
   ];
+  if (run.ranger) {
+    const { range, power, delay, crit, mult } = bowStats(run.ranger, p, run.powers);
+    Object.assign(slots[0], {
+      range,
+      power,
+      delay,
+      unit: 'per arrow',
+      text:
+        'Shoot the strongest foe. Bosses take priority. ' +
+        crit +
+        '% chance to deal ' +
+        mult +
+        '× damage.' +
+        (run.ranger[14]
+          ? ' Every fourth attack releases ' +
+            (run.ranger[27] ? 'two extra arrows' : 'one extra arrow') +
+            ' at ' +
+            (run.ranger[28] ? 140 : 70) +
+            '% power.'
+          : ''),
+    });
+  }
   for (const s of learnedSpells(p.spellRanks)) {
     const rank = p.spellRanks[s.name];
     if (rank)
@@ -159,7 +192,7 @@ export function spellbook(run) {
         max: s.max,
         kind: 'Auto',
         masteryRank: p.mastery?.[s.name] ?? 0,
-        ...runSpell(s, p, stats, rank, run.soul, run.powers),
+        ...runSpell(s, p, stats, rank, run.soul, run.powers, run.ranger),
         evolution: evolution(p, s.name),
       });
   }
@@ -202,34 +235,49 @@ export function spellbook(run) {
       unit: 'per enemy',
       text: 'When hurt, strike every nearby enemy.',
     });
+  const burst = run.ranger && briarburst(p.level, run.ranger, run.powers);
   slots.push(
-    run.soul
+    burst
       ? {
-          name: graveChill.name,
-          school: graveChill.school,
-          control: 'nova',
-          icon: graveChill.icon,
-          kind: 'Q',
-          power: graveChill.power(p.level),
-          delay: graveChill.delay,
+          ...burst,
           remaining: () => p.novaCD,
-          unit: 'per enemy',
-          text: `Send nearby foes fleeing for ${graveChill.fear}s. Bosses and wardens resist fear. All foes hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
-          radius: graveChill.radius,
+          text:
+            'Root nearby enemies for 1.8s. Bosses break free sooner. Mark them for ' +
+            burst.mark +
+            '% extra damage for ' +
+            burst.duration +
+            's.' +
+            (run.ranger[24] ? ' Refresh Veilstep.' : ''),
+          heals: run.ranger[32] ? 3 : 0,
+          targets: 5,
         }
-      : {
-          name: 'Winter Bell',
-          radius: 5.15,
-          control: 'nova',
-          icon: 22,
-          kind: 'Q',
-          power: novaPower(p.level),
-          delay: novaDelay(stats),
-          remaining: () => p.novaCD,
-          unit: 'per enemy',
-          freezes: true,
-          text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
-        },
+      : run.soul
+        ? {
+            name: graveChill.name,
+            school: graveChill.school,
+            control: 'nova',
+            icon: graveChill.icon,
+            kind: 'Q',
+            power: graveChill.power(p.level),
+            delay: graveChill.delay,
+            remaining: () => p.novaCD,
+            unit: 'per enemy',
+            text: `Send nearby foes fleeing for ${graveChill.fear}s. Bosses and wardens resist fear. All foes hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
+            radius: graveChill.radius,
+          }
+        : {
+            name: 'Winter Bell',
+            radius: 5.15,
+            control: 'nova',
+            icon: 22,
+            kind: 'Q',
+            power: novaPower(p.level),
+            delay: novaDelay(stats),
+            remaining: () => p.novaCD,
+            unit: 'per enemy',
+            freezes: true,
+            text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
+          },
     {
       name: 'Veilstep',
       control: 'dash',
@@ -315,6 +363,24 @@ export function spellDetails(
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
+    if (run.ranger) {
+      if (s.name === staffSpell && run.ranger[13]) conditions.push('+35% vs heavy foes and bosses');
+      if (target?.markUntil > run.time && s.name !== 'Briarburst')
+        notes.push('Briarburst · +' + target.markBonus + '% damage');
+      if (s.radius && !s.control) notes.push(formatValue(s.radius) + ' m radius');
+      if (s.name === 'Duskfang' && s.count > 1)
+        notes.push(formatValue(normal * s.count) + ' damage if both wolves bite');
+      if (s.name === 'Flint Fan' && s.evolution?.id === 'trailB')
+        notes.push(formatValue(normal * 2) + ' damage to the first target');
+      if (s.name === staffSpell && run.ranger[0])
+        modifiers.push('+' + run.ranger[0] * 12 + '% Yew Core');
+      if (
+        run.ranger[30] &&
+        hasBeast(run.player) &&
+        (s.heals || (s.name === 'Duskfang' && run.ranger[18]))
+      )
+        modifiers.push('+20% Nest Song');
+    }
     if (target?.dreadUntil > run.time && s.name !== graveChill.name)
       notes.push(`Grave Chill · +${graveChill.bonus}% damage`);
     if (bossMultiplier(target) !== 1)
@@ -330,6 +396,8 @@ export function spellDetails(
       conditions.push(s.evolution?.id === 'impale' ? '+40% below 55% HP' : '+40% below 35% HP');
     if (s.name === 'Blood Moon') conditions.push('+' + (s.moonBonus ?? 35) + '% vs cursed foes');
     let healing;
+    if (s.name === 'Duskfang' && run.ranger?.[18])
+      healing = '+' + formatValue(healingFor(run, 1)) + ' HP per bite';
     if (s.name === 'Funeral Flame')
       healing = `+${formatValue(healingFor(run, s.killHeal ?? 1))} HP per kill`;
     if (s.name === 'Grave Guard' && run.soul?.bond)
@@ -356,6 +424,7 @@ export function spellDetails(
   if (s.heals) {
     const normal = healingFor(run, s.heals);
     notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
+    if (run.ranger?.[30] && hasBeast(run.player)) modifiers.push('+20% Nest Song');
     if (gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
     return { normal, amount: normal, notes, modifiers, conditions: [] };
   }

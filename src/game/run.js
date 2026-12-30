@@ -16,7 +16,7 @@ function beginRun(destination, selection, requestedTier = 0) {
   const region = destination === orrery ? finale : survival ? endlessRound(0).region : destination;
   const tier = playableTier(destination, requestedTier);
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
-  const { stats, soul, gear, health, staff } = combatLoadout();
+  const { stats, soul, ranger, gear, health, staff } = combatLoadout();
   setRun({
     region,
     tier,
@@ -29,6 +29,7 @@ function beginRun(destination, selection, requestedTier = 0) {
     wardReady: 0,
     minions: [],
     soul,
+    ranger,
     nextRegen: 5,
     hintText: '',
     hint: 0,

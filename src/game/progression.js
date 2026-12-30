@@ -1,3 +1,4 @@
+import { rangerTree, trailSlots } from './ranger.js';
 import { endless, endlessTier, nextChest } from './endless.js';
 import { readAscensions, lastTier, milestone } from './ascension.js';
 import { loadoutList, readLoadouts, resolveGear } from './loadouts.js';
@@ -6,6 +7,7 @@ import { heroes, heroKey, pathPact, soulPact } from './classes.js';
 import { spellPower, spellDelay } from './balance.js';
 import {
   gearStats,
+  gearKey,
   staffAttack,
   setCount,
   readGear,
@@ -102,6 +104,7 @@ const rankCap = 18;
 const trees = {
   mage: { paths, talents },
   necromancer: soulTree(lanes),
+  ranger: rangerTree,
 };
 const classIds = Object.keys(trees);
 // A fresh document owns each test session. Never persist its profile, even during save migration.
@@ -109,14 +112,16 @@ export const adminMode = new URLSearchParams(globalThis.location?.search).get('a
 const profile = {
   classId: 'mage',
   loadouts: Object.fromEntries(classIds.map((id) => [id, readLoadouts()])),
+  trailRanks: talents.map(() => 0),
+  quiver: readGear(undefined, 'ranger'),
   soulRanks: talents.map(() => 0),
   get hero() {
-    return this.classId === 'mage' ? 'mage' : soulPath(this.soulRanks);
+    return this.classId === 'necromancer' ? soulPath(this.soulRanks) : this.classId;
   },
   shroud: readGear(),
   map: 0,
-  orreryBest: { mage: 0, necromancer: 0 },
-  bestWave: { mage: 0, necromancer: 0 },
+  orreryBest: Object.fromEntries(classIds.map((id) => [id, 0])),
+  bestWave: Object.fromEntries(classIds.map((id) => [id, 0])),
   ascensionCap: lastTier,
   ascensions: readAscensions(null, classIds),
   newAscension: false,
@@ -128,16 +133,26 @@ const profile = {
   scores: stages.map(() => 0),
 };
 export const activeTree = () => trees[profile.classId];
-export const activeRanks = () => (profile.classId === 'mage' ? profile.ranks : profile.soulRanks);
-export const activeGear = () => (profile.classId === 'mage' ? profile.gear : profile.shroud);
+const ranksFor = (id) =>
+  id === 'ranger' ? profile.trailRanks : id === 'mage' ? profile.ranks : profile.soulRanks;
+const kitFor = (id) =>
+  id === 'ranger' ? profile.quiver : id === 'mage' ? profile.gear : profile.shroud;
+export const activeRanks = () => ranksFor(profile.classId);
+export const activeGear = () => kitFor(profile.classId);
 export function buildStats(
   classId = profile.classId,
-  ranks = classId === 'mage' ? profile.ranks : profile.soulRanks,
+  ranks = ranksFor(classId),
   shroud = profile.shroud,
 ) {
   if (classId === 'mage') return { stats: ranks.slice(), soul: null };
   // Never copy a Necromancer rank into a Mage passive or spell.
   const stats = ranks.map(() => 0);
+  if (classId === 'ranger') {
+    // Only the shared health, armor, movement, dash and pickup passives.
+    for (const i of [3, 5, 6, 7, 22]) stats[i] = ranks[i];
+    for (const [id, index] of Object.entries(trailSlots)) stats[index] = ranks[id];
+    return { stats, ranger: ranks.slice(), soul: null };
+  }
   stats[pathPact] = ranks[9] || ranks[21];
   stats[soulPact] = ranks[15];
   return {
@@ -145,18 +160,14 @@ export function buildStats(
     soul: soulBonuses(soulPath(ranks), ranks, setCount(shroud), lanes[ranks[0] ? 0 : 2]),
   };
 }
-// Shared by the simulation and read-only previews for either class.
-export function combatLoadout(
-  classId = profile.classId,
-  ranks,
-  items = classId === 'mage' ? profile.gear : profile.shroud,
-) {
-  const { stats, soul } = buildStats(classId, ranks, items);
+// Shared by the simulation and read-only previews for every class.
+export function combatLoadout(classId = profile.classId, ranks, items = kitFor(classId)) {
+  const { stats, soul, ranger } = buildStats(classId, ranks, items);
   const gear = gearStats(items, !!soul);
   if (soul) gear.bonus[3] += soul.healing;
   const health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
-  const staff = { ...staffAttack(items, !!soul), power: heroes[classId].bolt };
-  return { stats, soul, gear, health, staff };
+  const staff = { ...staffAttack(items, gearKey(classId)), power: heroes[classId].bolt };
+  return { stats, soul, ranger, gear, health, staff };
 }
 let temporary = false;
 const freePoints = () => profile.earned - activeRanks().reduce((a, b) => a + b, 0);
@@ -174,7 +185,7 @@ function available(i, r = activeRanks(), necro = profile.classId === 'necromance
 
 function resolveLoadout(id, kind, values) {
   const necro = id === 'necromancer';
-  if (kind === 'gear') return resolveGear(values, necro ? profile.shroud : profile.gear, necro);
+  if (kind === 'gear') return resolveGear(values, kitFor(id), gearKey(id));
   const tree = trees[id].talents;
   if (!Array.isArray(values) || values.length !== tree.length) return null;
   let left = Math.min(rankCap, profile.earned);
@@ -239,11 +250,14 @@ try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
   // Older saves used the specialization as the hero and one shared Mage allocation.
   profile.classId =
-    data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
-      ? 'necromancer'
-      : 'mage';
+    data?.classId === 'ranger' || (!data?.classId && data?.hero === 'ranger')
+      ? 'ranger'
+      : data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
+        ? 'necromancer'
+        : 'mage';
   profile.ascensions = readAscensions(data, classIds);
   profile.gear = readGear(data?.gear);
+  profile.quiver = readGear(data?.quiver, 'ranger');
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
   for (const [key, tree] of Object.entries(trees)) {
@@ -256,8 +270,9 @@ try {
     if (Number.isFinite(time) && time > 0) profile.orreryBest[key] = time;
     const bestWave = data.bestWave?.[key];
     if (Number.isSafeInteger(bestWave) && bestWave > 0) profile.bestWave[key] = bestWave;
-    const ranks = key === 'mage' ? profile.ranks : profile.soulRanks;
-    const saved = key === 'mage' ? data.ranks : migrateSoul(data, lanes);
+    const ranks = ranksFor(key);
+    const saved =
+      key === 'ranger' ? data.trailRanks : key === 'mage' ? data.ranks : migrateSoul(data, lanes);
     let left = profile.earned;
     for (const i of lanes.flat()) {
       const n = saved?.[i];
@@ -289,6 +304,7 @@ try {
 if (adminMode) {
   profile.gear = legendaryGear();
   profile.shroud = legendaryGear(true);
+  profile.quiver = legendaryGear('ranger');
 }
 
 function saveProgress() {
@@ -341,7 +357,7 @@ export function reviewGear(slot = -1) {
 
 export function collectGear(rank) {
   if (adminMode) return;
-  const necro = profile.classId === 'necromancer';
+  const necro = gearKey(profile.classId);
   const gear = activeGear();
   if (game.orrery) {
     const first = milestoneLoot(gear, necro);
@@ -390,7 +406,7 @@ function recordRun(win, n) {
   }
   if (game.endless) {
     const id = profile.classId;
-    const improved = game.wave > profile.bestWave[id];
+    const improved = game.wave > (profile.bestWave[id] || 0);
     if (improved) {
       profile.bestWave[id] = game.wave;
       saveProgress();
@@ -407,7 +423,7 @@ function recordRun(win, n) {
       profile.newAscension = false;
     }
     if (milestone(game.tier) && !chestClaimed(game.region, game.tier)) {
-      game.loot.push(milestoneLoot(activeGear(), profile.classId === 'necromancer'));
+      game.loot.push(milestoneLoot(activeGear(), gearKey(profile.classId)));
       stage.claimed[profile.classId].push(game.tier);
     }
   }

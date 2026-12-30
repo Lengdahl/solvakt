@@ -81,7 +81,7 @@ function levelUp() {
       return `<button class="${spellClass(school)}" id="choice${k}">
       ${iconArt(icon)}<h3>${name}</h3>
       <small>${aspects[school]} · ${role} · ${rank === 1 ? 'Learn' : 'Rank ' + rank + '/' + max + (rank === max ? ' · Evolve' : '')}</small>
-      <span>${graveMagic[name] ? graveMagic[name].describe(evolved(player, name, graveValues(name, rank, game.soul), game.powers, rank)) : describe(rank)}</span></button>`;
+      <span>${graveMagic[name] ? graveMagic[name].describe(evolved(player, name, graveValues(name, rank, game.soul), game.powers, rank)) : describe(rank, game.ranger, game.powers)}</span></button>`;
     })
     .join('');
   panel(

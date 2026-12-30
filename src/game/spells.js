@@ -1,3 +1,4 @@
+import { updateRanger, castBriarburst } from './ranger-combat.js';
 import { updateAftershocks } from './aftershocks.js';
 import { evolved } from './evolutions.js';
 import { graveChill } from './classes.js';
@@ -86,6 +87,7 @@ function castSchool(j, target) {
 }
 
 function updateSpells(dt) {
+  if (game.ranger) return updateRanger(dt);
   const player = game.player,
     s = game.stats;
   for (let j = 0; j < 3; j++) {
@@ -188,6 +190,7 @@ function nova() {
   if (mode !== 'play' || game.player.novaCD > 0) return;
   let player = game.player;
   if (game.time < 4) game.hint = 0;
+  if (game.ranger) return castBriarburst();
   if (game.soul) return castGraveChill(player);
   player.novaCD = novaDelay(game.stats);
   player.frostTime = game.time;

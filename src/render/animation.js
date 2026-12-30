@@ -66,6 +66,7 @@ function magePose(game) {
   // The Necromancer drives the staff down and opens the free arm out to the side.
   const dread = Math.sin(PI * clamp((t - (p.dreadTime ?? -2)) / 0.72, 0, 1)) ** 0.7;
   const blink = clamp(p.dash / 0.2, 0, 1);
+  const briar = m.ranger ? sin(PI * clamp((t - (p.briarTime ?? -2)) / 0.53, 0, 1)) : 0;
   // The free arm follows the opposite foot, reversing on a backpedal.
   const swing = -run * cos(phase + 0.15 * PI) * (p.forward + 0.36 * Math.abs(p.side));
   const bob =
@@ -104,6 +105,28 @@ function magePose(game) {
       return legs[k](v, i, m.legs[k]);
     }
     let [x, y, z] = v;
+    if (m.ranger) {
+      // Pull the nock and drawing hand back together. The grip and extended
+      // arm travel on the same arc, with a short recoil on release.
+      const draw = charge + 0.38 * kick;
+      if (i >= m.staff || (i >= m.right[0] && i < m.right[1])) {
+        const grip = i >= m.staff ? 1 : clamp(-z / 0.53, 0, 1);
+        const string = i >= m.staff ? clamp((0.56 - x) / 0.68, 0, 1) : 0;
+        return body(
+          x + grip * (0.062 * kick - string * 0.12 * draw),
+          y + grip * (lift + 0.46 * briar),
+          z + grip * (0.34 * string * draw - 0.11 * charge + 0.064 * kick),
+        );
+      }
+      if (i >= m.left[0] && i < m.left[1]) {
+        const pull = clamp(-z / 0.53, 0, 1);
+        return body(
+          x - 0.12 * draw * pull,
+          y + (lift - 0.22 * briar) * pull,
+          z + (0.23 * draw + 0.064 * kick) * pull,
+        );
+      }
+    }
     if (i >= m.staff) {
       // The paired crystals orbit the focus in staff space, including during casts.
       if (i >= m.satellites) {
@@ -177,7 +200,9 @@ function magePose(game) {
     }
     return body(x, y, z);
   }
-  const [x, y, z] = body(...staff([0.713, 2.087, -0.39]));
+  const [x, y, z] = m.ranger
+    ? vertex([0.66, 1.27, -0.56], m.staff)
+    : body(...staff([0.713, 2.087, -0.39]));
   return {
     m,
     bob: bob + p.y,

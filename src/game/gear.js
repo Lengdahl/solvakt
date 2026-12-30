@@ -1,3 +1,4 @@
+import { trailMagic, hasBeast } from './ranger.js';
 import { lootOdds, titanChance } from './ascension.js';
 import { graveMagic, graveChill, shadow } from './classes.js';
 import { regions } from './constants.js';
@@ -12,10 +13,10 @@ export const qualities = ['Uncommon', 'Rare', 'Epic', 'Legendary'];
 export const aspects = ['Fire', 'Frost', 'Nature', 'Healing', 'Shadow'];
 export const dyes = ['#ff7848', '#6bdaff', '#55e599', '#f9c65e', '#d396ff'];
 export const minionDye = '#68ffcf';
-export const gearSchools = (necro) => (necro ? [0, shadow, 3] : [0, 1, 2, 3]);
+export const gearSchools = (necro) => (necro === true ? [0, shadow, 3] : [0, 1, 2, 3]);
 // The four roll codes are saved in item IDs. They are not damage schools.
 export const gearRolls = (necro) =>
-  necro ? ['Fire', 'Legion', 'Shadow', 'Healing'] : ['Fire', 'Frost', 'Nature', 'Healing'];
+  necro === true ? ['Fire', 'Legion', 'Shadow', 'Healing'] : ['Fire', 'Frost', 'Nature', 'Healing'];
 export const itemDye = (item) => (item.minionPower ? minionDye : dyes[item.aspect]);
 // Legendary items always use their strongest stats. Lower qualities still scale by island.
 const healthByTier = [5, 8, 12, 20];
@@ -95,8 +96,21 @@ for (const [region, map] of regions.entries()) {
 // Preserve each drop's identity. Former Frost rolls specialize in summons,
 // and former Nature rolls give the full Shadow bonus to all Shadow spells.
 const relics = ['Scythe', 'Diadem', 'Pauldrons', 'Ribplate', 'Shroud', 'Talons'];
-const relicId = (id, relic) => (relic ? 'h-' + id : id);
+// Preserve the two original boolean gear keys for older callers.
+export const gearKey = (id) => (id === 'ranger' ? 'ranger' : id === 'necromancer');
+const relicId = (id, relic) => (relic === 'ranger' ? 'r-' + id : relic ? 'h-' + id : id);
+const fieldKit = ['Longbow', 'Hood', 'Pinions', 'Jerkin', 'Cape', 'Bracers'];
 for (const piece of [...catalogue.values()]) {
+  const rangerId = relicId(piece.id, 'ranger');
+  catalogue.set(
+    rangerId,
+    Object.freeze({
+      ...piece,
+      id: rangerId,
+      ranger: true,
+      name: ['Torchpine', 'Snowcap', 'Wildwood', 'Honeydew'][piece.aspect] + ' ' + fieldKit[piece.slot],
+    }),
+  );
   const id = relicId(piece.id, true);
   catalogue.set(
     id,
@@ -118,7 +132,7 @@ export const setCount = (gear) => gear.worn.filter((id) => itemOf(id)?.hollow).l
 // Give these the new stats without changing IDs or awarding Hollow King pieces.
 export function classItem(id, necro) {
   const piece = itemOf(id);
-  if (!necro || !piece || piece.hollow) return piece;
+  if (necro !== true || !piece || piece.hollow || piece.ranger) return piece;
   const relic = itemOf(relicId(piece.id, true));
   return { ...relic, id: piece.id, hollow: false, inherited: true };
 }
@@ -126,12 +140,21 @@ export function classItem(id, necro) {
 export const isSummon = (name) => !!graveMagic[name]?.summon;
 export const minionBonus = (gear, source) => (isSummon(source) ? gear.minionPower || 0 : 0);
 
-// A healing or empty weapon defaults to Shadow for Soul Bolt and Fire for Foxfire Dart.
+// Healing or empty weapons use the class default of Nature, Shadow or Fire.
 export function staffAttack(gear, necro = false) {
   return boltForAspect(classItem(gear.worn[0], necro)?.aspect, necro);
 }
 
 export function boltForAspect(aspect, necro) {
+  if (necro === 'ranger') {
+    const school = aspect === 0 || aspect === 1 ? aspect : 2;
+    return {
+      school,
+      icon: [110, 111, 72][school],
+      label: ['Cinder Arrow', 'Rime Arrow', 'Yew Arrow'][school],
+      ranger: true,
+    };
+  }
   if (necro) return { school: aspect === 0 ? 0 : shadow, icon: 46, label: 'Soul Bolt', necro: true };
   const school = aspect === 1 || aspect === 2 ? aspect : schools[staffSpell];
   return { school, icon: [0, 20, 10][school], label: [staffSpell, 'Frost Dart', 'Nature Dart'][school] };
@@ -140,18 +163,25 @@ export function boltForAspect(aspect, necro) {
 export const damageSchool = (source, staff) =>
   source === staffSpell
     ? staff.school
-    : source === 'Veilstep' && staff?.necro
-      ? shadow
-      : source === graveChill.name
-        ? graveChill.school
-        : (schools[source] ?? graveMagic[source]?.school);
+    : source === 'Briarburst' || (source === 'Veilstep' && staff?.ranger)
+      ? 2
+      : source === 'Veilstep' && staff?.necro
+        ? shadow
+        : source === graveChill.name
+          ? graveChill.school
+          : (schools[source] ?? graveMagic[source]?.school ?? trailMagic[source]?.school);
 
 // A genuine Hollow King Legendary supersedes its inherited counterpart.
 // Saved outfits can still refer to the old ID after the backpack upgrades it.
+function fits(item, key) {
+  if (!item) return false;
+  if (key === 'ranger') return !!item.ranger;
+  return !item.ranger && (key === true || !item.hollow);
+}
 export function ownedItemId(id, collected, necro) {
   const item = itemOf(id);
-  if (!item || (!necro && item.hollow)) return null;
-  if (necro && item.tier === 3 && !item.hollow) {
+  if (!fits(item, necro)) return null;
+  if (necro === true && item.tier === 3 && !item.hollow) {
     const native = relicId(item.id, true);
     if (collected.has(native)) return native;
   }
@@ -160,7 +190,7 @@ export function ownedItemId(id, collected, necro) {
 
 export function readGear(data, necro = false) {
   const saved = new Set(Array.isArray(data?.owned) ? data.owned : []);
-  const valid = [...saved].map(itemOf).filter((item) => item && (necro || !item.hollow));
+  const valid = [...saved].map(itemOf).filter((item) => fits(item, necro));
   const collected = new Set(valid.map((item) => item.id));
   const currentId = (id) => ownedItemId(id, collected, necro);
   const owned = [...new Set(valid.map((item) => currentId(item.id)))];
@@ -217,6 +247,7 @@ const titanPools = new Map(
       .filter(
         (item) =>
           !item.hollow &&
+          !item.ranger &&
           item.tier === tier &&
           item.region === lastIsland &&
           poolFor(item.region, item.rank).includes(item.slot),
@@ -263,14 +294,15 @@ export function milestoneLoot(gear, necro = false, random = rand, exclude) {
 }
 
 export function gearStats(gear, necro = gear.worn.some((id) => itemOf(id)?.hollow)) {
-  const result = necro
-    ? { hp: 0, bonus: aspects.map(() => 0), minionPower: 0 }
-    : { hp: 0, bonus: [0, 0, 0, 0] };
+  const result =
+    necro === true
+      ? { hp: 0, bonus: aspects.map(() => 0), minionPower: 0 }
+      : { hp: 0, bonus: [0, 0, 0, 0] };
   for (const id of gear.worn) {
     const piece = classItem(id, necro);
     if (!piece) continue;
     result.hp += piece.hp;
-    if (necro) result.minionPower += piece.minionPower;
+    if (necro === true) result.minionPower += piece.minionPower;
     result.bonus[piece.aspect] += piece.power;
   }
   return result;
@@ -279,7 +311,12 @@ export function gearStats(gear, necro = gear.worn.some((id) => itemOf(id)?.hollo
 export function rollLoot(gear, region, rank, random = rand, necro = false, ascension = 0) {
   const pool = poolFor(region, rank);
   const missing = pool.filter(
-    (slot) => !gear.owned.some((id) => itemOf(id).slot === slot && !!itemOf(id).hollow === necro),
+    (slot) =>
+      !gear.owned.some(
+        (id) =>
+          itemOf(id).slot === slot &&
+          (necro === 'ranger' ? itemOf(id).ranger : !!itemOf(id).hollow === necro),
+      ),
   );
   const select = (items) => items[Math.floor(random() * items.length)];
   const slot = select(missing.length ? missing : pool);
@@ -302,7 +339,8 @@ export function rollLoot(gear, region, rank, random = rand, necro = false, ascen
 }
 
 // Accumulate fractional healing so even a small bonus matters for frequent small heals.
-const healingUnits = (run, base) => base * (100 + run.gear.bonus[3]);
+const healingUnits = (run, base) =>
+  base * (100 + run.gear.bonus[3] + (run.ranger?.[30] && hasBeast(run.player) ? 20 : 0));
 export const healingFor = (run, base) => healingUnits(run, base) / 100;
 // Only spell and talent heals pass a source. Crystals, level-ups and boss rewards
 // still use the same healing bonuses but stay out of the spell totals.

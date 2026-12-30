@@ -1,3 +1,4 @@
+import { trailGrants, rangerTree } from './ranger.js';
 import { heroes, shadow } from './classes.js';
 import { staffSpell, boltForAspect, readGear, staffAttack } from './gear.js';
 import { combatLoadout, profile, talents } from './progression.js';
@@ -24,10 +25,23 @@ function baseLoadout(hero) {
   const ranks = talents.map(() => 0);
   if (hero === 'gravecaller') ranks[0] = 1;
   if (hero === 'hexbinder') ranks[6] = 1;
-  return combatLoadout(hero === 'mage' ? 'mage' : 'necromancer', ranks, readGear());
+  return combatLoadout(
+    hero === 'ranger' ? 'ranger' : hero === 'mage' ? 'mage' : 'necromancer',
+    ranks,
+    readGear(),
+  );
 }
 
 function learnText(s, choice) {
+  if (s.ranger)
+    return [
+      'Equip a Torchpine Longbow.',
+      'Equip a Snowcap Longbow.',
+      'Use a Wildwood or Honeydew Longbow, or leave the weapon slot empty.',
+    ][s.school];
+  if (s.name === 'Briarburst') return 'Available from the start. Damage increases with character level.';
+  const grant = Object.keys(trailGrants).find((k) => trailGrants[k] === s.name);
+  if (grant) return 'Choose at level-up or start with it through ' + rangerTree.talents[grant][0] + '.';
   if (s.name === staffSpell)
     return (
       weapons[s.label] ??
@@ -47,10 +61,18 @@ function learnText(s, choice) {
 // target, so conditional damage stays separate from the guaranteed hit.
 export function spellIndex(classId, paused = null) {
   const mage = classId === 'mage';
-  const live = paused && (paused.hero === 'mage') === mage ? paused : null;
-  const active = mage ? 'mage' : soulPath(profile.soulRanks);
+  const ranger = classId === 'ranger';
+  const live =
+    paused &&
+    (paused.hero === 'ranger' ? 'ranger' : paused.hero === 'mage' ? 'mage' : 'necromancer') === classId
+      ? paused
+      : null;
+  const active = ranger ? 'ranger' : mage ? 'mage' : soulPath(profile.soulRanks);
   // The actual weapon only identifies which variant to mark as equipped.
-  const equippedSchool = staffAttack(mage ? profile.gear : profile.shroud, !mage).school;
+  const equippedSchool = staffAttack(
+    ranger ? profile.quiver : mage ? profile.gear : profile.shroud,
+    ranger ? 'ranger' : !mage,
+  ).school;
   const entries = new Map();
   function add(run, s, choice, path = null) {
     if (s.control === 'jump') return;
@@ -83,7 +105,7 @@ export function spellIndex(classId, paused = null) {
     }
     entries.get(key).levels.push({ slot: s, details });
   }
-  for (const hero of mage ? ['mage'] : ['gravecaller', 'hexbinder']) {
+  for (const hero of ranger ? ['ranger'] : mage ? ['mage'] : ['gravecaller', 'hexbinder']) {
     const loadout = baseLoadout(hero);
     const pool = poolForHero(hero);
     const ranks = {};
@@ -112,8 +134,11 @@ export function spellIndex(classId, paused = null) {
       }
     }
     if (hero === 'hexbinder') continue;
-    for (const school of mage ? [0, 1, 2] : [shadow, 0]) {
-      const variant = { ...run, staff: { ...boltForAspect(school, !mage), power: run.staff.power } };
+    for (const school of mage || ranger ? [0, 1, 2] : [shadow, 0]) {
+      const variant = {
+        ...run,
+        staff: { ...boltForAspect(school, ranger ? 'ranger' : !mage), power: run.staff.power },
+      };
       add(variant, spellbook(variant)[0]);
     }
   }

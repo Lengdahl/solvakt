@@ -25,7 +25,7 @@ function measures(s, normal) {
   else stat('On hit', 'Trigger');
   const range = s.range ?? s.castRange;
   if (range) stat(fmt(range) + ' m', 'Range');
-  if (s.radius && !s.range) stat(fmt(s.radius) + ' m', 'Radius');
+  if (s.radius && (!s.range || s.icon >= 72)) stat(fmt(s.radius) + ' m', 'Radius');
   return values.join('');
 }
 
@@ -66,7 +66,7 @@ export function openSpellbook(back, paused = null) {
   $('overlay').scrollTop = 0;
   panel.innerHTML = `<header class="bookHead"><h2><svg aria-hidden="true"><use href="#book"/></svg> Spellbook</h2>
   <div class="bookClasses" role="group" aria-label="Browse class">
-  <button data-class="mage">Star Mage</button><button data-class="necromancer">Necromancer</button></div>
+  <button data-class="mage">Star Mage</button><button data-class="necromancer">Necromancer</button><button data-class="ranger">Ranger</button></div>
   <button id="leaveBook">‹ ${paused ? 'Pause' : 'Atlas'}</button></header>
   <div class="bookPages">
     <section class="bookIndex" aria-label="Spells"><div id="bookSchools" role="group" aria-label="Filter by school or healing"></div>

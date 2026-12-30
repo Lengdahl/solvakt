@@ -1,6 +1,6 @@
 import { graveChill } from './classes.js';
 import { frozenBonus, talentBonus, thornPower } from './balance.js';
-import { damageSchool, minionBonus } from './gear.js';
+import { damageSchool, minionBonus, staffSpell } from './gear.js';
 import { playTone } from '../core/audio.js';
 import { TAU, cos, dist, rand, sin } from '../core/math.js';
 import { game, hint } from '../core/session.js';
@@ -44,6 +44,8 @@ export function damageFor(run, amount, source, target) {
   // One additive gear multiplier, including secondary strikes and spell previews.
   if (school != null) amount *= 1 + (run.gear.bonus[school] + minionBonus(run.gear, source)) / 100;
   if (target) {
+    if (target.markUntil > run.time && source !== 'Briarburst') amount *= 1 + target.markBonus / 100;
+    if (run.ranger?.[13] && source === staffSpell && target.type >= 2) amount *= 1.35;
     if (target.dreadUntil > run.time && source !== graveChill.name) amount *= 1 + graveChill.bonus / 100;
     if (
       source === 'Marrow Spike' &&
@@ -97,12 +99,15 @@ function hit(f, amount, source, secondary = false) {
 function hurt(n) {
   let player = game.player;
   if (player.immune > 0) return;
-  if (game.boneShield || (game.powers?.shelter && game.time >= game.wardReady)) {
+  if (
+    game.boneShield ||
+    ((game.powers?.shelter || game.powers?.pineguard) && game.time >= game.wardReady)
+  ) {
     game.boneShield = false;
     game.wardReady = game.time + 18;
     player.immune = 0.78;
     ripple(player, 2.5, game.soul ? '#cb89ff' : '#ffce67');
-    hint((game.soul ? 'Ossuary' : 'Amber Heart') + ' · Blocked', 1.2);
+    hint((game.ranger ? 'Pine Resin' : game.soul ? 'Ossuary' : 'Amber Heart') + ' · Blocked', 1.2);
     return;
   }
   if (game.soul?.ossify && game.foes.some((f) => targetable(f) && dist(f, player) <= 3)) n *= 0.85;

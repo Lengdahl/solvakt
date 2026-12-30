@@ -14,6 +14,7 @@ import {
   dyes,
   damageSchool,
   gearStats,
+  gearKey,
   staffAttack,
   staffSpell,
   itemOf,
@@ -97,18 +98,18 @@ function setProgress(gear) {
     .join('')}</div>`;
 }
 function stats(gear) {
-  const { stats, soul } = buildStats();
+  const { stats, soul, ranger } = buildStats();
   const { hp, bonus, minionPower } = gearStats(gear, !!soul);
   const indices = gearSchools(!!soul);
   if (soul) bonus[3] += soul.healing;
-  const staff = staffAttack(gear, !!soul);
+  const staff = staffAttack(gear, gearKey(profile.classId));
   const fixed = Object.keys(schools).filter(
     (name) =>
       !upgrades.some((spell) => spell.name === name) &&
       (!soul || !['Winter Bell', 'Ash Altar', 'Snow Dance', 'Thorn Knot'].includes(name)),
   );
   const sources = [
-    ...fixed,
+    ...(ranger ? [staffSpell, 'Veilstep', 'Briarburst'] : fixed),
     ...(soul ? [graveChill.name] : []),
     ...poolForHero(profile.hero)
       .filter((spell) => spell.damaging)
@@ -116,7 +117,7 @@ function stats(gear) {
   ];
   const totals = indices.map((i) => [aspects[i], bonus[i], dyes[i]]);
   if (soul) totals.push(['Minion Power', minionPower, minionDye]);
-  const defaultSchool = soul ? 'Shadow' : 'Fire';
+  const defaultSchool = ranger ? 'Nature' : soul ? 'Shadow' : 'Fire';
   const summons = soul
     ? `<div class="minionGuide">
     <strong>Summon damage from gear</strong>
@@ -128,7 +129,7 @@ function stats(gear) {
   return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${totals.map(([name, value, color]) => `<div style="--dye:${color}">${name}<b>+${value}%</b></div>`).join('')}</div>
   <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
   ${summons}
-  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your bolts. A Healing weapon or an empty slot gives them ${defaultSchool} damage.</p>${indices
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your ${ranger ? 'arrows' : 'bolts'}. A Healing weapon or an empty slot gives them ${defaultSchool} damage.</p>${indices
     .map(
       (i) =>
         `<p><b>${aspects[i]}</b> · ${
@@ -143,10 +144,10 @@ function stats(gear) {
     .join('')}</details>`;
 }
 
-function presets(gear, sets, necro) {
+function presets(gear, sets, key) {
   return `<div class="testSets" role="group" aria-label="Legendary gear presets">
     <strong>Legendary sets</strong>
-    ${['Mixed', ...gearRolls(necro)]
+    ${['Mixed', ...gearRolls(key)]
       .map((name, i) => {
         const ids = sets[i];
         const active = ids.every((id, slot) => gear.worn[slot] === id);
@@ -163,8 +164,9 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
   const fresh = new Set(gear.unseen);
   const freshSlots = new Set(gear.unseen.map((id) => itemOf(id).slot));
   const necro = profile.classId === 'necromancer';
+  const key = gearKey(profile.classId);
   const sets = adminMode
-    ? [legendarySet(null, necro), ...gearRolls(necro).map((_, i) => legendarySet(i, necro))]
+    ? [legendarySet(null, key), ...gearRolls(key).map((_, i) => legendarySet(i, key))]
     : [];
   const angle = { value: -0.24 };
   let filter = itemOf(initial)?.slot ?? -1;
@@ -183,12 +185,12 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       const item = equippedItem(gear.worn[i]);
       const isNew = freshSlots.has(i);
       return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected${isNew ? ' · New gear' : ''}">
-        ${gearIcon(i, item)}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${isNew ? '<i class="freshSlot"></i>' : !item && counts[i] ? '<i></i>' : ''}</button>`;
+        ${gearIcon(i, item, profile.classId === 'ranger')}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${isNew ? '<i class="freshSlot"></i>' : !item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
       <div class="gearActions">${loadoutButton}<button id="leaveGear">‹ ${returnLabel}</button></div></header>
-      ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets, necro) : ''}
+      ${necro ? setProgress(gear) : ''}${adminMode ? presets(gear, sets, key) : ''}
       <div class="gearBook">
       <section class="outfit" aria-label="Equipped gear">
         <div class="fitting"><div class="rail">${rail.slice(0, 3).join('')}</div>
@@ -204,7 +206,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map((item) => gearRow(item, fresh.has(item.id)))
         .join('')}
-      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3)}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3, null, key === 'ranger')}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;

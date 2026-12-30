@@ -31,7 +31,7 @@ beforeEach(() => {
   changeMode('play');
   profile.clears.fill(true);
   profile.classId = 'mage';
-  profile.orreryBest = { mage: 0, necromancer: 0 };
+  profile.orreryBest = { mage: 0, necromancer: 0, ranger: 0 };
   profile.gear = readGear();
   profile.shroud = readGear();
 });
@@ -224,7 +224,7 @@ test('existing Titan saves unlock the Orrery and retain both class records acros
   t.after(() => delete globalThis.localStorage);
   const old = await import('../src/game/progression.js?beforeOrrery');
   assert.ok(old.openRegion(orrery));
-  assert.deepEqual(old.profile.orreryBest, { mage: 0, necromancer: 0 });
+  assert.deepEqual(old.profile.orreryBest, { mage: 0, necromancer: 0, ranger: 0 });
   old.profile.map = orrery;
   fight(3);
   game.time = 102.4;
@@ -234,7 +234,7 @@ test('existing Titan saves unlock the Orrery and retain both class records acros
   old.recordRun(true, 100);
   const reloaded = await import('../src/game/progression.js?afterOrrery');
   assert.equal(reloaded.profile.map, orrery);
-  assert.deepEqual(reloaded.profile.orreryBest, { mage: 102.4, necromancer: 97.3 });
+  assert.deepEqual(reloaded.profile.orreryBest, { mage: 102.4, necromancer: 97.3, ranger: 0 });
   assert.equal(reloaded.profile.scores[finale], 1234);
 });
 

@@ -1,3 +1,4 @@
+import { outfit } from './ranger.js';
 import { deathCowl, boneFocus, hollowScythe, skull } from './undead.js';
 import { headdress } from './aspects.js';
 import { cloak, coronet, focus, gauntlet, pauldrons, vestments } from './regalia.js';
@@ -6,7 +7,7 @@ import { PI, cos, sin } from '../../core/math.js';
 import { model, pillar, red, section, stone } from '../geometry.js';
 
 function wizard(worn = [], hero = 'mage') {
-  const necro = hero !== 'mage';
+  const necro = hero !== 'mage' && hero !== 'ranger';
   const silk = necro
       ? hero === 'necromancer'
         ? '#243e68'
@@ -67,6 +68,7 @@ function wizard(worn = [], hero = 'mage') {
     m.legs.push(leg);
   }
   m.body = m.p.length;
+  if (hero === 'ranger') return outfit(m, items);
   // Layered split robe, belt, back panel and star embroidery.
   pillar(m, 0, hem, 0.035, 0.65, 0.49, 0.263, navy, 20, 0.87);
   pillar(m, 0, hem + 0.09, 0.035, 0.6, 0.482, 0.27, fabric(3, silk), 20, 0.87);

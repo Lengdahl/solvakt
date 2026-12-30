@@ -345,7 +345,11 @@ export function objectiveCue(t) {
     extra = ' ' + Math.round(count * t.progress) + '/' + count;
   } else if (!['dash', 'freeze'].includes(t.kind)) extra = ' ' + Math.floor(100 * t.progress) + '%';
   return (
-    (game?.soul && t.kind === 'freeze' ? 'Use Grave Chill near the kite' : t.cue) +
+    (game?.ranger && t.kind === 'freeze'
+      ? 'Use Briarburst near the kite'
+      : game?.soul && t.kind === 'freeze'
+        ? 'Use Grave Chill near the kite'
+        : t.cue) +
     extra +
     ' · ' +
     Math.ceil(t.duration - t.time) +

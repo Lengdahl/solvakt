@@ -1,3 +1,4 @@
+import { drawRanger } from './ranger-effects.js';
 import { drawGraveMagic, drawFamiliars, drawSoulBolt, drawSoulImpact } from './necromancer-effects.js';
 import { meteorCore } from '../game/balance.js';
 import { PI, TAU, clamp, cos, hyp, sin } from '../core/math.js';
@@ -322,8 +323,10 @@ function drawMagic(game, pose) {
       );
     }
   }
+  if (game.ranger) drawRanger(game, bolt);
   if (game.soul) drawFamiliars(game);
   for (let b of shots) {
+    if (b.arrow) continue;
     if (!b.trail.length) continue;
     if (game.soul) {
       drawSoulBolt(b, t, game.staff.school);
