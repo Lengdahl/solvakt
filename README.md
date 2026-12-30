@@ -183,11 +183,15 @@ At maximum rank, choose one of two evolutions for the rest of the run. There are
 
 ### Learning spells
 
-Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle already granted by Pacts take one slot each. Staff attacks, manual abilities, passive talents and ultimates are separate. An upgrade never uses another slot.
+Every class gets **two rerolls per run**. Press **R** or tap **Reroll** on a level-up screen. You can spend both at once or save one for later. Rerolls prioritize spells you haven't seen at this level. If only four or five are eligible, some cards stay. The button is disabled when all remaining options are visible. Endless mastery uses the same two rerolls. Evolution choices and boss duel setup already show all available options.
 
-A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing, mobility or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, levels continue with normal level healing and no selection screen.
+Choose up to **five spells per run**. Ashwing, Jade Tithe and Rime Needle already granted by Pacts take one slot each. Basic attacks, manual abilities, passive talents and ultimates are separate. An upgrade never uses another slot.
+
+A fresh mage sees one spell from each school. While slots remain, the draw offers an upgrade, a new damage spell and a new healing, mobility or control spell whenever available. You can choose any mix. The fifth spell locks your selection for the run, and subsequent draws only upgrade those five. Once all five reach maximum rank, island levels continue with normal level healing and no selection screen.
 
 The bottom action bar shows your current spells, ranks and cooldowns. Hover over an icon or focus it with Tab to inspect it. On touchscreens, tap an automatic spell to open or close its details. Holding a manual control shows its details after it fires.
+
+Ranger tooltips compare regular and critical damage, show totals for both wolves or all waves and pulses, and show healing in green. Level-up cards include your current gear and talents in the next rank’s numbers. The Spellbook always shows base values.
 
 Necromancer tooltips show healing in green and identify bonuses from talents, gear and the Hollow King set. Grave Guard shows damage per skeleton and for a full volley. Withering Hex shows damage per pulse and the total for one foe if every pulse lands. The totals use unrounded damage before target-specific modifiers.
 
@@ -273,6 +277,7 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 | Dash | Shift | Veilstep |
 | Class ability | Q | Winter Bell, Grave Chill or Briarburst |
 | Change view | C or scroll to zoom | Pause menu |
+| Reroll level-up choices | R | Reroll button |
 | Pause | Esc or P | Pause button |
 
 The staff targets enemies automatically. Time jumps to clear ground eruptions and low shockwaves. You can steer, cast, and dash while airborne. Open the pause menu to switch graphics between Auto, HD, and Lite.

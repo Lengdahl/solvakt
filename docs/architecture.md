@@ -12,7 +12,13 @@
 
 Game time is measured in seconds. Each frame advances at most 90 ms, divided into simulation steps no longer than 1/45 second. Pausing or choosing an upgrade freezes the simulation. Use game time for cooldowns and spell animations so they freeze together.
 
+## Level-up choices
+
+[Run setup](../src/game/run.js) initializes `game.rerolls` once. [The draft](../src/game/upgrades.js) keeps the eligible spells and previous offers for one level. A reroll changes only the choices and remaining count. [The level-up screen](../src/ui/level-up.js) awards XP progress, healing and talent points once, then redraws just the cards and count. Evolution choices are separate.
+
 ## Spellbook
+
+[Ranger metrics](../src/ui/ranger-metrics.js) format values from the same spell and damage calculations for level-up cards, action bar tooltips and base previews. The 4 × 4 Ranger sprite sheet is mapped in [ranger-art.js](../src/ui/ranger-art.js).
 
 [The spell index](../src/game/spell-index.js) builds read-only previews for [the Spellbook](../src/ui/spellbook.js) using empty equipment and only the ranks needed to access each spell. It uses the same [slots and damage calculations](../src/game/spellbook.js) as the action bar. Passing a null target keeps conditional damage separate. Both views use character level 1 and base HP. During a pause, learned ranks determine the initial selection. Equipped weapons only mark the active bolt variant. Closing that view returns to the pause panel.
 

@@ -1,3 +1,4 @@
+import { rangerMetrics } from './ranger-metrics.js';
 import { evolutions } from '../game/evolutions.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
@@ -13,7 +14,10 @@ function measures(s, normal) {
   function stat(n, label) {
     values.push(`<div><strong>${n}</strong>${label}</div>`);
   }
-  if (s.speed) {
+  if (s.ranger) {
+    for (const [value, label] of rangerMetrics(s, normal))
+      stat(value, label.startsWith('damage') || label.startsWith('HP') ? 'Base ' + label : label);
+  } else if (s.speed) {
     stat('+' + s.speed + '%', 'Movement speed');
     stat(fmt(s.duration) + 's', 'Duration');
   } else {
@@ -25,15 +29,15 @@ function measures(s, normal) {
   else stat('On hit', 'Trigger');
   const range = s.range ?? s.castRange;
   if (range) stat(fmt(range) + ' m', 'Range');
-  if (s.radius && (!s.range || s.icon >= 72)) stat(fmt(s.radius) + ' m', 'Radius');
+  if (s.radius && (s.ranger ? !!(s.control || s.hits) : !s.range)) stat(fmt(s.radius) + ' m', 'Radius');
   return values.join('');
 }
 
 export function spellPage(entry, rank) {
   const { slot: s, details: d } = entry.levels[rank - 1];
   const control = s.control ? (touch ? 'Tap' : s.kind) : s.kind === 'Passive' ? 'Passive' : 'Auto';
-  const tags = [aspects[s.school], entry.role, control === entry.role ? null : control].filter(Boolean);
-  if (entry.path) tags.push(heroes[entry.path].title);
+  const tags = new Set([aspects[s.school], entry.role, control].filter(Boolean));
+  if (entry.path) tags.add(heroes[entry.path].title);
   const title = entry.locked
     ? 'Path required'
     : entry.equipped
@@ -48,7 +52,7 @@ export function spellPage(entry, rank) {
       : '';
   return `<div class="bookSigil">${iconArt(s.icon)}</div>
   <h3>${entry.name}</h3>
-  <div class="bookType">${tags.join(' · ')}</div>
+  <div class="bookType">${[...tags].join(' · ')}</div>
   ${ranks}
   <div class="bookValues">${measures(s, d.normal)}</div>
   <p>${s.text}</p>

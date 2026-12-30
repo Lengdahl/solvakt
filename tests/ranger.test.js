@@ -255,3 +255,57 @@ test('Sunfalcon still bursts on nearby enemies when an arrow kills its target du
   updateRanger(0.01);
   assert.equal(other.hp, 471);
 });
+
+test('painted Ranger tips show critical damage, companion totals, healing and speed', () => {
+  const p = setup([0, 4, 18, 30]);
+  Object.assign(p.spellRanks, { Duskfang: 4, 'Fern Balm': 2, 'Gale Skates': 1, 'Adder Kiss': 4 });
+  p.evolutions.Duskfang = 'trailA';
+  p.evolutions['Adder Kiss'] = 'trailB';
+  game.gear.bonus[2] = 25;
+  game.gear.bonus[3] = 30;
+  const slots = spellbook(game);
+  const tip = (name) =>
+    tipContent(
+      game,
+      slots.find((s) => s.name === name),
+    );
+  assert.match(tip(staffSpell), /19.6<\/b> damage per arrow/);
+  assert.match(tip(staffSpell), /39.2<\/b> critical hit/);
+  assert.match(tip('Duskfang'), /36.75<\/b> damage per bite/);
+  assert.match(tip('Duskfang'), /73.5<\/b> both wolves/);
+  assert.match(tip('Duskfang'), /1.5 HP per bite/);
+  assert.match(tip('Duskfang'), /Wild Call/);
+  assert.match(tip('Adder Kiss'), /262.5<\/b> all 7 pulses/);
+  assert.match(tip('Fern Balm'), /18<\/b> HP over 3s/);
+  assert.match(tip('Gale Skates'), /28%<\/b> movement speed/);
+  assert.doesNotMatch(tip('Gale Skates'), /damage/);
+  for (const s of slots.filter((s) => s.ranger)) assert.match(tip(s.name), /paint rangerSpell/);
+});
+
+test('level-up previews apply gear and talents while the Ranger spellbook stays unbuffed', async () => {
+  const { rangerOffer } = await import('../src/ui/ranger-metrics.js');
+  const { spellPage } = await import('../src/ui/spellbook.js');
+  const p = setup([4]);
+  game.gear.bonus[2] = 25;
+  const wolf = trailSkills.find((s) => s.name === 'Duskfang');
+  assert.match(rangerOffer(game, wolf, 1), /19.6 damage per bite/);
+  assert.equal(p.spellRanks.Duskfang, 0);
+  const index = spellIndex('ranger', game);
+  const pages = index.filter((e) => e.name !== 'Veilstep');
+  assert.equal(pages.length, 13);
+  assert.equal(new Set(pages.map((e) => e.icon)).size, 13);
+  for (const e of pages)
+    for (let rank = 1; rank <= e.levels.length; rank++) {
+      const html = spellPage(e, rank);
+      assert.match(html, /paint rangerSpell/);
+      assert.doesNotMatch(html, /undefined|NaN|Infinity|Wild Call|Nature gear|Healing · Healing/);
+    }
+  const page = spellPage(
+    pages.find((e) => e.name === 'Duskfang'),
+    1,
+  );
+  assert.match(page, /14<\/strong>Base damage per bite/);
+  assert.match(page, /Moon Whistle/);
+  assert.doesNotMatch(page, /Longbow/);
+  assert.doesNotMatch(page, /volley/);
+});

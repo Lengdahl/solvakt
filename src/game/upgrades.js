@@ -7,6 +7,7 @@ import { schools } from './gear.js';
 import { iconOf, spellName, spellIds } from './progression.js';
 
 export const spellLimit = 5;
+export const rerollsPerRun = 2;
 // Support spells have a school for the draft, without receiving a damage bonus.
 const supportSchools = { Windstride: 1, 'Spirit Bloom': 2 };
 const utility = {
@@ -139,7 +140,7 @@ export function startingRanks(stats, hero) {
               ? stats[pathPact] || 0
               : s.talent == null
                 ? 0
-                : stats[s.talent],
+                : (stats[s.talent] ?? 0),
     ]),
   );
 }
@@ -184,10 +185,15 @@ function canLearn(ranks, spell, full) {
   return rank < spell.max && (rank > 0 || !full);
 }
 
-export function spellChoices(ranks) {
+function eligibleSpells(ranks) {
+  const full = learnedSpells(ranks).length >= spellLimit;
+  return poolForRanks(ranks).filter((s) => canLearn(ranks, s, full));
+}
+
+export function spellChoices(ranks, pool = eligibleSpells(ranks)) {
   const count = learnedSpells(ranks).length;
   const available = poolForRanks(ranks);
-  const pool = available.filter((s) => canLearn(ranks, s, count >= spellLimit));
+  pool = pool.slice();
   const choices = [];
   function take(options) {
     if (!options.length) return;
@@ -227,19 +233,63 @@ export function learnSpell(player, spell) {
   return true;
 }
 
-export function masteryChoices(player, spells) {
+function eligibleMasteries(player, spells) {
   if (
     !player.mastery ||
     spells.length !== spellLimit ||
     spells.some((s) => player.spellRanks[s.name] !== s.max)
   )
     return [];
-  const pool = spells.filter((s) => (player.mastery[s.name] ?? 0) < masteryCap);
+  return spells.filter((s) => (player.mastery[s.name] ?? 0) < masteryCap);
+}
+
+export function masteryChoices(player, spells) {
+  const pool = eligibleMasteries(player, spells);
+  return sample(pool, 3);
+}
+
+function sample(pool, limit) {
   const choices = [];
-  while (pool.length && choices.length < 3) {
+  while (pool.length && choices.length < limit) {
     const spell = pick(pool);
     choices.push(spell);
     pool.splice(pool.indexOf(spell), 1);
   }
   return choices;
+}
+
+// The pool belongs to this level. Only the two rerolls persist between drafts.
+export function levelDraft(run) {
+  const player = run.player,
+    ranks = player.spellRanks;
+  const learned = learnedSpells(ranks);
+  const spells = eligibleSpells(ranks);
+  const mastery = run.endless && spells.length === 0;
+  const pool = mastery ? eligibleMasteries(player, learned) : spells;
+  const draw = (options) => (mastery ? sample(options.slice(), 3) : spellChoices(ranks, options));
+  let choices = draw(pool);
+  const seen = new Set(choices);
+  return {
+    learned,
+    mastery,
+    get choices() {
+      return choices;
+    },
+    get canReroll() {
+      return run.rerolls > 0 && pool.length > choices.length;
+    },
+    reroll() {
+      if (!this.canReroll) return false;
+      // Show every unseen option before revisiting earlier offers. Only keep
+      // a current card if fewer than three alternatives are eligible.
+      const next = draw(pool.filter((s) => !seen.has(s)));
+      const older = pool.filter((s) => seen.has(s) && !choices.includes(s));
+      next.push(...sample(older, choices.length - next.length));
+      next.push(...sample(choices.slice(), choices.length - next.length));
+      choices = next;
+      for (const spell of choices) seen.add(spell);
+      run.rerolls--;
+      return true;
+    },
+  };
 }

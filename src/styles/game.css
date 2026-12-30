@@ -739,3 +739,84 @@ h1 {
     padding: 10px;
   }
 }
+
+/* Keep the remaining rerolls beside the five slots while the cards change. */
+#panel .rangerOffer b {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 5px;
+  color: #ffdf9a;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+  #panel .rangerOffer b {
+    font-size: 14px;
+    margin-bottom: 1px;
+  }
+}
+.draftTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 32px);
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.draftTools .runSlots {
+  margin: 0;
+}
+#panel #reroll {
+  min-height: 42px;
+  padding: 7px 12px;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid #c09d67;
+  border-radius: 5px;
+  background: linear-gradient(#2c465c, #102338);
+  color: #fff0c8;
+}
+#reroll svg {
+  width: 19px;
+  height: 19px;
+  color: #ffcb78;
+}
+#panel #reroll b {
+  font-size: 14px;
+  padding-left: 8px;
+  border-left: 1px solid #ffdc914d;
+}
+#reroll kbd {
+  font: 600 12px DM;
+  padding: 1px 5px;
+  border: 1px solid #9faab5a3;
+  background: #061322b8;
+  border-radius: 4px;
+}
+#panel #reroll:disabled {
+  opacity: 0.64;
+  cursor: default;
+  border-color: #7890a6;
+}
+#reroll:enabled:hover svg {
+  transform: rotate(45deg);
+  transition: transform 0.18s;
+}
+@media (pointer: coarse), (max-width: 620px) {
+  #reroll kbd {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .draftTools {
+    gap: 12px;
+    margin-top: 8px;
+  }
+  #panel #reroll {
+    min-height: 40px;
+    padding: 6px 15px;
+  }
+  #panel.cards .draftTools + .choices {
+    margin-top: 12px;
+  }
+}

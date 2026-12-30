@@ -84,7 +84,7 @@ export const trailSkills = [
     1,
     'Pierce',
     (r) => ({ power: 23 + 18 * r, delay: 4 - 0.35 * r, width: 0.62, unit: 'per foe' }),
-    () => 'Fire through the strongest foe, piercing every enemy in the line.',
+    () => 'Aim at the strongest foe in range. Pierce every enemy along a 16 m line.',
     [
       ['Ice Spine', 'Deal 40% more damage.'],
       ['Wide Orbit', 'Double the width and fire 25% more often.'],
@@ -96,7 +96,10 @@ export const trailSkills = [
     2,
     'Companion',
     (r) => ({ power: 7 + 7 * r, delay: 1.55 - 0.1 * r, pace: 7.8, unit: 'per bite' }),
-    () => 'A wolf hunts the strongest nearby foe and bites in melee.',
+    (v) =>
+      v.count > 1
+        ? 'Two wolves hunt the strongest foe and bite at close range.'
+        : 'A wolf chases the strongest foe and bites at close range.',
     [
       ['Packmate', 'Call a second wolf. Each wolf deals 75% of normal bite damage.'],
       ['Grey Giant', 'Your wolf grows larger and bites all enemies within 2.5 m of its target.'],
@@ -109,9 +112,9 @@ export const trailSkills = [
     'Trap',
     (r) => ({ power: 18 + 16 * r, delay: 5 - 0.4 * r, radius: 2.75, hold: 1.5, unit: 'per foe' }),
     (v) =>
-      'Arm a trap under the strongest foe. It bursts on contact or after 3s, rooting foes for ' +
+      'Trap the strongest foe’s position. Each trap bursts on contact or after 3s and roots enemies for ' +
       v.hold +
-      's. Bosses resist long roots.',
+      's. Bosses break free sooner.',
     [
       ['Bramble Patch', 'Increase blast radius by 60% and root for 3s.'],
       ['Burr Storm', 'Fire two traps in quick succession, each at 75% power.'],
@@ -123,7 +126,7 @@ export const trailSkills = [
     0,
     'Companion',
     (r) => ({ power: 15 + 14 * r, delay: 4.4 - 0.35 * r, radius: 2.5, unit: 'per foe' }),
-    () => 'A falcon circles you, then dives onto the strongest foe in a burst of fire.',
+    () => 'Your falcon dives at the strongest foe, burning every enemy in the blast.',
     [
       ['Solar Dive', 'Deal 45% more damage.'],
       ['Fireflight', 'Double the blast radius and shorten the interval by 15%.'],
@@ -267,6 +270,7 @@ export function briarburst(level, r = [], powers = {}) {
   return {
     name: 'Briarburst',
     icon: 109,
+    ranger: true,
     school: 2,
     control: 'nova',
     kind: 'Q',

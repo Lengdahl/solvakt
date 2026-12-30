@@ -1,4 +1,12 @@
-import { trailMagic, trailValues, trailRange, bowStats, briarburst, hasBeast } from './ranger.js';
+import {
+  rangerTree,
+  trailMagic,
+  trailValues,
+  trailRange,
+  bowStats,
+  briarburst,
+  hasBeast,
+} from './ranger.js';
 import { evolution, evolved } from './evolutions.js';
 import { graveMagic, graveValues, graveChill } from './classes.js';
 import { dist } from '../core/math.js';
@@ -38,9 +46,9 @@ function runSpell(s, p, stats, rank, soul, powers, ranger) {
   const path = p.evolutions?.[name];
   if (ranger) {
     const v = evolved(p, name, trailValues(name, rank, ranger, powers, p), powers);
-    const { pace, ...values } = v;
     return {
-      ...values,
+      ...v,
+      ranger: true,
       remaining: () => p.cooldowns[name] ?? 0,
       text: trailMagic[name].tip(v),
       range: s.damaging ? trailRange : undefined,
@@ -165,6 +173,8 @@ export function spellbook(run) {
       range,
       power,
       delay,
+      crit,
+      mult,
       unit: 'per arrow',
       text:
         'Shoot the strongest foe. Bosses take priority. ' +
@@ -322,6 +332,67 @@ export function previewTarget(run) {
   return closest;
 }
 
+// Keep applied talents distinct from conditional effects and Legendary powers.
+function rangerBonuses({ ranger: r, player }, s) {
+  const result = [];
+  const add = (id, value = '') => {
+    if (r[id]) result.push(value + rangerTree.talents[id][0]);
+  };
+  switch (s.name) {
+    case staffSpell:
+      add(0, '+' + 12 * r[0] + '% ');
+      add(1);
+      add(2);
+      add(10);
+      add(12);
+      if (hasBeast(player)) add(20);
+      break;
+    case 'Comet Shaft':
+      add(11);
+      break;
+    case 'Sunfalcon':
+    case 'Duskfang':
+      add(4, '+' + 12 * r[4] + '% ');
+      add(29);
+      if (s.name === 'Sunfalcon') {
+        add(16);
+        add(19);
+      } else {
+        add(17);
+        add(18);
+      }
+      break;
+    case 'Thistle Mine':
+      add(23);
+      break;
+    case 'Adder Kiss':
+      add(8);
+      add(25);
+      break;
+    case 'Briarburst':
+      add(24);
+      add(26);
+      add(31);
+      add(32);
+      break;
+    case 'Veilstep':
+      add(7);
+      break;
+  }
+  return result;
+}
+
+// A level-up card previews the offered rank with the current build. It has
+// no particular target and never modifies a player's active spell ranks.
+export function rangerPreview(run, spell, rank) {
+  const slot = {
+    name: spell.name,
+    school: spell.school,
+    ...runSpell(spell, run.player, run.stats, rank, null, run.powers, run.ranger),
+  };
+  return { slot, normal: spellDetails(run, slot, null).normal };
+}
+
 export function spellDetails(
   run,
   s,
@@ -358,7 +429,7 @@ export function spellDetails(
           }[s.name],
       );
     if (stats[25] && s.freezes) modifiers.push('+50% Thin Ice');
-    if (s.hits && s.name !== 'Withering Hex')
+    if (s.hits && !s.ranger && s.name !== 'Withering Hex')
       notes.push(formatValue(normal * s.hits) + ' if all ' + s.hits + ' hits land');
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
@@ -367,13 +438,7 @@ export function spellDetails(
       if (s.name === staffSpell && run.ranger[13]) conditions.push('+35% vs heavy foes and bosses');
       if (target?.markUntil > run.time && s.name !== 'Briarburst')
         notes.push('Briarburst · +' + target.markBonus + '% damage');
-      if (s.radius && !s.control) notes.push(formatValue(s.radius) + ' m radius');
-      if (s.name === 'Duskfang' && s.count > 1)
-        notes.push(formatValue(normal * s.count) + ' damage if both wolves bite');
-      if (s.name === 'Flint Fan' && s.evolution?.id === 'trailB')
-        notes.push(formatValue(normal * 2) + ' damage to the first target');
-      if (s.name === staffSpell && run.ranger[0])
-        modifiers.push('+' + run.ranger[0] * 12 + '% Yew Core');
+      modifiers.push(...rangerBonuses(run, s));
       if (
         run.ranger[30] &&
         hasBeast(run.player) &&
@@ -404,7 +469,7 @@ export function spellDetails(
       healing = `+${formatValue(healingFor(run, 1))} HP per damaging volley`;
     if (s.name === 'Withering Hex')
       healing = `+${formatValue(healingFor(run, s.heals))} HP once per damaging pulse`;
-    else if (s.name === 'Soul Rend')
+    else if (s.name === 'Soul Rend' || (s.name === 'Briarburst' && s.heals))
       healing = `+${formatValue(healingFor(run, s.heals))} HP per foe · ${formatValue(healingFor(run, s.heals * s.targets))} HP max`;
     else if (s.heals)
       notes.push(
@@ -423,7 +488,7 @@ export function spellDetails(
   }
   if (s.heals) {
     const normal = healingFor(run, s.heals);
-    notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
+    if (!s.ranger) notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
     if (run.ranger?.[30] && hasBeast(run.player)) modifiers.push('+20% Nest Song');
     if (gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
     return { normal, amount: normal, notes, modifiers, conditions: [] };

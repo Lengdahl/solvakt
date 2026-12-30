@@ -1,3 +1,4 @@
+import { rangerMetrics } from './ranger-metrics.js';
 import { masteryStep } from '../game/endless.js';
 import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
@@ -40,12 +41,19 @@ function soulMetrics(s, normal) {
     if (s.name === 'Grave Guard' && s.count > 1) values.push(stat(fmt(normal * s.count), 'full volley'));
     if (s.name === 'Withering Hex') values.push(stat(fmt(normal * s.hits), 'per foe · all pulses'));
   }
-  return `<div class="soulMetrics">${values.join('')}</div>`;
+  return `<div class="spellMetrics">${values.join('')}</div>`;
 }
 
 export function tipContent(run, s) {
   const { normal, amount, target, notes, modifiers, conditions, healing } = spellDetails(run, s);
   const soulArt = run.soul && s.icon >= 36;
+  const rangerArt = run.ranger && s.ranger;
+  const headerStyle = rangerArt
+    ? ' class="detailedTip rangerTip"'
+    : soulArt
+      ? ' class="detailedTip soulTip"'
+      : '';
+  const stats = rangerArt ? rangerMetrics(s, normal) : null;
   const title = [
     aspects[s.school],
     s.range ? fmt(s.range) + ' m' : s.control && s.radius ? fmt(s.radius) + ' m' : null,
@@ -56,20 +64,25 @@ export function tipContent(run, s) {
     .join(' · ');
   const metric = s.power ? 'damage' : 'HP';
   const lines = [
-    `<header${soulArt ? ' class="soulTip"' : ''}>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.label ?? s.name}</strong><small>${title}</small></div>
+    `<header${headerStyle}>${s.icon == null ? jumpArt : iconArt(s.icon)}<div><strong>${s.label ?? s.name}</strong><small>${title}</small></div>
     <b>${s.delay ? fmt(s.delay) + 's' : 'On hit'}</b></header>`,
-    soulArt
-      ? soulMetrics(s, normal)
-      : normal != null
-        ? `<div class="spellPower"><b>${fmt(normal)}</b> ${metric} ${s.unit}</div>`
-        : '',
+    stats
+      ? `<div class="spellMetrics${s.heals && !s.power ? ' healingMetrics' : ''}">${stats.map(([value, label]) => `<span><b>${value}</b> ${label}</span>`).join('')}</div>`
+      : soulArt
+        ? soulMetrics(s, normal)
+        : normal != null
+          ? `<div class="spellPower"><b>${fmt(normal)}</b> ${metric} ${s.unit}</div>`
+          : '',
     target ? `<div class="targetPower">${fmt(amount)} ${metric} vs ${target}</div>` : '',
     healing ? `<div class="spellHeal">${healing}</div>` : '',
     s.masteryRank
       ? `<div class="powerNote">Mastery ${s.masteryRank} · +${s.masteryRank * masteryStep}% cast speed</div>`
       : '',
     ...notes.map((n) => `<div class="spellNote">${n}</div>`),
-    `<p>${s.text}</p>`,
+    `<p>${rangerArt && s.speed ? 'Activates while running. Dash speed stays the same.' : s.text}</p>`,
+    rangerArt && s.radius && (s.hits || (s.name === 'Thistle Mine' && s.evolution?.id === 'trailB'))
+      ? `<div class="spellNote">${fmt(s.radius)} m radius</div>`
+      : '',
     s.evolution ? `<div class="powerNote">✦ <b>${s.evolution.name}</b> · ${s.evolution.text}</div>` : '',
     ...(s.powers ?? []).map((v) => `<div class="powerNote"><b>${v.name}</b> · ${v.text}</div>`),
     modifiers.length

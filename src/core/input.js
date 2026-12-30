@@ -121,6 +121,10 @@ function bindInput({ jump, dash, nova, menu, pause, switchView, redraw }) {
       }
       return;
     }
+    if (mode === 'level' && code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      $('reroll')?.click();
+      return;
+    }
     if (mode === 'level' && /^Digit[1-3]$/.test(code) && !e.repeat) {
       $('choice' + (Number(e.key) - 1))?.click();
       return;

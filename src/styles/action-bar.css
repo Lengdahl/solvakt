@@ -209,7 +209,7 @@
   margin-top: 2px;
 }
 /* Keep the same school colors, title and anchored panel as the Mage. */
-#spellTip:has(.soulTip) {
+#spellTip:has(.detailedTip) {
   background:
     radial-gradient(
       ellipse at top left,
@@ -218,22 +218,34 @@
     ),
     linear-gradient(135deg, #15192cfb, #080f1cfc);
 }
-#spellTip .soulTip i {
+#spellTip:has(.rangerTip) {
+  background:
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--tone) 17%, transparent),
+      transparent 74%
+    ),
+    linear-gradient(135deg, #10262efc, #060f1cfb);
+}
+#spellTip .healingMetrics b {
+  color: #81f1c0;
+}
+#spellTip .detailedTip i {
   width: 46px;
   height: 46px;
   box-shadow:
     0 0 0 1px #030816,
     0 2px 9px #0008;
 }
-#spellTip .soulTip strong {
+#spellTip .detailedTip strong {
   display: block;
   margin-bottom: 3px;
 }
-#spellTip .soulTip b {
+#spellTip .detailedTip b {
   font-size: 15px;
   color: #ffe8ac;
 }
-.soulMetrics {
+.spellMetrics {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -243,18 +255,18 @@
   color: #e6ecfa;
   font-size: 13px;
 }
-.soulMetrics span {
+.spellMetrics span {
   padding-left: 7px;
 }
-.soulMetrics span:nth-child(2) {
+.spellMetrics span:nth-child(2) {
   border-left: 1px solid #d6bd8559;
   padding-left: 12px;
 }
-.soulMetrics span:has(+ span) b,
-.soulMetrics span + span b {
+.spellMetrics span:has(+ span) b,
+.spellMetrics span + span b {
   display: block;
 }
-.soulMetrics b {
+.spellMetrics b {
   color: #ffdd85;
   font: 700 20px/1.1 DM;
   margin-right: 3px;
@@ -264,36 +276,36 @@
   margin-top: 5px;
   font-weight: 700;
 }
-#spellTip .soulTip ~ .spellMods {
+#spellTip .detailedTip ~ .spellMods {
   color: #b6d2fb;
   font-size: 13px;
 }
-#spellTip .soulTip ~ .spellMods span {
+#spellTip .detailedTip ~ .spellMods span {
   white-space: nowrap;
 }
-#spellTip .soulTip ~ .spellConditions {
+#spellTip .detailedTip ~ .spellConditions {
   color: #ffcb86;
 }
 @media (max-height: 540px) {
-  #spellTip .soulTip i {
+  #spellTip .detailedTip i {
     width: 34px;
     height: 34px;
   }
-  #spellTip .soulTip strong {
+  #spellTip .detailedTip strong {
     font-size: 15px;
     margin-bottom: 0;
   }
-  .soulMetrics {
+  .spellMetrics {
     padding: 3px 0;
     font-size: 12px;
   }
-  .soulMetrics b {
+  .spellMetrics b {
     font-size: 16px;
   }
   .spellHeal {
     margin-top: 2px;
   }
-  #spellTip .soulTip ~ .spellMods {
+  #spellTip .detailedTip ~ .spellMods {
     font-size: 12px;
   }
 }
@@ -407,13 +419,13 @@
 }
 
 @media (max-height: 400px) and (min-width: 560px) {
-  #spellTip:has(.soulTip) {
+  #spellTip:has(.detailedTip) {
     --tip-width: min(440px, calc(100vw - 24px));
   }
-  #spellTip .soulMetrics b {
+  #spellTip .spellMetrics b {
     display: inline;
   }
-  #spellTip .soulTip ~ .spellMods {
+  #spellTip .detailedTip ~ .spellMods {
     margin-top: 2px;
     padding-top: 2px;
   }

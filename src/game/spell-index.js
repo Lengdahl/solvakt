@@ -33,7 +33,7 @@ function baseLoadout(hero) {
 }
 
 function learnText(s, choice) {
-  if (s.ranger)
+  if (s.ranger && s.name === staffSpell)
     return [
       'Equip a Torchpine Longbow.',
       'Equip a Snowcap Longbow.',

@@ -308,6 +308,10 @@
   --glow: #108959;
   --fog: #13ac7433;
 }
+.paint.rangerSpell {
+  background-image: url(../../assets/images/ranger.webp);
+  background-size: 400% 400%;
+}
 .paint.rangerArt {
   display: grid;
   place-items: center;

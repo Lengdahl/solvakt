@@ -9,7 +9,7 @@ import { startBoss } from './encounters.js';
 import { spawn } from './enemies.js';
 import { profile, playableTier, activeGear, combatLoadout } from './progression.js';
 import { prepareMagic } from './spells.js';
-import { startingRanks, duelRanks } from './upgrades.js';
+import { startingRanks, duelRanks, rerollsPerRun } from './upgrades.js';
 
 function beginRun(destination, selection, requestedTier = 0) {
   const survival = destination === endless;
@@ -35,6 +35,7 @@ function beginRun(destination, selection, requestedTier = 0) {
     hint: 0,
     stats,
     earned: 0,
+    rerolls: rerollsPerRun,
     time: 0,
     nextStorm: 11,
     kills: 0,
