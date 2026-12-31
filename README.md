@@ -21,6 +21,8 @@ All classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities 
 
 ### Ranger skill tree
 
+Hover over a talent or focus it with the keyboard to preview its effect and requirements. Tap or click to keep the details open below the tree. Talents with two ranks show how the next point changes the bonus. Starting spells show their base damage and cooldown at rank 1.
+
 Spend up to 18 points across three paths. With two points, learn Yew Core and Star Nock for piercing arrows or Hide Vest and Moon Whistle to bring a wolf on every run. Starting skills count toward the five slots.
 
 | Path | Playstyle | Starting talent | Ultimate |

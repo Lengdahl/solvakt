@@ -312,22 +312,62 @@
   background-image: url(../../assets/images/ranger.webp);
   background-size: 400% 400%;
 }
-.paint.rangerArt {
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse at 47% 54%, var(--shine) -45%, var(--deep) 26%, #050e20 76%);
-  overflow: hidden;
-}
-.paint.rangerArt svg {
-  position: static;
-  width: 96%;
-  height: 96%;
-  fill: #fff6d8;
-  stroke: none;
-  filter: drop-shadow(0 1px 2px #04172d) drop-shadow(0 0 2px var(--shine));
+.paint.rangerTalent {
+  background-image: url(../../assets/images/ranger-talents.webp);
+  background-size: 500% 500%;
 }
 @media (max-width: 375px), (orientation: landscape) and (max-width: 700px) and (max-height: 520px) {
   .heroOptions small {
     display: none;
   }
+}
+
+.rangerTree .rankStats {
+  color: var(--hue);
+  margin-top: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.talentTip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  width: min(315px, calc(100vw - 24px));
+  padding: 14px 15px;
+  border: 1px solid #d5b27b;
+  border-top: 2px solid var(--hue);
+  border-radius: 6px;
+  background: linear-gradient(125deg, #162e41fc, #081324fc 76%);
+  box-shadow:
+    inset 0 0 0 2px #07111f,
+    0 8px 26px #000b;
+  text-align: left;
+  line-height: 1.36;
+}
+.talentTip .paint {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--hue);
+  box-shadow: 0 0 12px var(--fog);
+  border-radius: 5px;
+  margin-right: 12px;
+  float: left;
+}
+.talentTip .meta {
+  letter-spacing: 0.06em;
+}
+.talentTip h3 {
+  color: var(--gold);
+  font-size: 20px;
+  margin: 4px 0 12px;
+}
+.talentTip .effect {
+  clear: both;
+  padding-top: 10px;
+  border-top: 1px solid #d8c5a03b;
+}
+.talentTip .condition {
+  padding-top: 9px;
+  margin-top: 9px;
+  border-top: 1px solid #d8c5a03b;
 }

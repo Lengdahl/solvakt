@@ -309,3 +309,38 @@ test('level-up previews apply gear and talents while the Ranger spellbook stays 
   assert.doesNotMatch(page, /Longbow/);
   assert.doesNotMatch(page, /volley/);
 });
+
+test('all 33 Ranger talents use distinct painted icons with valid sprite coordinates', async () => {
+  const { rangerIcon } = await import('../src/ui/ranger-art.js');
+  const icons = rangerTree.icons.map(rangerIcon);
+  assert.equal(icons.length, rangerTree.talents.length);
+  assert.equal(new Set(icons).size, 33);
+  for (const [i, html] of icons.entries()) {
+    assert.match(html, /class="paint ranger(Spell|Talent)"/, rangerTree.talents[i][0]);
+    assert.doesNotMatch(html, /<svg|undefined|NaN|position:-/);
+    const [, x, y] = html.match(/background-position:([\d.]+)% ([\d.]+)%/);
+    assert.ok(+x <= 100 && +y <= 100);
+  }
+  for (const [id, name] of [
+    [9, 'Comet Shaft'],
+    [15, 'Duskfang'],
+    [21, 'Thistle Mine'],
+  ])
+    assert.equal(rangerTree.icons[id], trailSkills.find((s) => s.name === name).icon);
+});
+
+test('Ranger talent details compare ranks and show unmodified starting spell values', async () => {
+  const { rangerTalentStats } = await import('../src/ui/ranger-metrics.js');
+  for (const [id, [, , max]] of rangerTree.talents.entries()) {
+    if (max !== 2) continue;
+    assert.match(rangerTalentStats(id, 0), /^Next rank/);
+    assert.match(rangerTalentStats(id, 1), /^Current .* · Next rank /);
+    assert.doesNotMatch(rangerTalentStats(id, max), /Next|undefined|NaN/);
+  }
+  assert.match(rangerTalentStats(0, 1), /12%.*24%/);
+  assert.match(rangerTalentStats(1, 1), /18% base crit chance.*26% base crit chance/);
+  assert.match(rangerTalentStats(7, 1), /2.85s cooldown.*2.6s cooldown/);
+  assert.match(rangerTalentStats(9, 0), /41 base damage per foe · 3.65s/);
+  assert.match(rangerTalentStats(15, 1), /14 base damage per bite · 1.45s/);
+  assert.match(rangerTalentStats(21, 0), /34 base damage per foe · 4.6s/);
+});

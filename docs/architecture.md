@@ -18,7 +18,7 @@ Game time is measured in seconds. Each frame advances at most 90 ms, divided int
 
 ## Spellbook
 
-[Ranger metrics](../src/ui/ranger-metrics.js) format values from the same spell and damage calculations for level-up cards, action bar tooltips and base previews. The 4 × 4 Ranger sprite sheet is mapped in [ranger-art.js](../src/ui/ranger-art.js).
+[Ranger metrics](../src/ui/ranger-metrics.js) format values for talent previews, level-up cards, action bar tooltips and the spellbook. The Ranger’s 4 × 4 spell sheet and 5 × 5 talent sheet are mapped in [ranger-art.js](../src/ui/ranger-art.js).
 
 [The spell index](../src/game/spell-index.js) builds read-only previews for [the Spellbook](../src/ui/spellbook.js) using empty equipment and only the ranks needed to access each spell. It uses the same [slots and damage calculations](../src/game/spellbook.js) as the action bar. Passing a null target keeps conditional damage separate. Both views use character level 1 and base HP. During a pause, learned ranks determine the initial selection. Equipped weapons only mark the active bolt variant. Closing that view returns to the pause panel.
 

@@ -1,4 +1,29 @@
 import { formatValue as fmt, rangerPreview } from '../game/spellbook.js';
+import { bowStats, trailGrants, trailValues, rangerTree } from '../game/ranger.js';
+import { dashDelay } from '../game/balance.js';
+
+// Show the contribution of the selected talent, independent of gear or run buffs.
+const rankBonus = {
+  0: (n) => '+' + 12 * n + '% damage',
+  1: (n) => bowStats({ 1: n }, { spellRanks: {} }).crit + '% base crit chance',
+  3: (n) => '+' + 15 * n + ' HP',
+  4: (n) => '+' + 12 * n + '% damage',
+  6: (n) => '+' + 6 * n + '% speed',
+  7: (n) => fmt(dashDelay({ 7: n, 24: 0 })) + 's cooldown',
+};
+
+export function rangerTalentStats(id, rank) {
+  const spell = trailGrants[id];
+  if (spell) {
+    const { power, unit, delay } = trailValues(spell, 1);
+    return `Rank 1 · ${fmt(power)} base damage ${unit} · ${fmt(delay)}s cooldown`;
+  }
+  const bonus = rankBonus[id];
+  if (!bonus) return '';
+  const current = rank ? 'Current ' + bonus(rank) : '';
+  const next = rank < rangerTree.talents[id][2] ? 'Next rank ' + bonus(rank + 1) : '';
+  return [current, next].filter(Boolean).join(' · ');
+}
 
 // Totals use full precision, including the per-wolf penalty from Packmate.
 // Values are per enemy unless explicitly labelled as a volley.

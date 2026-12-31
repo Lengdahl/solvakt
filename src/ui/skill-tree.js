@@ -1,3 +1,4 @@
+import { rangerTalentStats } from './ranger-metrics.js';
 import { trailGrants } from '../game/ranger.js';
 import { soulGrants } from '../game/soul-tree.js';
 import { heroes, graveMagic, graveChill } from '../game/classes.js';
@@ -77,7 +78,52 @@ function talentStatus(i) {
   return freePoints() ? 'Costs 1 skill point.' : 'Earn more points during a run.';
 }
 
-function skillLane(j, selected) {
+// One description drives the selected talent, its hover preview and screen readers.
+function talentInfo(i) {
+  const [name, desc, max] = activeTree().talents[i];
+  const r = activeRanks()[i],
+    s = slotOf(i);
+  const necro = profile.classId === 'necromancer';
+  const type =
+    necro && (i === 0 || i === 6)
+      ? 'Path talent'
+      : s > 8
+        ? 'Ultimate upgrade'
+        : s === 8
+          ? 'Ultimate'
+          : s === 2
+            ? 'Starting spell'
+            : s >= 6
+              ? necro
+                ? 'Choice'
+                : 'Specialization'
+              : 'Passive';
+
+  const grant = s === 2 ? grantName(i) : null;
+  const stats = profile.classId === 'ranger' ? rangerTalentStats(i, r) : '';
+  const status = talentStatus(i);
+  const meta = type + ' · Rank ' + r + ' / ' + max;
+  const label = [
+    name + '.',
+    meta + '.',
+    grant && 'Start each run with ' + grant + '.',
+    desc,
+    stats && stats + '.',
+    status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const effect = (grant ? 'Start each run with <b>' + grant + '</b>. ' : '') + desc;
+  const html = `${iconArt(treeIcon(i))}
+    <div><div class="meta">${meta}</div><h3>${name}</h3>
+      <div class="effect">${effect}</div>
+      ${stats ? '<div class="rankStats">' + stats + '</div>' : ''}
+      <div class="condition">${status}</div>
+    </div>`;
+  return { label, html };
+}
+
+function skillLane(j, selected, info) {
   const { talents, paths } = activeTree();
   const ids = lanes[j],
     r = activeRanks();
@@ -85,7 +131,7 @@ function skillLane(j, selected) {
     nodes = '';
   ids.forEach((i, k) => {
     const [x, y] = spots[k],
-      [name, desc, max] = talents[i];
+      [name, , max] = talents[i];
     for (let parent of links[k]) {
       const [px, py] = spots[parent];
       const state = r[ids[parent]] ? (r[i] ? 'lit' : available(i) ? 'open' : '') : '';
@@ -103,17 +149,6 @@ function skillLane(j, selected) {
         '"/>';
     }
     const state = r[i] ? 'learned' : available(i) ? 'ready' : 'sealed';
-    let label =
-      name +
-      (k === 2 ? ' grants ' + grantName(i) : '') +
-      ' ' +
-      r[i] +
-      ' of ' +
-      max +
-      '. ' +
-      desc +
-      ' ' +
-      talentStatus(i);
     nodes +=
       '<button id="node' +
       i +
@@ -123,7 +158,7 @@ function skillLane(j, selected) {
       '" aria-pressed="' +
       (selected === i) +
       '" aria-label="' +
-      label +
+      info[i].label +
       '" style="left:' +
       x +
       '%;top:' +
@@ -154,6 +189,49 @@ function skillLane(j, selected) {
   );
 }
 
+// Hovering never changes which talent the Learn and Refund buttons affect.
+// Touch uses the same content in the persistent panel after a tap.
+function bindTalentTips(info) {
+  const panel = $('panel');
+  const tip = document.createElement('div');
+  tip.hidden = true;
+  tip.setAttribute('role', 'tooltip');
+  panel.append(tip);
+  const hide = () => (tip.hidden = true);
+  info.forEach(({ html }, i) => {
+    const node = $('node' + i);
+    function show() {
+      tip.className = 'talentTip school' + branchOf(i);
+      tip.innerHTML = html;
+      tip.hidden = false;
+      const bounds = panel.getBoundingClientRect();
+      const rect = node.firstElementChild.getBoundingClientRect();
+      const { width, height } = tip.getBoundingClientRect();
+      let left = rect.right + width + 24 <= innerWidth ? rect.right + 12 : rect.left - width - 12;
+      let top = rect.top + (rect.height - height) / 2;
+      if (left < 8) {
+        left = (innerWidth - width) / 2;
+        top = rect.top > height + 16 ? rect.top - height - 8 : rect.bottom + 28;
+      }
+      tip.style.left = left - bounds.left + 'px';
+      tip.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) - bounds.top + 'px';
+    }
+    node.onpointerenter = (event) => {
+      if (event.pointerType === 'mouse') show();
+    };
+    node.onfocus = () => {
+      if (node.matches(':focus-visible')) show();
+    };
+    node.onpointerleave = node.onblur = hide;
+    node.onkeydown = (event) => {
+      if (event.key === 'Escape' && !tip.hidden) {
+        hide();
+        event.stopPropagation();
+      }
+    };
+  });
+}
+
 function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) {
   const { talents, paths } = activeTree();
   const necro = profile.classId === 'necromancer';
@@ -168,23 +246,9 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   $('panel').className =
     'talentBook' + (ranger ? ' rangerTree' : necro ? ' soulTree ' + profile.hero : '');
   const j = branchOf(i),
-    s = slotOf(i),
-    [name, desc, max] = talents[i],
+    max = talents[i][2],
     r = activeRanks()[i];
-  const type =
-    necro && (i === 0 || i === 6)
-      ? 'Path talent'
-      : s > 8
-        ? 'Ultimate upgrade'
-        : s === 8
-          ? 'Ultimate'
-          : s === 2
-            ? 'Starting spell'
-            : s >= 6
-              ? necro
-                ? 'Choice'
-                : 'Specialization'
-              : 'Passive';
+  const info = talents.map((_, k) => talentInfo(k));
   const tabs = paths
     .map(
       (path, k) =>
@@ -202,25 +266,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     )
     .join('');
   const learn = available(i) && r < max && freePoints() > 0;
-  const details =
-    '<div class="detail school' +
-    j +
-    '" aria-live="polite">' +
-    iconArt(treeIcon(i)) +
-    '<div><div class="meta">' +
-    type +
-    ' · Rank ' +
-    r +
-    ' / ' +
-    max +
-    '</div><h3>' +
-    name +
-    '</h3><div class="effect">' +
-    (s === 2 ? 'Start each run with <b>' + grantName(i) + '</b>. ' : '') +
-    desc +
-    '</div><div class="condition">' +
-    talentStatus(i) +
-    '</div></div></div>';
+  const details = `<div class="detail school${j}" aria-live="polite">${info[i].html}</div>`;
   const actions =
     '<div class="edits"><button class="learn" id="learn" ' +
     (learn ? '' : 'disabled') +
@@ -234,7 +280,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     (ranger ? 'Ranger' : necro ? 'Necromancer' : 'Skill Tree') +
     '</h2><button id="choose">Atlas</button></header>';
   const spent = profile.earned - freePoints();
-  const info = `<div class="ledger">
+  const ledger = `<div class="ledger">
     <b aria-live="polite">✦ ${freePoints()} available</b>
     <span>${profile.earned} / ${rankCap} earned</span>
     <div class="treeActions">${loadoutButton}<button id="refundAll" ${spent || undoRefund ? '' : 'disabled'}
@@ -245,12 +291,12 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     '<nav>' +
     tabs +
     '</nav><div class="groves">' +
-    lanes.map((_, k) => skillLane(k, i)).join('') +
+    lanes.map((_, k) => skillLane(k, i, info)).join('') +
     '</div>';
   $('panel').innerHTML =
     heading +
     spec +
-    info +
+    ledger +
     body +
     '<footer>' +
     details +
@@ -275,6 +321,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   };
   paths.forEach((_, k) => ($('path' + k).onclick = () => skillMenu(lanes[k][0], undoRefund)));
   talents.forEach((_, k) => ($('node' + k).onclick = () => select(k)));
+  if (ranger) bindTalentTips(info);
   $('learn').onclick = () => {
     if (spend(i)) {
       enableAudio();
