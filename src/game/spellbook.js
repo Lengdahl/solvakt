@@ -35,10 +35,19 @@ import {
 import { damageFor, strongest, bossMultiplier, targetable } from './combat.js';
 import { airTime } from './constants.js';
 import { aspects, healingFor, damageSchool, minionBonus, staffSpell } from './gear.js';
-import { iconOf, lanes, talents, spellIds, spellName } from './progression.js';
+import { combatLoadout, iconOf, lanes, talents, spellIds, spellName } from './progression.js';
 import { learnedSpells } from './upgrades.js';
 
 export const formatValue = (n) => String(Math.round(n * 100 + 1e-8) / 100);
+
+// Compare a bow with the current armor and talents, without equipping it.
+// As in the action bar, a normal hit excludes critical and target-specific bonuses.
+export function bowPreview(weapon, worn, ranks) {
+  const loadout = combatLoadout('ranger', ranks, { worn: [weapon, ...worn.slice(1)] });
+  const { power } = bowStats(loadout.ranger, { spellRanks: {} });
+  const { icon, school } = loadout.staff;
+  return { icon, school, normal: damageFor(loadout, power, staffSpell) };
+}
 
 // Each timer reads simulation time directly. No UI clock to drift during pauses or level-ups.
 function runSpell(s, p, stats, rank, soul, powers, ranger) {
@@ -177,7 +186,7 @@ export function spellbook(run) {
       mult,
       unit: 'per arrow',
       text:
-        'Shoot the strongest foe. Bosses take priority. ' +
+        `Deal ${aspects[run.staff.school]} damage to the strongest foe. Bosses take priority. ` +
         crit +
         '% chance to deal ' +
         mult +

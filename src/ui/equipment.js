@@ -33,11 +33,18 @@ import {
   toggleGear,
 } from '../game/progression.js';
 import { portrait } from '../render/portrait.js';
+import { bowPreview } from '../game/spellbook.js';
 import { gearIcon, itemInfo } from './gear-art.js';
 import { setMode, storageNote } from './panels.js';
 import { loadoutButton, openLoadouts } from './loadouts.js';
 
 const equippedItem = (id) => classItem(id, profile.classId === 'necromancer');
+
+function itemDetails(item) {
+  const arrow =
+    item.ranger && item.slot === 0 ? bowPreview(item.id, activeGear().worn, profile.trailRanks) : null;
+  return itemInfo(item, arrow);
+}
 
 function changes(item, old) {
   if (!old || item.id === old.id) return '';
@@ -66,7 +73,7 @@ function gearRow(item, isNew) {
   return `<div class="gearRow q${item.tier}${equipped ? ' equipped' : ''}">
     ${gearIcon(item.slot, item)}
     <div><small>${isNew ? newLabel : ''}${qualities[item.tier]} · ${slots[item.slot]} · ${origin}</small>
-    ${itemInfo(item)}${changes(item, old)}</div>
+    ${itemDetails(item)}${changes(item, old)}</div>
     <button data-item="${item.id}" aria-label="${action} ${item.name} · ${qualities[item.tier]} · ${origin}">${action}</button></div>`;
 }
 
@@ -262,7 +269,7 @@ export function runLoot(loot) {
     .map(({ id, duplicate, source, bonus }) => {
       const item = itemOf(id);
       return `<button class="lootRow q${item.tier}" data-loot="${id}">${gearIcon(item.slot, item)}
-    <div><small>${!duplicate && activeGear().unseen.includes(id) ? newLabel : ''}${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemInfo(item)}</div>
+    <div><small>${!duplicate && activeGear().unseen.includes(id) ? newLabel : ''}${source ?? item.boss} · ${bonus ? 'Bonus · ' : ''}${qualities[item.tier]}</small>${itemDetails(item)}</div>
     <span>${activeGear().worn.includes(id) ? 'Equipped' : duplicate ? 'Owned' : 'View'} ›</span></button>`;
     })
     .join('')}</section>`;

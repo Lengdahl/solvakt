@@ -415,6 +415,19 @@
   line-height: 1.3;
   color: #f2eee4;
 }
+.itemInfo .bowHit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 14px;
+}
+.bowHit .paint {
+  width: 21px;
+  height: 21px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
 .gearRow .gearDiff {
   display: flex;
   gap: 7px;

@@ -13,7 +13,8 @@ import {
   legendarySet,
 } from '../src/game/gear.js';
 import { spellIndex } from '../src/game/spell-index.js';
-import { spellbook, spellDetails } from '../src/game/spellbook.js';
+import { bowPreview, formatValue, spellbook, spellDetails } from '../src/game/spellbook.js';
+import { itemInfo } from '../src/ui/gear-art.js';
 import { tipContent } from '../src/ui/action-bar.js';
 import { damageRows } from '../src/ui/damage-report.js';
 import { learnSpell, learnedSpells, spellChoices, duelRanks } from '../src/game/upgrades.js';
@@ -141,6 +142,53 @@ test('arrows lock onto the strongest target at range, with independent critical 
   assert.equal(near.hp, 500);
   assert.ok(damageRows(game).some((row) => row.name === 'Yew Arrow' && row.value === sum));
 });
+// Mixed armor grants +7% Fire, +11% Frost and +16% Nature. Only the matching
+// bonus should stack with the bow on normal, Echo String and Second String shots.
+for (const [roll, element, label, bonus] of [
+  [0, 'Fire', 'Cinder Arrow', 32],
+  [1, 'Frost', 'Rime Arrow', 36],
+  [2, 'Nature', 'Yew Arrow', 41],
+  [3, 'Nature', 'Yew Arrow', 16],
+  [null, 'Nature', 'Yew Arrow', 16],
+]) {
+  const weapon = roll == null ? null : legendarySet(roll, 'ranger')[0];
+  test((itemOf(weapon)?.name ?? 'Empty bow slot') + ' matches gear preview, hits and results', () => {
+    const worn = [weapon, 'r-0-0-0-0-0', 'r-0-1-2-1-1', 'r-0-2-4-2-2'];
+    const p = setup([0, 14], 0, readGear({ owned: worn, worn }, 'ranger'));
+    const f = target(-4);
+    const expected = 14 * 1.12 * (1 + bonus / 100);
+    const previous = [legendarySet(roll === 0 ? 1 : 0, 'ranger')[0], ...worn.slice(1)];
+    const preview = bowPreview(weapon, Object.freeze(previous), profile.trailRanks);
+    assert.equal(preview.normal, expected);
+    if (weapon) {
+      const card = itemInfo(itemOf(weapon), preview);
+      assert.ok(card.includes(`${formatValue(expected)} ${element} damage per arrow`));
+    }
+    const slot = spellbook(game)[0];
+    assert.equal(slot.label, label);
+    assert.equal(slot.icon, preview.icon);
+    assert.equal(spellDetails(game, slot, null).normal, expected);
+    const tip = tipContent(game, slot);
+    assert.ok(tip.includes(`Deal ${element} damage`));
+    assert.ok(tip.includes(`+${bonus}% ${element} gear`));
+    p.casts = 11;
+    p.cd = 0;
+    autoAttack(1 / 60);
+    assert.equal(game.shots.length, weapon ? 3 : 2);
+    const total = game.shots.reduce(
+      (sum, shot, i) => sum + expected * [1, 0.7, 0.65][i] * (shot.critical ? 2 : 1),
+      0,
+    );
+    for (let frame = 0; frame < 60 && game.shots.length; frame++) {
+      game.time += 1 / 60;
+      updateShots(1 / 60);
+      game.shots = game.shots.filter((shot) => shot.life > 0);
+    }
+    assert.ok(Math.abs(f.max - f.hp - total) < 1e-8);
+    assert.ok(Math.abs(damageRows(game).find((row) => row.name === label).value - total) < 1e-8);
+  });
+}
+
 test('Briarburst interrupts the kite, roots and marks only enemies inside its radius', () => {
   const p = setup([24, 26, 31]);
   const f = target(-6);

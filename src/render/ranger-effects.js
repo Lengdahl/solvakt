@@ -57,14 +57,15 @@ function arrows(game, bolt) {
       dy = (y - y0) / d,
       dz = (z - z0) / d;
     const at = (s, h = 0) => [x + dx * s + dz * h, y + dy * s, z + dz * s - dx * h];
-    const c = b.critical ? '#ffc348' : bolt.core;
-    strand(b.trail, c, 0.039, 0.47, true);
-    strand([at(-0.96), at(0.06)], c, 0.052);
+    // Keep the bow's element visible on crits, with gold only on the glint.
+    strand(b.trail, bolt.halo, 0.092, 0.58, true);
+    strand(b.trail, bolt.core, 0.043, 0.7, true);
+    strand([at(-0.96), at(0.06)], bolt.core, 0.052);
     for (const k of [-1, 1]) {
       facet(at(0.15), at(-0.23, 0.119 * k), at(-0.13), bolt.edge, 1);
-      facet(at(-0.6), at(-0.97, 0.112 * k), at(-0.88), c, 0.86);
+      facet(at(-0.6), at(-0.97, 0.112 * k), at(-0.88), bolt.core, 0.86);
     }
-    glint(at(0), b.critical ? 0.36 : 0.128, c, 1, 0.75);
+    glint(at(0), b.critical ? 0.36 : 0.128, b.critical ? '#ffc348' : bolt.edge, 1, 0.75);
   }
 }
 function brambles(e, u) {

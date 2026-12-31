@@ -1,5 +1,7 @@
 import { legendaryPower } from '../game/legendary.js';
-import { aspects, itemDye, minionDye, qualities } from '../game/gear.js';
+import { aspects, dyes, itemDye, minionDye, qualities } from '../game/gear.js';
+import { formatValue } from '../game/spellbook.js';
+import { rangerIcon } from './ranger-art.js';
 
 // Silhouette and engraved trim for each of the six equipment slots.
 const glyphs = [
@@ -100,9 +102,15 @@ export function gearIcon(slot, item, ranger = item?.ranger) {
   const gem = item ? itemDye(item) : '#8ba1b5';
   return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }
-export function itemInfo(item) {
+export function itemInfo(item, arrow = null) {
   const power = legendaryPower(item);
-  return `<span class="itemInfo"><strong>${item.name}</strong>${item.hollow ? '<small class="setName">Hollow King · Necromancer</small>' : item.inherited ? '<small>Inherited · No set bonus</small>' : ''}<span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span>${item.minionPower ? `<span style="color:${minionDye}">+${item.minionPower}% Minion Power</span>` : ''}${power ? `<span class="powerNote">✦ <b>${power.name}</b> · ${power.text}</span>` : ''}</span>`;
+  const shot = arrow
+    ? `<span class="bowHit" style="color:${dyes[arrow.school]}">${rangerIcon(arrow.icon)}${formatValue(arrow.normal)} ${aspects[arrow.school]} damage per arrow</span>`
+    : '';
+  return `<span class="itemInfo"><strong>${item.name}</strong>${item.hollow ? '<small class="setName">Hollow King · Necromancer</small>' : item.inherited ? '<small>Inherited · No set bonus</small>' : ''}
+    <span>+${item.hp} HP · +${item.power}% ${aspects[item.aspect]}${item.aspect === 3 ? '' : ' damage'}</span>
+    ${shot}${item.minionPower ? `<span style="color:${minionDye}">+${item.minionPower}% Minion Power</span>` : ''}
+    ${power ? `<span class="powerNote">✦ <b>${power.name}</b> · ${power.text}</span>` : ''}</span>`;
 }
 export function lootLabel(item, duplicate) {
   return `<span class="lootLabel q${item.tier}">${gearIcon(item.slot, item)}<span>${qualities[item.tier]} · ${item.name}<small>${duplicate ? 'Already owned' : 'Added to Gear'}</small></span></span>`;
