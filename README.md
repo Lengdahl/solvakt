@@ -119,6 +119,8 @@ Defeat the Prism Titan once with any class, then select **Challenges → Endless
 
 ### Ascension
 
+Before Ascension unlocks, tap the **ⓘ** beside its lock above an island or Skyvault. The window shows how many islands you have cleared, which one to clear next and where to find the Prism Titan.
+
 Defeat the Prism Titan once to unlock **Ascension** above the name of each island and Skyvault. Existing Titan clears count. Select a tier to see its hazards, guaranteed quality and exact Legendary odds. You can preview locked tiers and replay lower tiers. Each clear unlocks the next tier on that stage for **all classes**. For example, clear tier 3 with Star Mage and you can go straight to tier 4 with Necromancer. Existing saves keep the highest clear across classes on each stage. Standard is always available.
 
 | Tier | Added challenge | Legendary chance per island boss | Titan bonus chance |

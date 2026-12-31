@@ -1,5 +1,5 @@
 import { endless } from '../game/endless.js';
-import { tierMenu, chosenTier } from './ascension.js';
+import { tierMenu, chosenTier, lockedAscension, showAscensionGuide } from './ascension.js';
 import { heroes } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
@@ -8,6 +8,7 @@ import { stages, regions, finale, orrery, orreryStage, waveCount } from '../game
 import {
   adminMode,
   ascended,
+  unlockedTier,
   pendingTier,
   bestTier,
   activeGear,
@@ -80,7 +81,8 @@ function showMap(i, remember = false) {
   $('region' + i).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('scenery').className = r.art || 'shrine';
   const tier = chosenTier(i);
-  const canAscend = i !== endless && i !== orrery && ascended() && !locked;
+  const canAscend = unlockedTier(i) > 0;
+  const showLock = i !== endless && i !== orrery && !canAscend;
   const pending = pendingTier(i);
   const selector = canAscend
     ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
@@ -95,10 +97,12 @@ function showMap(i, remember = false) {
         : i === finale
           ? 'Boss duel'
           : `${waveCount} waves · ${r.bosses.length} bosses`;
+  const labels = [showLock && lockedAscension(), selector, format].filter(Boolean);
   $('mapDetails').innerHTML = `
-    <div class="eyebrow">${selector ? selector + '<i></i>' : ''}${format}</div>
+    <div class="eyebrow">${labels.join('<i></i>')}</div>
     <h2>${r.name}</h2><p>${r.info}${i === finale && !ascended() ? ' Unlock Ascension, the Orrery and Endless.' : ''}</p>${stageStats(i)}`;
   if (canAscend) $('ascend').onclick = () => tierMenu(i, menu);
+  if (showLock) $('ascendInfo').onclick = showAscensionGuide;
   if (adminMode) {
     $('leaveTest').onclick = () => {
       const url = new URL(location.href);

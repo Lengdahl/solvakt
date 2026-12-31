@@ -1,5 +1,5 @@
 import { $ } from '../core/dom.js';
-import { stages, finale } from '../game/constants.js';
+import { stages, regions, finale } from '../game/constants.js';
 import { heroes } from '../game/classes.js';
 import { lastTier, rules, lootOdds, titanChance, milestone, difficulty } from '../game/ascension.js';
 import {
@@ -25,6 +25,49 @@ const hazards = [
   'Eight petal traps',
   'Four flares',
 ];
+
+export function lockedAscension() {
+  return `<div class="tierLock">
+    <button id="ascend" disabled aria-label="Ascension locked" title="Clear all islands, then defeat the Prism Titan in Skyvault.">
+      <svg aria-hidden="true"><use href="#lockIcon"/></svg>Ascension
+    </button>
+    <button id="ascendInfo" aria-label="How to unlock Ascension" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v.1M11 11h1v5h1"/></svg>
+    </button>
+  </div>`;
+}
+
+// Keep the atlas and its selected stage in place while the player checks progress.
+export function showAscensionGuide() {
+  const remaining = regions.filter((_, i) => !profile.clears[i]);
+  const cleared = regions.length - remaining.length;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ascensionGuide';
+  dialog.setAttribute('aria-labelledby', 'ascensionTitle');
+  dialog.innerHTML = `<header>
+    <svg aria-hidden="true"><use href="#lockIcon"/></svg>
+    <h2 id="ascensionTitle">Unlock Ascension</h2>
+  </header>
+  <ol>
+    <li class="${remaining.length ? '' : 'complete'}">
+      <svg aria-hidden="true"><use href="#${remaining.length ? 'mapIcon' : 'checkIcon'}"/></svg>
+      <div><strong>Clear all islands</strong>
+        <span>${remaining.length ? 'Next up · ' + remaining[0].name : 'Skyvault is open'}</span>
+      </div>
+      <b aria-label="${cleared} of ${regions.length} islands cleared">${cleared} / ${regions.length}</b>
+    </li>
+    <li>
+      <svg aria-hidden="true"><use href="#swords"/></svg>
+      <div><strong>Defeat the Prism Titan</strong><span>Challenges › Skyvault</span></div>
+    </li>
+  </ol>
+  <p>One victory unlocks <strong>Ascension 1</strong> for all classes on every island and in Skyvault.</p>
+  <form method="dialog"><button autofocus>Got it</button></form>`;
+  dialog.onkeydown = (event) => event.stopPropagation();
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
 
 function rewards(i, tier) {
   const duel = i === finale;

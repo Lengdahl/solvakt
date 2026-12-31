@@ -27,7 +27,18 @@ test('stage picker separates the duel, remembers previews and saves only playabl
     if (!elements.has(id)) elements.set(id, element(id));
     return elements.get(id);
   };
-  globalThis.document = { getElementById: get, createElement: element };
+  let modal;
+  globalThis.document = {
+    getElementById: get,
+    createElement: element,
+    body: {
+      append(dialog) {
+        assert.equal(dialog.id, 'dialog');
+        dialog.showModal = () => (modal = dialog);
+        dialog.remove = () => (modal = null);
+      },
+    },
+  };
   t.after(() => {
     delete globalThis.document;
   });
@@ -43,8 +54,20 @@ test('stage picker separates the duel, remembers previews and saves only playabl
     assert.ok(card.innerHTML.includes(`<span class="caption">${region.name}</span>`));
     const status = ['Cleared', 'Unlocked', 'Locked', 'Locked'][i];
     assert.equal(card['aria-label'], region.name + ', ' + status);
-    assert.match(get('mapDetails').innerHTML, /<div class="eyebrow">6 waves · 3 bosses<\/div>/);
+    assert.match(get('mapDetails').innerHTML, /6 waves · 3 bosses/);
+    assert.match(get('mapDetails').innerHTML, /id="ascend" disabled/);
+    assert.match(get('mapDetails').innerHTML, /How to unlock Ascension/);
+    assert.equal(get('ascend').onclick, undefined);
   }
+  get('ascendInfo').onclick();
+  assert.match(modal.innerHTML, /1 of 4 islands cleared/);
+  assert.match(modal.innerHTML, /Next up · Frostspire/);
+  assert.match(modal.innerHTML, /Defeat the Prism Titan/);
+  assert.match(modal.innerHTML, /Challenges › Skyvault/);
+  modal.onclose();
+  assert.equal(modal, null);
+  assert.equal(lobby.previewMap, 3);
+  assert.equal(profile.map, 1);
   get('region0').onclick();
   get('region0').onkeydown({ key: 'ArrowRight', preventDefault() {} });
   assert.equal(profile.map, 1);
@@ -56,13 +79,16 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   );
   assert.equal(lobby.previewMap, finale);
   assert.match(get('mapDetails').innerHTML, /Mythic<\/span><i><\/i>Boss duel/);
+  assert.match(get('mapDetails').innerHTML, /id="ascend" disabled/);
   assert.match(get('regionorrery').innerHTML, /Mythic\+/);
   assert.match(get('regionendless').innerHTML, /Survival/);
   assert.equal(get('start').disabled, true);
   get('regionorrery').onclick();
+  assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend/);
   assert.match(get('requirement').textContent, /Prism Titan/);
   assert.equal(get('start').disabled, true);
   get('regionendless').onclick();
+  assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend/);
   assert.match(get('requirement').textContent, /Prism Titan/);
   assert.equal(get('start').disabled, true);
   assert.equal(profile.map, 1);
@@ -73,8 +99,19 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('region2').onclick();
   assert.equal(profile.map, 1);
   assert.equal(get('requirement').textContent, 'Clear Frostspire first.');
-  profile.clears.fill(true);
+  profile.clears.fill(true, 0, finale);
   get('challenges').onclick();
+  assert.match(get('mapDetails').innerHTML, /id="ascend" disabled/);
+  get('ascendInfo').onclick();
+  assert.match(modal.innerHTML, /4 of 4 islands cleared/);
+  assert.match(modal.innerHTML, /Skyvault is open/);
+  assert.doesNotMatch(modal.innerHTML, /Next up/);
+  modal.onclose();
+  profile.clears[finale] = true;
+  lobby.menu();
+  assert.doesNotMatch(get('mapDetails').innerHTML, /ascendInfo|id="ascend" disabled/);
+  assert.match(get('mapDetails').innerHTML, /Choose Ascension difficulty/);
+  assert.equal(typeof get('ascend').onclick, 'function');
   assert.equal(profile.map, finale);
   assert.equal(get('start').disabled, false);
   assert.equal(get('requirement').hidden, true);

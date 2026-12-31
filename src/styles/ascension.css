@@ -10,10 +10,169 @@
   border-radius: 4px;
   padding: 8px 14px;
 }
-#ascend:hover,
+#ascend:enabled:hover,
+#ascendInfo:hover,
+.ascensionGuide button:hover,
 .tierTrack button:hover,
 .evoRow button:hover {
   filter: brightness(1.35);
+}
+.tierLock {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: clamp(14px, 1.1vw, 21px);
+}
+.tierLock #ascend:disabled {
+  color: #c4bfd4;
+  background: linear-gradient(115deg, #30283e, #111a31);
+  border: 1px solid #9a92b1aa;
+  border-radius: 4px 0 0 4px;
+  border-right: 0;
+  box-shadow: none;
+  padding: 6px 10px;
+  gap: 6px;
+  cursor: default;
+  transform: none;
+  font-size: inherit;
+}
+#ascendInfo {
+  width: max(42px, 2.4em);
+  min-height: 40px;
+  color: var(--gold);
+  background: linear-gradient(120deg, #523051, #23213d);
+  border: 1px solid #e6ba77b5;
+  border-radius: 0 4px 4px 0;
+}
+#ascendInfo svg {
+  width: 1.5em;
+  height: 1.5em;
+}
+.ascensionGuide {
+  width: min(415px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: linear-gradient(140deg, #192640, #0b1328);
+  border: 1px solid #d5b275;
+  box-shadow:
+    0 16px 70px #000b,
+    inset 0 0 0 4px #071422;
+  color: #fff3dc;
+  padding: 5px;
+  text-align: center;
+}
+.ascensionGuide::backdrop {
+  background: #020b1bbc;
+  backdrop-filter: blur(4px);
+}
+.ascensionGuide header {
+  padding: 23px 4px 18px;
+  background:
+    linear-gradient(#1b16314d, #11162d 98%),
+    url(../../assets/images/sky.webp) 50% 45% / cover;
+  border-bottom: 1px solid #e5bf813d;
+  text-shadow: 0 2px 6px #000;
+}
+.ascensionGuide header svg {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  color: var(--gold);
+  filter: drop-shadow(0 1px 5px #000);
+}
+.ascensionGuide h2 {
+  font-size: clamp(22px, 6vw, 29px);
+}
+.ascensionGuide ol {
+  list-style: none;
+  padding: 0;
+  margin: 0 clamp(12px, 5vw, 26px);
+  text-align: left;
+}
+.ascensionGuide li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0;
+  border-bottom: 1px solid #e5bf813d;
+}
+.ascensionGuide li svg {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+}
+.ascensionGuide li svg,
+.ascensionGuide b,
+.ascensionGuide p strong {
+  color: var(--gold);
+}
+.ascensionGuide b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.ascensionGuide li span {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: #c0cee3;
+}
+.ascensionGuide .complete :is(svg, b, span) {
+  color: #85e8bd;
+}
+.ascensionGuide p {
+  color: #d3dded;
+  line-height: 1.4;
+  margin: 18px;
+}
+.ascensionGuide button {
+  min-width: 150px;
+  min-height: 44px;
+  border: 1px solid #dfb871;
+  background: linear-gradient(#4a3761, #271d41);
+  border-radius: 4px;
+  margin-bottom: 17px;
+  color: #ffe3a9;
+  font-weight: bold;
+}
+@media (max-width: 380px) {
+  .eyebrow:has(.tierLock) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .tierLock #ascend:disabled {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 340px) {
+  /* Skyvault's stage card already shows its Mythic label. */
+  .tierLock ~ span,
+  .tierLock ~ span + i {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .ascensionGuide header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding-block: 9px;
+  }
+  .ascensionGuide header svg {
+    height: 26px;
+    margin: 0;
+  }
+  .ascensionGuide li {
+    padding-block: 9px;
+  }
+  .ascensionGuide p {
+    margin-block: 9px;
+  }
+  .ascensionGuide button {
+    margin-bottom: 8px;
+  }
 }
 #panel.tierPanel,
 #panel.evoPanel {
