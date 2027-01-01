@@ -7,12 +7,15 @@ import { nyra, nyraPose } from '../src/render/models/nyra.js';
 import { finale, riftfall } from '../src/game/constants.js';
 import { beginRun } from '../src/game/run.js';
 import { hit, bossMultiplier } from '../src/game/combat.js';
+import { jump } from '../src/game/movement.js';
 import { tick } from '../src/game/simulation.js';
 import { itemOf, readGear, legendaryGear, staffSpell } from '../src/game/gear.js';
 import { profile, openRegion, recordRun } from '../src/game/progression.js';
 import { learnedSpells } from '../src/game/upgrades.js';
 import {
   islandRadius,
+  gateRadius,
+  anchorRadius,
   islands,
   keepOnIsland,
   onCut,
@@ -68,7 +71,7 @@ function bait() {
   until('brand');
   assert.ok(r.aligned);
   stand(islands[r.island].at(0, 2.55));
-  until('rise');
+  until(r.tideNext ? 'rise' : 'calm');
   assert.equal(bossMultiplier(game.boss), 1);
 }
 
@@ -219,7 +222,7 @@ test('wrong gates and timeouts heal only within the current phase. Three fractur
   assert.equal(recordRun(false, 0), false);
 });
 
-test('Sun echoes the locked cut, Moon sends a second jumpable wave and Star pulls inward', () => {
+test('Sun echoes the locked cut, Moon sends one long wave and Star pulls inward', () => {
   const b = fight(),
     p = game.player;
   const r = until('cut'),
@@ -236,17 +239,13 @@ test('Sun echoes the locked cut, Moon sends a second jumpable wave and Star pull
   assert.ok(p.hp < p.max);
   const hp = p.hp;
   r.island = 1;
-  Object.assign(b, islands[1].at(0, -2.36));
-  stand(islands[1].at(0, 2.55));
-  p.y = 1;
+  Object.assign(b, islands[1].at(0, -2.85));
+  stand(islands[1].at(0, islandRadius - 0.3));
   p.immune = 0;
   until('wave');
-  assert.ok(r.extraWave);
-  for (let i = 0; i < 120 && r.extraWave; i++) frame();
-  assert.equal(r.kind, 'wave');
-  assert.equal(p.hp, hp);
-  p.y = 0;
-  until('gate');
+  assert.equal(riftCue(b)[1], 'Get ready to jump');
+  for (let i = 0; i < 180 && r.kind === 'wave'; i++) frame();
+  assert.equal(r.kind, 'gate');
   assert.ok(p.hp < hp);
   stand(islands[2].at(0, 3));
   keepOnIsland(p, 2, 0.5);
@@ -259,6 +258,77 @@ test('Sun echoes the locked cut, Moon sends a second jumpable wave and Star pull
   }
 });
 
+test('one jump every other round, with room to avoid a tide entirely on Sun', () => {
+  const b = fight(),
+    p = game.player,
+    r = b.rift;
+  stand(islands[0].at(0, islandRadius - 0.5));
+  until('rise');
+  assert.equal(riftCue(b)[1], 'Outside wave range');
+  p.immune = 0;
+  until('gate');
+  assert.equal(p.hp, p.max);
+  step();
+  p.immune = 2;
+  for (let round = 1; round <= 4; round++) {
+    let waves = 0;
+    for (let i = 0; i < 1200 && r.kind !== 'gate'; i++) {
+      const before = r.kind;
+      frame();
+      if (r.kind === 'wave' && (before !== 'wave' || r.radius === 0)) waves++;
+      if (round % 2) assert.doesNotMatch(riftCue(b)[1], /jump/i);
+    }
+    assert.equal(r.kind, 'gate');
+    assert.equal(waves, round % 2 === 0 ? 1 : 0);
+    step();
+  }
+});
+
+test('enlarged islands stay separate and the shortest timers allow walking from the rim', () => {
+  const b = fight(),
+    r = b.rift;
+  b.phase = 3;
+  until('bait');
+  const baitTime = r.duration;
+  const anchorDistance = dist(r.anchor, islands[0]);
+  until('gate');
+  const gateTime = r.duration;
+  step();
+  assert.equal(r.kind, 'recall');
+  const landingDistance = dist(game.player, islands[r.island].gates[0]);
+  // Even walking directly against Star's pull allows a reaction before a recall.
+  assert.ok((landingDistance - gateRadius) / (4.35 - 1.35) + 0.4 < r.duration);
+  assert.ok(islandRadius ** 2 > 3 * 6.65 ** 2);
+  for (const [id, deck] of islands.entries()) {
+    for (const other of islands) if (other !== deck) assert.ok(dist(deck, other) > 2 * islandRadius);
+    assert.ok(Math.hypot(deck.x, deck.z) + islandRadius < 29);
+    const p = { ...deck.at(0, 11), dash: 0 };
+    keepOnIsland(p, id);
+    assert.ok(dist(p, deck) > 10.9);
+    for (const gate of deck.gates) {
+      const offset = dist(deck, gate);
+      assert.ok(offset + gateRadius < islandRadius);
+      assert.ok((islandRadius + offset - gateRadius) / 4.35 + 0.4 < gateTime);
+    }
+    assert.ok((islandRadius + anchorDistance - anchorRadius) / 4.35 + 0.4 < baitTime);
+  }
+});
+
+test('a single well-timed jump avoids the whole tide', () => {
+  const b = fight(),
+    p = game.player;
+  until('wave');
+  p.immune = 0;
+  for (let i = 0; i < 120 && riftCue(b)[1] !== 'Jump now!'; i++) tick(1 / 60);
+  assert.equal(riftCue(b)[1], 'Jump now!');
+  jump();
+  for (let i = 0; i < 120 && b.rift.kind !== 'gate'; i++) tick(1 / 60);
+  assert.equal(b.rift.kind, 'gate');
+  assert.ok(b.rift.touched);
+  assert.equal(p.y, 0);
+  assert.equal(p.hp, p.max);
+});
+
 test('the jump cue follows the leading edge of the wave at the current player position', () => {
   const b = fight(),
     r = until('wave');
@@ -266,7 +336,7 @@ test('the jump cue follows the leading edge of the wave at the current player po
   assert.equal(riftCue(b)[1], 'Get ready to jump');
   stand(islands[0].at(0, 0));
   assert.equal(riftCue(b)[1], 'Jump now!');
-  assert.match(riftCue(b)[0], /0\.4s/);
+  assert.match(riftCue(b)[0], /0\.5s/);
   assert.ok(r.left > 1.5);
   for (let i = 0; i < 30; i++) frame();
   assert.ok(r.touched);

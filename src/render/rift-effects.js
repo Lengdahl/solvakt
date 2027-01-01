@@ -156,7 +156,7 @@ export function drawRift(b, p, t) {
   if (r.island === 2) {
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8,
-        rad = 4.8 - ((t * 1.8 + i * 1.4) % 4);
+        rad = islandRadius - 1 - ((t * 1.8 + i * 1.4) % (islandRadius - 2));
       const at = (d, u) => [deck.x + d * cos(a) - u * sin(a), 0.07, deck.z + d * sin(a) + u * cos(a)];
       strand([at(rad + 0.42, -0.23), at(rad, 0), at(rad + 0.42, 0.23)], deck.color, 0.073, 0.75);
     }
@@ -246,7 +246,7 @@ export function riftRadar(b, p, size) {
   if (r.anchor) circ(ctx, ...xy(r.anchor), anchorRadius * k, gold);
   for (const g of deck.gates) {
     const color = islands[g.to].color;
-    circ(ctx, ...xy(g), k * gateRadius, r.route.length ? color : color + '55');
+    circ(ctx, ...xy(g), Math.max(5.5, k * gateRadius), r.route.length ? color : color + '55');
     ctx.fillStyle = r.route.length ? '#071626' : '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

@@ -115,11 +115,12 @@ Each win drops two different Legendaries, prioritizing missing slots. The Atlas 
 
 Defeat Veyr in the Orrery with any class to unlock **Challenges → Riftfall** for everyone. Existing clears count. Choose five max-rank spells and their evolutions for a level 18 duel against Nyra, the Gateweaver (96,000 HP).
 
-- **Gate call** — Dodge the red cuts, jump the blue wave and walk or dash into the named portal when it opens. The gate transports you, your companions and Nyra. Sun repeats the first cut during the second. Moon sends two waves. Star pulls you toward the center.
+- **Gate call** — Dodge the red cuts, then walk or dash into the named portal when it opens. The gate transports you, your companions and Nyra. Sun repeats the first cut during the second. Star pulls you toward the center.
+- **Rift tide** — One blue wave sweeps out every other round. Jump it or retreat more than 10.44 units from Nyra. On Moon the wave reaches the entire island. Between tides, use the break to reposition before the gates open.
 - **Gold anchor at 70%** — Nyra's ward absorbs 75% of your damage. Stand on the gold circle until she marks it, then dodge out before the blast. If you miss the mark, try again on the next island.
-- **Second gate at 35%** — Watch for crossed blades. Remember both island names before entering the first gate. After landing you have 2.45 seconds to reach the second gate from memory.
+- **Second gate at 35%** — Watch for crossed blades. Remember both island names before entering the first gate. After landing you have 3.35 seconds to reach the second gate from memory.
 
-Complete a route with the ward down in each phase to release the next health threshold or land the killing blow. A successful link gives +35% damage for 2.8 seconds. A wrong gate or timeout causes a fracture, deals damage and restores up to 3,840 HP to Nyra within the current phase. Three fractures end the fight.
+Complete a route with the ward down in each phase to release the next health threshold or land the killing blow. A successful link gives +35% damage for 4.5 seconds. A wrong gate or timeout causes a fracture, deals damage and restores up to 3,840 HP to Nyra within the current phase. Three fractures end the fight.
 
 Each win drops three different Legendaries, prioritizing missing slots. The Atlas tracks fastest times by class. Riftfall has no Ascension tiers. Admin mode lets you practice without unlocking the fight or changing your save.
 

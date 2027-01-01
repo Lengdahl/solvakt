@@ -1,7 +1,7 @@
 import { triangle, tint } from './raster.js';
 import { TAU, clamp, cos, sin } from '../core/math.js';
 import { zoom } from './camera.js';
-import { texture } from './environment.js';
+import { texture, floorRadiusSquared } from './environment.js';
 import { gpu } from './graphics.js';
 import { RH, RW, X0, Y0, Z0, ca, cp, ctx, depth, fl, pix, project, sa, scale, sp } from './viewport.js';
 
@@ -21,6 +21,7 @@ function floorPixel(base, art, x, z) {
 
 function terrain(art) {
   const dmax = 68;
+  const clip = floorRadiusSquared() * 40 ** 2;
   for (let y = Math.max(0, Math.floor(RH * 0.5 - (fl * sp) / cp)); y < RH; y++) {
     let down = (y - RH * 0.5) / fl,
       q = Y0 / (sp + cp * down);
@@ -34,7 +35,7 @@ function terrain(art) {
     let i = y * RW;
     for (let x = 0; x < RW; x++, u += du, v += dv, i++) {
       let r = (u - 1200) * (u - 1200) + (v - 1200) * (v - 1200);
-      if (r > 910000) continue;
+      if (r > clip) continue;
       const base = texture[(v | 0) * 2400 + (u | 0)];
       if (base >>> 24 < 128) continue;
       pix[i] = art ? floorPixel(base, art, u / 40 - 30, v / 40 - 30) : base;

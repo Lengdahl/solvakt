@@ -191,7 +191,7 @@ function renderScene(game) {
   loadRegion(game.challenge?.id ?? game.region);
   const startTime = performance.now();
   const { player: p, foes, warnings, fx, drops, time: t } = game;
-  setupCamera(p, gpu, budget);
+  setupCamera(p, gpu, budget, regionId === riftfall);
   panorama();
   if (game.boss?.rift) abyss(game.time, islands[game.boss.rift.island].color);
   const pose = magePose(game);

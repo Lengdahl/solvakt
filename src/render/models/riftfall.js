@@ -2,22 +2,25 @@ import { TAU, sin, cos } from '../../core/math.js';
 import { islands, islandRadius } from '../../game/riftfall.js';
 import { model, section, pillar, stone } from '../geometry.js';
 
+// Decorative inlays use the original drawing coordinates. Scale them
+// with the deck, but keep the arches aligned with the actual gate hitboxes.
+const decorScale = islandRadius / 6.65;
 const brass = '#bb763e',
   edge = '#ffe5a0',
   basalt = '#242145';
 function base(color) {
   const m = model();
-  pillar(m, 0, -4.4, 0, 3.8, 1.9, 6.53, basalt, 14);
-  pillar(m, 0, -0.65, 0, 0.6, 6.5, islandRadius, brass, 48);
-  pillar(m, 0, -0.47, 0, 0.34, 6.63, 6.66, '#30284c', 48);
-  pillar(m, 0, -0.29, 0, 0.058, 6.67, 6.67, '!' + color, 48);
+  pillar(m, 0, -4.4, 0, 3.8, islandRadius * 0.3, islandRadius - 0.12, basalt, 24);
+  pillar(m, 0, -0.65, 0, 0.6, islandRadius - 0.15, islandRadius, brass, 48);
+  pillar(m, 0, -0.47, 0, 0.34, islandRadius - 0.02, islandRadius + 0.01, '#30284c', 48);
+  pillar(m, 0, -0.29, 0, 0.058, islandRadius + 0.02, islandRadius + 0.02, '!' + color, 48);
   for (let i = 0; i < 12; i++) {
     const a = (TAU * i) / 12;
     pillar(
       m,
-      5.5 * cos(a),
+      (islandRadius - 1.15) * cos(a),
       -2.55 - 0.64 * cos(i * 4),
-      5.5 * sin(a),
+      (islandRadius - 1.15) * sin(a),
       2.28 + 0.64 * cos(i * 4),
       0.018,
       0.54,
@@ -75,6 +78,7 @@ export function buildRiftfall(floor, props) {
     circle(islandRadius - 0.04, 0.085, color);
     c.fillStyle = grad;
     c.fill();
+    c.scale(decorScale, decorScale);
     c.save();
     for (let i = 0; i < 24; i++) {
       c.rotate(TAU / 24);
@@ -113,16 +117,28 @@ export function buildRiftfall(floor, props) {
       const hue = islands[g.to].color;
       c.save();
       c.translate(g.x, g.z);
-      circle(1.34, 0.076, hue);
+      circle(1.48, 0.076, hue);
       c.fillStyle = '#061325';
       c.fill();
-      circle(1.18, 0.04, edge);
+      circle(1.32, 0.04, edge);
       c.restore();
       props.push({ m: arch(hue), t: 'portal', x: g.x, z: g.z, a: -deck.yaw, s: 1 });
     }
     for (const s of [-1, 1]) {
-      props.push({ m: spire(color), t: 'tree', ...deck.at(4.5 * s, -4.84), s: 1, a: 0 });
-      props.push({ m: spire(color), t: 'tree', ...deck.at(6.14 * s, 2.45), s: 0.68, a: 0 });
+      props.push({
+        m: spire(color),
+        t: 'tree',
+        ...deck.at(4.5 * s * decorScale, -4.84 * decorScale),
+        s: 1,
+        a: 0,
+      });
+      props.push({
+        m: spire(color),
+        t: 'tree',
+        ...deck.at(6.14 * s * decorScale, 2.45 * decorScale),
+        s: 0.68,
+        a: 0,
+      });
     }
   }
 }

@@ -413,6 +413,10 @@ function buildWilds(frost) {
   if (!frost) for (let i = 0; i < 5; i++) add(formations[2], 11.32, (TAU * i) / 5 + 0.47, 0.74, 'tree');
 }
 
+// Squared world-space clip radius shared by the GPU and CPU floor passes.
+// Riftfall uses the outer portion of the 60-unit transparent terrain texture.
+export const floorRadiusSquared = () => (regionId === riftfall ? 29 ** 2 : 568.75);
+
 function loadRegion(id) {
   if (regionId === id) return;
   regionId = id;

@@ -4,24 +4,28 @@ import { TAU, sin, cos, dist, rand } from '../core/math.js';
 import { camYaw, turnCamera } from '../render/camera.js';
 import { burst, hurt, ripple } from './combat.js';
 
-export const islandRadius = 6.65,
-  gateRadius = 1.14,
-  anchorRadius = 1.28;
+export const islandRadius = 12,
+  gateRadius = 1.28,
+  anchorRadius = 1.45;
+const islandOrbit = 16.5;
+const bossOffset = 2.85,
+  landingOffset = 3.8;
 export const brandRadius = 2.28,
   slashWidth = 0.94,
   waveWidth = 0.44;
 export const fractureLimit = 3;
-const waveRange = 10,
-  echoDuration = 1.52;
-const waveDuration = (b) => (b.phase === 3 ? 1.47 : 1.77);
+// Sun and Star leave space to retreat. Moon sends one longer tide at the
+// same speed, reaching even the far edge opposite Nyra.
+const waveRange = (r) => (r.island === 1 ? islandRadius + bossOffset + 0.15 : 10);
+const waveDuration = (b) => waveRange(b.rift) * (b.phase === 3 ? 0.147 : 0.177);
 
 // Local +z points away from the central abyss. The same transform drives
 // collision, the three textured decks, the portal labels and the radar.
 export const islands = ['Sun', 'Moon', 'Star'].map((name, i) => {
   const yaw = (i * TAU) / 3;
   const at = (x, z) => ({
-    x: x * cos(yaw) - (9.8 + z) * sin(yaw),
-    z: x * sin(yaw) + (9.8 + z) * cos(yaw),
+    x: x * cos(yaw) - (islandOrbit + z) * sin(yaw),
+    z: x * sin(yaw) + (islandOrbit + z) * cos(yaw),
   });
   return {
     name,
@@ -29,7 +33,7 @@ export const islands = ['Sun', 'Moon', 'Star'].map((name, i) => {
     at,
     ...at(0, 0),
     color: ['#ffb53d', '#61edff', '#e296ff'][i],
-    gates: [-1, 1].map((side) => ({ ...at(side * 3.86, -1.5), side, to: (i + 3 - side) % 3 })),
+    gates: [-1, 1].map((side) => ({ ...at(side * 6, -2.35), side, to: (i + 3 - side) % 3 })),
   };
 });
 
@@ -38,17 +42,19 @@ function enter(b, id, first = false) {
     deck = islands[id],
     p = game.player;
   r.island = id;
-  Object.assign(b, deck.at(0, -2.36), { a: -deck.yaw });
-  Object.assign(p, deck.at(0, 2.55), { a: Math.PI - deck.yaw, dash: 0 });
+  Object.assign(b, deck.at(0, -bossOffset), { a: -deck.yaw });
+  Object.assign(p, deck.at(0, landingOffset), { a: Math.PI - deck.yaw, dash: 0 });
   turnCamera(deck.yaw - camYaw);
   if (first) return;
   // A dash can enter a gate, but never fires out of the other side.
   // Bring companions along without resetting their attack timers.
   game.shots.length = 0;
   const pack = [...game.minions, ...(game.wolves || [])];
-  pack.forEach((m, i) => Object.assign(m, deck.at((i - (pack.length - 1) / 2) * 0.63, 1.76)));
+  pack.forEach((m, i) =>
+    Object.assign(m, deck.at((i - (pack.length - 1) / 2) * 0.63, landingOffset - 0.79)),
+  );
   if (game.bird) {
-    Object.assign(game.bird, deck.at(1, 2.1));
+    Object.assign(game.bird, deck.at(1, landingOffset - 0.45));
     if (game.bird.dive) Object.assign(game.bird.dive, { startX: game.bird.x, startZ: game.bird.z });
   }
   r.arrival = game.time;
@@ -69,7 +75,7 @@ function cycle(b, message) {
   r.route = [];
   r.lines = [];
   r.anchor = r.brand = null;
-  cast(r, 'arrival', message ? 1.45 : 1.9);
+  cast(r, 'arrival', message ? 3.65 : 2.3);
 }
 
 export function setupRift(b) {
@@ -82,7 +88,7 @@ export function setupRift(b) {
     speed: 0,
     name: 'Nyra',
     phase: 1,
-    rift: { island: 0, fractures: 0, crossings: 0, passed: false, anchorSide: 1 },
+    rift: { island: 0, fractures: 0, crossings: 0, passed: false, anchorSide: 1, tideNext: true },
   });
   enter(b, 0, true);
   cycle(b);
@@ -143,6 +149,14 @@ function aim(b, second) {
 export const onCut = (line, p) =>
   Math.abs((p.x - line.x) * line.dz - (p.z - line.z) * line.dx) < slashWidth;
 
+// Alternate tides and a quiet window before the gates open. The second
+// portal in a recall chain is part of the same round.
+function beforeGates(r) {
+  if (r.tideNext) cast(r, 'rise', 1.25);
+  else cast(r, 'calm', 3.4);
+  r.tideNext = !r.tideNext;
+}
+
 function openGate(b, second = false) {
   const r = b.rift;
   if (!second) {
@@ -152,7 +166,7 @@ function openGate(b, second = false) {
   }
   // Standing inside a dormant gate is safe when it lights up.
   r.blocked = islands[r.island].gates.find((g) => dist(g, game.player) <= gateRadius);
-  cast(r, second ? 'recall' : 'gate', second ? 2.45 : [4.1, 3.35, 3.15][b.phase - 1]);
+  cast(r, second ? 'recall' : 'gate', second ? 3.35 : [5.1, 4.8, 4.55][b.phase - 1]);
   playTone(520, 1150, 0.3, 0.07, 'triangle');
 }
 
@@ -188,7 +202,8 @@ function gateStep(b) {
     r.passed = true;
     r.crossings++;
     if (b.phase === 3) b.hpFloor = 0;
-    b.exposed = 2.8;
+    // Let players benefit from the opening while crossing the larger deck.
+    b.exposed = 4.5;
   }
   cycle(b, r.sealed ? 'Anchor missed · Try again' : 'Gate linked · +35% damage');
   syncRift(b);
@@ -207,7 +222,7 @@ export function updateRift(b, dt) {
   r.left -= dt;
   if (r.route.length) return gateStep(b);
   if (r.kind === 'wave') {
-    r.radius = waveRange * (1 - r.left / r.duration);
+    r.radius = waveRange(r) * Math.min(1, 1 - r.left / r.duration);
     if (!r.touched && Math.abs(dist(p, b) - r.radius) <= waveWidth) {
       r.touched = true;
       if (p.y < 0.5) hurt(52);
@@ -226,9 +241,9 @@ export function updateRift(b, dt) {
       if (r.kind === 'cut') aim(b, true);
       else if (b.phase > 1) {
         r.anchorSide *= -1;
-        r.anchor = islands[r.island].at(2.65 * r.anchorSide, 1.15);
-        cast(r, 'bait', b.phase === 2 ? 3.05 : 2.55);
-      } else cast(r, 'rise', 1.25);
+        r.anchor = islands[r.island].at(4 * r.anchorSide, 1.45);
+        cast(r, 'bait', b.phase === 2 ? 4.1 : 3.85);
+      } else beforeGates(r);
       if (r.kind !== 'cross') r.lines = [];
       break;
     case 'bait':
@@ -243,23 +258,17 @@ export function updateRift(b, dt) {
       ripple(r.brand, brandRadius, '#ff407c');
       burst(r.anchor.x, r.anchor.z, r.sealed ? '#f65065' : '#ffce53', 18);
       r.brand = r.anchor = null;
-      cast(r, 'rise', 1.25);
+      beforeGates(r);
       break;
     case 'rise':
-      r.extraWave = r.island === 1;
       r.radius = 0;
       r.touched = false;
       cast(r, 'wave', waveDuration(b));
       playTone(90, 420, 0.5, 0.06, 'triangle');
       break;
+    case 'calm':
     case 'wave':
-      if (r.extraWave) {
-        r.extraWave = false;
-        r.touched = false;
-        r.radius = 0;
-        cast(r, 'wave', echoDuration);
-        playTone(150, 520, 0.5, 0.055, 'triangle');
-      } else openGate(b);
+      openGate(b);
       break;
   }
 }
@@ -296,32 +305,37 @@ export function riftCue(b) {
       );
     case 'brand':
       return timed(r.aligned ? 'Anchor marked' : 'Missed anchor', 'Escape the blast!');
+    case 'calm':
+      return timed(
+        b.phase === 1 ? 'Calm tide' : r.sealed ? 'Ward intact' : 'Ward broken',
+        'No wave · Gates forming',
+        mint,
+      );
     case 'rise':
     case 'wave': {
       const rising = r.kind === 'rise';
-      if (!rising && r.touched && !r.extraWave)
-        return timed('Gates opening', 'Watch for the gates', '#80ebff');
-      // Estimate impact at the player's current position, including the
-      // windup or the gap before Moon's echo. Update as the player moves.
-      const waiting = rising || r.touched;
-      const duration = rising ? waveDuration(b) : r.touched ? echoDuration : r.duration;
-      const distance = Math.max(0, dist(p, b) - waveWidth - (waiting ? 0 : r.radius));
-      const eta = (waiting ? r.left : 0) + (distance * duration) / waveRange;
+      if (!rising && r.touched) return timed('Gates opening', 'Watch for the gates', '#80ebff');
+      const range = waveRange(r);
+      const distance = dist(p, b) - waveWidth;
       const title =
         rising && b.phase > 1
           ? r.sealed
             ? 'Ward intact'
             : 'Ward broken'
           : r.island === 1
-            ? 'Twin tide'
+            ? 'Moon tide'
             : 'Rift tide';
-      const action =
-        eta <= 0.53
-          ? 'Jump now!'
-          : r.island === 1 && (rising || (r.extraWave && !r.touched))
-            ? 'Two waves · Jump twice'
-            : 'Get ready to jump';
-      return timed(title, action, eta <= 0.53 ? mint : '#80ebff', eta, Math.max(1.5, eta));
+      if (distance > range) return timed(title, 'Outside wave range', mint);
+      // Track the leading edge at the player's current position.
+      const remaining = Math.max(0, distance - (rising ? 0 : r.radius));
+      const eta = (rising ? r.left : 0) + (remaining * waveDuration(b)) / range;
+      return timed(
+        title,
+        eta <= 0.53 ? 'Jump now!' : 'Get ready to jump',
+        eta <= 0.53 ? mint : '#80ebff',
+        eta,
+        Math.max(1.5, eta),
+      );
     }
     case 'gate':
       return timed(

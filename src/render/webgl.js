@@ -1,5 +1,5 @@
 import { cos, sin } from '../core/math.js';
-import { floor, regionId } from './environment.js';
+import { floor, regionId, floorRadiusSquared } from './environment.js';
 import { RH, RW, X0, Y0, Z0, ca, cp, fl, project, sa, sp } from './viewport.js';
 
 const vertexSource = `#version 300 es
@@ -34,6 +34,7 @@ in vec4 dye;
 uniform vec3 eye;
 uniform sampler2D tiles;
 uniform int pass;
+uniform float clipRadiusSq;
 uniform vec3 staff;
 uniform vec3 spell;
 uniform vec3 flashColor;
@@ -48,7 +49,7 @@ void main(){
  light+=flashColor*burst.w/(1.+.95*dot(delta,delta));
  vec3 c;
  if(pass==1){
-  if(dot(worldPos.xz,worldPos.xz)>568.75) discard;
+  if(dot(worldPos.xz,worldPos.xz)>clipRadiusSq) discard;
   vec4 ground=texture(tiles,worldPos.xz/60.+.5);
   if(ground.a<.5) discard;
   c=ground.rgb;
@@ -58,7 +59,7 @@ void main(){
   dst=vec4(.008,.015,.045,.58*(1.-smoothstep(.15,1.,r)));
   return;
  }else if(pass==3){
-  if(dot(worldPos.xz,worldPos.xz)>568.75) discard;
+  if(dot(worldPos.xz,worldPos.xz)>clipRadiusSq) discard;
   dst=texture(tiles,dye.xy*.5+.5);
   return;
  }else{
@@ -105,6 +106,7 @@ function makeRenderer() {
     'model',
     'turn',
     'pass',
+    'clipRadiusSq',
     'staff',
     'spell',
     'flashColor',
@@ -159,7 +161,7 @@ function makeRenderer() {
       data.push(size * x, 0, size * z, 0, 1, 0, x, z, 0, 0);
     return upload(new Float32Array(data));
   }
-  const ground = quad(25),
+  const ground = quad(30),
     shade = quad(1);
   function bake(m, pts, reuse) {
     const a = reuse?.data || new Float32Array(m.f.reduce((n, f) => n + 30 * (f.ids.length - 2), 0));
@@ -225,6 +227,7 @@ function makeRenderer() {
       mask = new Float32Array(cols * Math.ceil(RH / 6));
     }
     if (lastRegion !== regionId) {
+      gl.uniform1f(loc.clipRadiusSq, floorRadiusSquared());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, floor);
       gl.generateMipmap(gl.TEXTURE_2D);
       lastRegion = regionId;

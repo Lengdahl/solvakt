@@ -60,7 +60,7 @@ function resetBuffers() {
   RW = 0;
 }
 
-function setupCamera(p, gpu, budget) {
+function setupCamera(p, gpu, budget, frameGates = false) {
   let k = Math.min(dpr, Math.sqrt(budget / (W * H)));
   if (RW !== Math.round(W * k) || RH !== Math.round(H * k)) {
     RW = screen3d.width = Math.round(W * k);
@@ -73,6 +73,8 @@ function setupCamera(p, gpu, budget) {
     }
   }
   fl = RH * clamp(0.65 + (0.16 * W) / H, 0.69, 0.925);
+  // Fit both Riftfall gates at landing on narrow portrait screens.
+  if (frameGates) fl = Math.min(fl, RW * 1.075);
   ca = cos(camYaw);
   sa = sin(camYaw);
   cp = cos(elevation);
