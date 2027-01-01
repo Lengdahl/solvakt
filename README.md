@@ -111,6 +111,18 @@ Defeat the Prism Titan with any class to unlock **Challenges → The Orrery** fo
 
 Each win drops two different Legendaries, prioritizing missing slots. The Atlas tracks your fastest clear per class. This challenge has no Ascension tiers.
 
+### Riftfall
+
+Defeat Veyr in the Orrery with any class to unlock **Challenges → Riftfall** for everyone. Existing clears count. Choose five max-rank spells and their evolutions for a level 18 duel against Nyra, the Gateweaver (96,000 HP).
+
+- **Gate call** — Dodge the red cuts, jump the blue wave and walk or dash into the named portal when it opens. The gate transports you, your companions and Nyra. Sun repeats the first cut during the second. Moon sends two waves. Star pulls you toward the center.
+- **Gold anchor at 70%** — Nyra's ward absorbs 75% of your damage. Stand on the gold circle until she marks it, then dodge out before the blast. If you miss the mark, try again on the next island.
+- **Second gate at 35%** — Watch for crossed blades. Remember both island names before entering the first gate. After landing you have 2.45 seconds to reach the second gate from memory.
+
+Complete a route with the ward down in each phase to release the next health threshold or land the killing blow. A successful link gives +35% damage for 2.8 seconds. A wrong gate or timeout causes a fracture, deals damage and restores up to 3,840 HP to Nyra within the current phase. Three fractures end the fight.
+
+Each win drops three different Legendaries, prioritizing missing slots. The Atlas tracks fastest times by class. Riftfall has no Ascension tiers. Admin mode lets you practice without unlocking the fight or changing your save.
+
 ### Endless
 
 Defeat the Prism Titan once with any class, then select **Challenges → Endless**. Previous Titan wins count. All classes start at level 1 with their equipped gear, talents and starting spells. Each class keeps its own best wave on this device.
@@ -307,6 +319,7 @@ Start with [index.html](index.html) for the page or [src/main.js](src/main.js) f
 | Task | Start here |
 | --- | --- |
 | Tune Veyr and the clock mechanics | [keeper.js](src/game/keeper.js) |
+| Tune Nyra, the islands and portal routes | [riftfall.js](src/game/riftfall.js) |
 | Tune Endless scaling, rewards or mastery | [endless.js](src/game/endless.js) |
 | Adjust jump height or duration | [constants.js](src/game/constants.js) and [movement.js](src/game/movement.js) |
 | Change a key binding | [input.js](src/core/input.js), [HUD labels](src/ui/hud.js), and [help text](src/ui/lobby.js) |

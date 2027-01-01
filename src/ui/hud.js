@@ -1,3 +1,4 @@
+import { riftCue, islands, fractureLimit } from '../game/riftfall.js';
 import { keeperCue } from '../game/keeper.js';
 import { adminMode } from '../game/progression.js';
 import { $ } from '../core/dom.js';
@@ -39,15 +40,16 @@ function updateHud() {
   const flight = game.boss?.flight;
   const wardens = game.boss?.wardens;
   const trial = game.boss?.trial;
-  const wave = game.boss?.keeper
-    ? 'Phase ' + game.boss.phase + ' / 3'
-    : game.endless
-      ? (game.boss ? 'Boss ' + (game.bossesDown + 1) : 'Wave ' + game.wave) + ' · ∞'
-      : game.region === finale
-        ? 'Skyvault'
-        : game.boss
-          ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
-          : 'Wave ' + game.wave + ' / ' + waveCount;
+  const wave =
+    game.boss && game.challenge
+      ? 'Phase ' + game.boss.phase + ' / 3'
+      : game.endless
+        ? (game.boss ? 'Boss ' + (game.bossesDown + 1) : 'Wave ' + game.wave) + ' · ∞'
+        : game.region === finale
+          ? 'Skyvault'
+          : game.boss
+            ? 'Boss ' + (game.bossesDown + 1) + ' / ' + bossCount
+            : 'Wave ' + game.wave + ' / ' + waveCount;
   ui(
     'wave',
     flight
@@ -70,14 +72,17 @@ function updateHud() {
     next.classList.toggle('guaranteed', chest);
     ui('nextBoss', (chest ? '✦ Boss' : 'Boss') + ' in ' + seconds + 's');
   }
-  ui('kills', game.kills);
+  const rift = game.boss?.rift;
+  $('right').classList.toggle('fractures', !!rift);
+  ui('kills', rift ? 'Fractures\n' + rift.fractures + '/' + fractureLimit : game.kills);
   $('boss').hidden = !game.boss;
   if (game.boss) {
     ui(
       'bossName',
       game.boss.name +
+        (rift ? ' · ' + islands[rift.island].name : '') +
         (game.boss.echo?.hp > 0 ? ' + ' + game.boss.echo.name : '') +
-        (game.boss.titan || game.boss.keeper
+        (game.boss.titan || game.challenge
           ? ' · ' + Math.ceil((100 * game.boss.hp) / game.boss.max) + '%'
           : ''),
     );
@@ -86,12 +91,15 @@ function updateHud() {
   const bossBar = $('bossHP').parentElement;
   bossBar.classList.toggle('skyfireAhead', game.boss?.stage === 0);
   bossBar.classList.toggle('wardensAhead', game.boss?.stage < 2);
-  bossBar.classList.toggle('protectedTitan', !!wardens);
-  bossBar.classList.toggle('inkAhead', game.boss?.phase === 1 && !!game.boss.keeper);
-  bossBar.classList.toggle('midnightAhead', game.boss?.phase < 3 && !!game.boss.keeper);
-  if (game.boss?.keeper) {
+  bossBar.classList.toggle(
+    'protectedTitan',
+    !!wardens || (!!game.boss?.rift?.sealed && !game.boss.exposed),
+  );
+  bossBar.classList.toggle('inkAhead', game.boss?.phase === 1 && !!game.challenge);
+  bossBar.classList.toggle('midnightAhead', game.boss?.phase < 3 && !!game.challenge);
+  if (game.boss && game.challenge) {
     const hint = $('hint');
-    const [title, action, color, progress] = keeperCue(game.boss);
+    const [title, action, color, progress] = game.boss.rift ? riftCue(game.boss) : keeperCue(game.boss);
     hint.hidden = false;
     hint.classList.add('casting');
     if (hint.dataset.objective !== title) hint.dataset.objective = title;

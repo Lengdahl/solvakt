@@ -36,6 +36,7 @@ function terrain(art) {
       let r = (u - 1200) * (u - 1200) + (v - 1200) * (v - 1200);
       if (r > 910000) continue;
       const base = texture[(v | 0) * 2400 + (u | 0)];
+      if (base >>> 24 < 128) continue;
       pix[i] = art ? floorPixel(base, art, u / 40 - 30, v / 40 - 30) : base;
       depth[i] = 1 / q;
     }

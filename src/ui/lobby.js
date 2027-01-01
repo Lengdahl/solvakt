@@ -4,7 +4,17 @@ import { heroes } from '../game/classes.js';
 import { $ } from '../core/dom.js';
 import { rand, sin } from '../core/math.js';
 import { mode, setRun } from '../core/session.js';
-import { stages, regions, finale, orrery, orreryStage, waveCount } from '../game/constants.js';
+import {
+  stages,
+  regions,
+  finale,
+  orrery,
+  orreryStage,
+  riftfall,
+  riftStage,
+  timedDuel,
+  waveCount,
+} from '../game/constants.js';
 import {
   adminMode,
   ascended,
@@ -24,10 +34,11 @@ import { button, panel, setMode, updateGearBadge } from './panels.js';
 let previewMap = profile.map;
 
 const symbolFor = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
-const groupFor = (i) => (i === orrery || i === endless || i === finale ? 'challenges' : 'islands');
+const groupFor = (i) => (timedDuel(i) || i === endless || i === finale ? 'challenges' : 'islands');
 const destinations = {
   ...stages,
   [orrery]: orreryStage,
+  [riftfall]: riftStage,
   [endless]: {
     name: 'Endless',
     art: 'eclipse',
@@ -43,10 +54,11 @@ function stageStats(i) {
     return `<div class="mapStats testStatus">Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
       <button id="leaveTest">Exit Admin</button></div>`;
   }
-  if (i === orrery) {
-    const time = profile.orreryBest[profile.classId];
+  const stage = timedDuel(i);
+  if (stage) {
+    const time = profile[stage.bestKey][profile.classId];
     return `<div class="mapStats">
-      <div>${symbolFor('oni')}<span><small>Final boss</small>Veyr</span></div>
+      <div>${symbolFor('oni')}<span><small>Final boss</small>${stage.bosses[0]}</span></div>
       <div>${symbolFor('cup')}<span><small>${heroes[profile.hero].name} best</small>${time ? time.toFixed(1) + 's' : '—'}</span></div>
     </div>`;
   }
@@ -82,21 +94,20 @@ function showMap(i, remember = false) {
   $('scenery').className = r.art || 'shrine';
   const tier = chosenTier(i);
   const canAscend = unlockedTier(i) > 0;
-  const showLock = i !== endless && i !== orrery && !canAscend;
+  const showLock = i !== endless && !timedDuel(i) && !canAscend;
   const pending = pendingTier(i);
   const selector = canAscend
     ? `<button id="ascend" aria-label="Choose Ascension difficulty${pending ? ' · Ascension ' + pending + ' unlocked' : ''}">✦ ${tier ? 'Ascension ' + tier : 'Ascension'} ▾${pending ? '<span class="tierNew">New</span>' : ''}</button>`
     : r.difficulty
       ? `<span>${r.difficulty}</span>`
       : '';
-  const format =
-    i === orrery
-      ? 'Three phases'
-      : i === endless
-        ? 'Scaling waves'
-        : i === finale
-          ? 'Boss duel'
-          : `${waveCount} waves · ${r.bosses.length} bosses`;
+  const format = timedDuel(i)
+    ? 'Three phases'
+    : i === endless
+      ? 'Scaling waves'
+      : i === finale
+        ? 'Boss duel'
+        : `${waveCount} waves · ${r.bosses.length} bosses`;
   const labels = [showLock && lockedAscension(), selector, format].filter(Boolean);
   $('mapDetails').innerHTML = `
     <div class="eyebrow">${labels.join('<i></i>')}</div>
@@ -112,11 +123,13 @@ function showMap(i, remember = false) {
   }
   const requirement = !locked
     ? ''
-    : i === endless || i === orrery
-      ? 'Defeat the Prism Titan in Skyvault first.'
-      : i === finale
-        ? 'Clear all islands first.'
-        : 'Clear ' + stages[i - 1].name + ' first.';
+    : i === riftfall
+      ? 'Defeat Veyr in the Orrery first.'
+      : i === endless || i === orrery
+        ? 'Defeat the Prism Titan in Skyvault first.'
+        : i === finale
+          ? 'Clear all islands first.'
+          : 'Clear ' + stages[i - 1].name + ' first.';
   const label = locked
     ? 'Locked'
     : (adminMode ? 'Start Test' : 'Start Run') + (tier ? ' · A' + tier : '');
@@ -130,7 +143,7 @@ function showMap(i, remember = false) {
 function stageCard(i, indices) {
   const r = destinations[i],
     locked = !openRegion(i),
-    cleared = i === orrery ? Object.values(profile.orreryBest).some(Boolean) : profile.clears[i];
+    cleared = timedDuel(i) ? Object.values(profile[r.bestKey]).some(Boolean) : profile.clears[i];
   const status = locked ? 'Locked' : cleared ? 'Cleared' : 'Unlocked';
   const best = bestTier(i);
   const subtitle = best ? 'Ascension ' + best + ' cleared' : r.difficulty;
@@ -156,7 +169,8 @@ function stageCard(i, indices) {
 }
 
 function showGroup(group, remember = false) {
-  const indices = group === 'challenges' ? [finale, orrery, endless] : regions.map((_, i) => i);
+  const indices =
+    group === 'challenges' ? [finale, orrery, riftfall, endless] : regions.map((_, i) => i);
   for (const button of $('stageGroups').children) {
     button.setAttribute('aria-pressed', String(button.id === group));
   }
@@ -261,7 +275,7 @@ function showHelp() {
           : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting spells from talents count toward the five. At level-up, tap <b>Reroll</b> or press R to replace the offered choices. You get two rerolls per run. Once your slots are full, level up the spells you chose. Basic attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
-      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In both boss duels, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>The Orrery</b> opens after Skyvault. Jump the gold hands and avoid the red center. Stand in the green ring when Hour Lock ends. A miss deals damage and stops healing for 6s or until you make the next lock. At 70% HP Veyr traces your steps in pink. Leave the trail before it burns. At 35%, he stops time. Dash within half a second of the cyan flash to reflect Midnight. If you miss, Veyr recovers up to 4,500 HP. Win two Legendaries and try to beat your best time for each class.</p><p><b>Endless</b> unlocks for all classes when the Prism Titan falls. Choose Challenges → Endless. Survive two waves, beat a boss and carry your build to the next island. Each boss drops Epic or better gear. Every third boss guarantees a Legendary and favors missing pieces. After all five spells reach max rank, spend level-ups on Spell Mastery for up to +50% cast speed per spell. Pause and choose End Run to keep your loot and record your wave. Each class keeps its own best wave.</p><p><b>Ascension</b> opens on islands and Skyvault after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
+      '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In boss duels, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>The Orrery</b> opens after Skyvault. Jump the gold hands and avoid the red center. Stand in the green ring when Hour Lock ends. A miss deals damage and stops healing for 6s or until you make the next lock. At 70% HP Veyr traces your steps in pink. Leave the trail before it burns. At 35%, he stops time. Dash within half a second of the cyan flash to reflect Midnight. If you miss, Veyr recovers up to 4,500 HP. Win two Legendaries and try to beat your best time for each class.</p><p><b>Riftfall</b> opens for all classes after defeating Veyr. Follow Nyra through the named gates. Sun repeats a cut, Moon sends a second wave and Star pulls you inward. Jump the blue waves. At 70%, stand on the gold anchor until marked, then dodge the blast. At 35%, remember the two gates in order. A wrong or missed gate heals Nyra and causes a fracture. Three fractures end the run. Win three Legendaries.</p><p><b>Endless</b> unlocks for all classes when the Prism Titan falls. Choose Challenges → Endless. Survive two waves, beat a boss and carry your build to the next island. Each boss drops Epic or better gear. Every third boss guarantees a Legendary and favors missing pieces. After all five spells reach max rank, spend level-ups on Spell Mastery for up to +50% cast speed per spell. Pause and choose End Run to keep your loot and record your wave. Each class keeps its own best wave.</p><p><b>Ascension</b> opens on islands and Skyvault after defeating the Prism Titan. Use the Ascension button above the stage name to preview tiers and loot chances. All classes share the five Ascension tiers on each stage. Switch classes and continue from the highest tier you unlocked. Move closer to the boss you want to target when two guardians attack. Each class earns its own Legendary chest the first time it beats tiers 2, 3, 4 and 5 on each stage. You can skip earlier tiers and return for their chests later.' +
       '</p></div>' +
       button('Back', 'back'),
     'How to Play',

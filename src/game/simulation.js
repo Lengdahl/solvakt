@@ -1,3 +1,4 @@
+import { syncRift } from './riftfall.js';
 import { syncKeeper } from './keeper.js';
 import { ascensionHazards } from './ascension.js';
 import { heal } from './gear.js';
@@ -80,6 +81,7 @@ function tick(dt) {
   resolveWarnings(dt);
   syncTitan(game.boss, spawn);
   syncKeeper(game.boss);
+  syncRift(game.boss);
   collectDrops(dt);
   cleanup(dt);
   if (resolveBoss()) return 'victory';

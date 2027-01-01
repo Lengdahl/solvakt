@@ -6,7 +6,7 @@ import { profile } from '../src/game/progression.js';
 import { staffSpell } from '../src/game/gear.js';
 import { damageReport } from '../src/ui/damage-report.js';
 import { endless } from '../src/game/endless.js';
-import { orrery } from '../src/game/constants.js';
+import { orrery, riftfall } from '../src/game/constants.js';
 
 test('pausing shows the current results breakdown and resuming preserves the run', async (t) => {
   const elements = new Map();
@@ -38,6 +38,7 @@ test('pausing shows the current results breakdown and resuming preserves the run
     ['mage', 0],
     ['necromancer', orrery],
     ['ranger', endless],
+    ['ranger', riftfall],
   ]) {
     profile.classId = hero;
     beginRun(stage);

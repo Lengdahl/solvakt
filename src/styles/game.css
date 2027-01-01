@@ -398,6 +398,15 @@ h1 {
   gap: 24px;
   font-size: 20px;
 }
+#right.fractures span svg {
+  display: none;
+}
+#right.fractures #kills {
+  font-size: clamp(11px, 1.15vw, 15px);
+  text-align: center;
+  white-space: pre-line;
+  color: #ffb59b;
+}
 #stick {
   width: 100px;
   height: 100px;

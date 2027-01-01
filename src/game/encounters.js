@@ -1,3 +1,4 @@
+import { setupRift } from './riftfall.js';
 import { setupKeeper } from './keeper.js';
 import { endlessRound, endlessRules } from './endless.js';
 import { summonEcho } from './ascension.js';
@@ -7,7 +8,7 @@ import { heal } from './gear.js';
 import { game, hint } from '../core/session.js';
 import { playTone } from '../core/audio.js';
 import { sin, cos, TAU } from '../core/math.js';
-import { stages, finale } from './constants.js';
+import { stages, finale, riftfall } from './constants.js';
 
 // Wave time is suspended during each duel. Moving on always requires a kill.
 function startBoss(spawn) {
@@ -20,7 +21,8 @@ function startBoss(spawn) {
   boss.hp = boss.max = game.rules.bossHealth ?? Math.round([1650, 4350, 8750][rank] * stage.power);
   boss.s = [1.57, 1.8, 2.1][rank];
   boss.speed = game.endless ? 1.95 : [1.66, 1.86, 2.04][rank] * stage.pace;
-  if (game.orrery) setupKeeper(boss);
+  if (game.challenge?.id === riftfall) setupRift(boss);
+  else if (game.orrery) setupKeeper(boss);
   else if (region === finale) setupTitan(boss);
   boss.hp = boss.max = Math.round(boss.max * game.rules.bossHP);
   if (boss.titan) boss.hpFloor = boss.max * 0.65;
@@ -101,7 +103,7 @@ function changeIsland() {
 function resolveBoss() {
   const { boss, player } = game;
   if (!boss || boss.hp > 0) return false;
-  if (!(boss.titan || boss.keeper) || player.hp > 0) collectGear(boss.rank);
+  if (game.region !== finale || player.hp > 0) collectGear(boss.rank);
   game.bossesDown++;
   game.warnings = [];
   // Expire summons along with their owner, without granting kills or drops.

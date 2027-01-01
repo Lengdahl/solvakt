@@ -68,9 +68,23 @@ export {
 
 export const orrery = 'orrery';
 export const orreryStage = {
+  id: orrery,
+  bestKey: 'orreryBest',
   name: 'The Orrery',
   art: 'orrery',
   difficulty: 'Mythic+',
   info: 'Duel Veyr, Keeper of Hours, on a celestial clock. Win two guaranteed Legendaries.',
   bosses: ['Veyr'],
 };
+
+export const riftfall = 'riftfall';
+export const riftStage = {
+  id: riftfall,
+  bestKey: 'riftBest',
+  name: 'Riftfall',
+  art: 'riftfall',
+  difficulty: 'Mythic++',
+  info: 'Hunt Nyra across three floating islands. Link the gates to win three Legendaries.',
+  bosses: ['Nyra'],
+};
+export const timedDuel = (id) => (id === orrery ? orreryStage : id === riftfall ? riftStage : null);

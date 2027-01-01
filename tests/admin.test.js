@@ -76,6 +76,14 @@ test('test runs use the real mage and talents without writing a single reward or
   assert.deepEqual(game.loot, []);
   assert.equal(tree.recordRun(true, 0), false);
   assert.equal(profile.orreryBest.mage, 0);
+  assert.ok(tree.openRegion('riftfall'));
+  assert.equal(tree.unlockedTier('riftfall'), 0);
+  beginRun('riftfall');
+  game.boss.hp = 0;
+  assert.ok(resolveBoss());
+  assert.deepEqual(game.loot, []);
+  assert.equal(tree.recordRun(true, 0), false);
+  assert.equal(profile.riftBest.mage, 0);
   assert.ok(tree.openRegion('endless'));
   assert.equal(tree.unlockedTier('endless'), 0);
   beginRun('endless');

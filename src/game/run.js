@@ -4,7 +4,7 @@ import { rules } from './ascension.js';
 import { dressedMage } from '../render/models/mage.js';
 import { PI, rand } from '../core/math.js';
 import { game, setRun } from '../core/session.js';
-import { finale, orrery } from './constants.js';
+import { finale, orrery, timedDuel } from './constants.js';
 import { startBoss } from './encounters.js';
 import { spawn } from './enemies.js';
 import { profile, playableTier, activeGear, combatLoadout } from './progression.js';
@@ -13,7 +13,8 @@ import { startingRanks, duelRanks, rerollsPerRun } from './upgrades.js';
 
 function beginRun(destination, selection, requestedTier = 0) {
   const survival = destination === endless;
-  const region = destination === orrery ? finale : survival ? endlessRound(0).region : destination;
+  const challenge = timedDuel(destination);
+  const region = challenge ? finale : survival ? endlessRound(0).region : destination;
   const tier = playableTier(destination, requestedTier);
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
   const { stats, soul, ranger, gear, health, staff } = combatLoadout();
@@ -22,6 +23,7 @@ function beginRun(destination, selection, requestedTier = 0) {
     tier,
     endless: survival,
     orrery: destination === orrery,
+    challenge,
     rules: survival ? endlessRules(0) : rules(tier, region),
     nextHazard: 8,
     hero: profile.hero,

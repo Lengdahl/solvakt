@@ -283,7 +283,7 @@ export function milestoneLoot(gear, necro = false, random = rand, exclude) {
   const pool = titanPools
     .get(3)
     .map((id) => relicId(id, necro))
-    .filter((id) => id !== exclude);
+    .filter((id) => (Array.isArray(exclude) ? !exclude.includes(id) : id !== exclude));
   const slots = new Set(gear.owned.filter((id) => itemOf(id).tier === 3).map((id) => itemOf(id).slot));
   const missing = pool.filter((id) => !slots.has(itemOf(id).slot));
   const fresh = pool.filter((id) => !gear.owned.includes(id));

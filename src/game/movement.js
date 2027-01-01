@@ -1,3 +1,4 @@
+import { keepOnIsland } from './riftfall.js';
 import { ripple, targetable } from './combat.js';
 import { dashDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
@@ -108,7 +109,8 @@ function movePlayer(dt) {
     player.z += dz * speed * dt;
   }
   let len = hyp(player.x, player.z);
-  if (len > arena) {
+  if (game.boss?.rift) keepOnIsland(player, game.boss.rift.island, dt);
+  else if (len > arena) {
     player.x *= arena / len;
     player.z *= arena / len;
   }

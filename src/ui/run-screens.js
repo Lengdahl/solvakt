@@ -12,7 +12,7 @@ import { $ } from '../core/dom.js';
 import { touch } from '../core/input.js';
 import { game, hint, mode } from '../core/session.js';
 import { damageReport } from './damage-report.js';
-import { stages, finale, orrery, orreryStage, bossCount, waveCount } from '../game/constants.js';
+import { stages, finale, orrery, riftfall, timedDuel, bossCount, waveCount } from '../game/constants.js';
 import {
   adminMode,
   bestTier,
@@ -126,15 +126,17 @@ function showPause() {
     (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
       '<div class="pauseStage"><b>' +
       (game.endless ? 'Endless · Wave ' + game.wave + ' · ' : '') +
-      (game.orrery ? orreryStage : stages[game.region]).name +
+      (game.challenge ?? stages[game.region]).name +
       '</b>' +
       summary() +
       '</div>' +
-      (game.orrery
-        ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
-        : game.endless
-          ? endlessStatus()
-          : '') +
+      (game.boss?.rift
+        ? '<p>Sun repeats the first cut. Moon sends two waves. Star pulls you inward. At 70%, stand on gold until marked, then escape. At 35%, remember both gates in order. A wrong or missed gate heals Nyra. Three fractures end the run.</p>'
+        : game.orrery
+          ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
+          : game.endless
+            ? endlessStatus()
+            : '') +
       '<div class="pauseBody"><div class="pauseControls">' +
       button('Resume', 'go') +
       '<div class="pauseActions">' +
@@ -174,7 +176,7 @@ function ascensionBanner(title, detail) {
 
 function finish(win, retired = false) {
   const n = game.endless ? 0 : score(win),
-    record = !game.orrery && !game.endless && !adminMode && n > best;
+    record = !game.challenge && !game.endless && !adminMode && n > best;
   if (record) {
     setBest(n);
   }
@@ -182,10 +184,11 @@ function finish(win, retired = false) {
   const vaultOpen = openRegion(finale);
   const wasOpen = openRegion(game.region + 1);
   const previousBest = bestTier(game.region);
+  const riftWasOpen = openRegion(riftfall);
   const previousWave = profile.bestWave[profile.classId] || 0;
   const first = recordRun(win, n),
-    region = game.orrery ? orreryStage : stages[game.region],
-    id = game.orrery ? orrery : game.endless ? endless : game.region;
+    region = game.challenge ?? stages[game.region],
+    id = game.challenge?.id ?? (game.endless ? endless : game.region);
   const reward = game.earned
     ? '<p class="points">✦ +' +
       game.earned +
@@ -194,7 +197,7 @@ function finish(win, retired = false) {
       ' this run</p>'
     : '';
   const unlocked =
-    game.orrery || game.endless
+    game.challenge || game.endless
       ? null
       : !vaultOpen && openRegion(finale)
         ? finale
@@ -202,11 +205,15 @@ function finish(win, retired = false) {
           ? id + 1
           : null;
   let banner = '';
-  if (game.orrery) {
+  if (game.challenge) {
     if (first)
       banner = ascensionBanner(
         'New best · ' + game.time.toFixed(1) + 's',
-        'Veyr defeated · Two Legendary drops',
+        id === riftfall
+          ? 'Nyra defeated · Three Legendary drops'
+          : !riftWasOpen
+            ? 'Riftfall unlocked · Find Nyra under Challenges'
+            : 'Veyr defeated · Two Legendary drops',
       );
   } else if (game.endless) {
     if (first)
@@ -233,7 +240,7 @@ function finish(win, retired = false) {
   function showResult() {
     const progress = game.endless
       ? `Endless · Wave ${game.wave} · ${region.name}`
-      : id === finale || id === orrery
+      : id === finale || game.challenge
         ? region.name +
           ' · ' +
           region.bosses[0] +
@@ -257,10 +264,14 @@ function finish(win, retired = false) {
         summary() +
         (game.endless
           ? `<p><b>${game.bossesDown} ${game.bossesDown === 1 ? 'boss' : 'bosses'} defeated</b>${adminMode ? '' : ' · Best wave ' + profile.bestWave[profile.classId]}</p>`
-          : game.orrery
+          : game.challenge
             ? win
               ? ''
-              : '<p>Phase ' + (game.boss?.phase ?? 3) + ' / 3</p>'
+              : '<p>Phase ' +
+                (game.boss?.phase ?? 3) +
+                ' / 3' +
+                (game.boss?.rift ? ' · ' + game.boss.rift.fractures + '/3 fractures' : '') +
+                '</p>'
             : '<p><b>' +
               n +
               ' points</b>' +
@@ -294,6 +305,7 @@ function finish(win, retired = false) {
 
 const lastPicks = {};
 function prepareDuel(id = finale) {
+  const stage = timedDuel(id);
   const keeper = id === orrery;
   const tier = chosenTier(id);
   const upgrades = poolForHero(profile.hero);
@@ -304,11 +316,14 @@ function prepareDuel(id = finale) {
   const selected = new Set(learnedSpells(ranks).map((s) => s.name));
   panel(
     'duel',
-    keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
-    (keeper
-      ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
+    id === riftfall ? 'Nyra, the Gateweaver' : keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
+    (id === riftfall
+      ? `<div class="duelGuide"><span>Dodge red cuts</span><span>Jump blue waves</span><span>70% · Bait the mark</span><span>35% · Link two gates</span></div>
+    <p>Level 18 · Choose five max-rank spells. Run through the named gate. A wrong or missed gate heals Nyra and causes a fracture. Three fractures end the fight.</p><p>Stand on gold until marked, then dodge to break the ward. Complete a route with the ward down in each phase.</p>`
+      : keeper
+        ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Miss the green ring and healing stops for up to 6s. Miss the cyan flash and Veyr heals.</p>`
-      : `
+        : `
     <div class="duelGuide"><span>Jump fire rings</span><span>Sidestep charges</span><span>Gather seeds</span><span>Shelter in blue</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>65% · Dodge fireballs for 15s &nbsp; 30% · Kill both healing wardens</p>`) +
       `
@@ -323,7 +338,7 @@ function prepareDuel(id = finale) {
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
     <div class="duelActions">${button('Atlas', 'back', true)}${button('Fight', 'duelStart')}</div>`,
-    keeper ? 'The Orrery · Mythic+' : 'Skyvault · ' + (tier ? difficulty(tier) : 'Mythic'),
+    stage ? stage.name + ' · ' + stage.difficulty : 'Skyvault · ' + (tier ? difficulty(tier) : 'Mythic'),
   );
   $('panel').classList.add('duel');
   const buttons = $('duelSpells').querySelectorAll('button');
@@ -337,9 +352,11 @@ function prepareDuel(id = finale) {
   refresh(
     adminMode
       ? 'Admin test · No rewards'
-      : keeper
-        ? 'Two guaranteed Legendaries · Missing slots first.'
-        : `Guaranteed Legendary + a bonus Epic with a ${+(titanChance(tier) * 100).toFixed(1)}% chance to upgrade to Legendary.`,
+      : id === riftfall
+        ? 'Three guaranteed Legendaries · Missing slots first.'
+        : keeper
+          ? 'Two guaranteed Legendaries · Missing slots first.'
+          : `Guaranteed Legendary + a bonus Epic with a ${+(titanChance(tier) * 100).toFixed(1)}% chance to upgrade to Legendary.`,
   );
   buttons.forEach(
     (b, i) =>
@@ -365,14 +382,14 @@ function prepareDuel(id = finale) {
       spells,
       () => prepareDuel(id),
       (picks) => startRun(id, lastPicks[profile.hero], picks),
-      keeper,
+      stage,
     );
   };
 }
 
 function startRun(region = 0, selection, picks) {
   if (!openRegion(region)) return;
-  const duel = region === finale || region === orrery;
+  const duel = region === finale || timedDuel(region);
   if (duel && !selection) return prepareDuel(region);
 
   resetCamera(duel);
@@ -384,15 +401,17 @@ function startRun(region = 0, selection, picks) {
     for (const spell of learnedSpells(game.player.spellRanks))
       evolve(game.player, spell, picks[spell.name]);
   hint(
-    region === orrery
-      ? 'Veyr · Jump the gold hands'
-      : region === endless
-        ? 'Endless · Boss every two waves'
-        : region === finale
-          ? 'Prism Titan · Jump the fire rings'
-          : touch
-            ? 'Left side to move · Right side to look'
-            : 'WASD to move · Space to jump · Shift to dash',
+    region === riftfall
+      ? 'Nyra · Follow the gates'
+      : region === orrery
+        ? 'Veyr · Jump the gold hands'
+        : region === endless
+          ? 'Endless · Boss every two waves'
+          : region === finale
+            ? 'Prism Titan · Jump the fire rings'
+            : touch
+              ? 'Left side to move · Right side to look'
+              : 'WASD to move · Space to jump · Shift to dash',
     4,
   );
   updateHud();

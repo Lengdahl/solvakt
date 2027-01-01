@@ -75,7 +75,7 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('challenges').onclick();
   assert.deepEqual(
     get('mapList').children.map((card) => card.id),
-    ['region' + finale, 'regionorrery', 'regionendless'],
+    ['region' + finale, 'regionorrery', 'regionriftfall', 'regionendless'],
   );
   assert.equal(lobby.previewMap, finale);
   assert.match(get('mapDetails').innerHTML, /Mythic<\/span><i><\/i>Boss duel/);
@@ -118,6 +118,16 @@ test('stage picker separates the duel, remembers previews and saves only playabl
   get('regionorrery').onclick();
   assert.equal(profile.map, 'orrery');
   assert.match(get('mapDetails').innerHTML, /Veyr/);
+  assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend"/);
+  assert.equal(get('start').disabled, false);
+  get('regionriftfall').onclick();
+  assert.equal(get('start').disabled, true);
+  assert.match(get('requirement').textContent, /Veyr/);
+  assert.equal(profile.map, 'orrery');
+  profile.orreryBest.ranger = 133;
+  get('regionriftfall').onclick();
+  assert.equal(profile.map, 'riftfall');
+  assert.match(get('mapDetails').innerHTML, /Nyra/);
   assert.doesNotMatch(get('mapDetails').innerHTML, /id="ascend"/);
   assert.equal(get('start').disabled, false);
   profile.bestWave.mage = 12;

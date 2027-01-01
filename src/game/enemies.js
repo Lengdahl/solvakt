@@ -1,3 +1,4 @@
+import { updateRift } from './riftfall.js';
 import { updateKeeper } from './keeper.js';
 import { updateTitan } from './titan.js';
 import { dashPower } from './balance.js';
@@ -166,8 +167,9 @@ function updateWaves(dt) {
 }
 
 function updateEnemies(dt) {
-  if (game.boss?.keeper) {
-    updateKeeper(game.boss, dt);
+  if (game.boss?.keeper || game.boss?.rift) {
+    if (game.boss.rift) updateRift(game.boss, dt);
+    else updateKeeper(game.boss, dt);
     return checkDash(game.boss, game.player, dist(game.boss, game.player));
   }
   if (game.boss?.titan) updateTitan(game.boss, dt, spawn);

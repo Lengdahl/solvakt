@@ -19,7 +19,7 @@ import {
 } from './gear.js';
 import { clamp } from '../core/math.js';
 import { game } from '../core/session.js';
-import { finale, stages, regions, orrery } from './constants.js';
+import { finale, stages, regions, orrery, riftfall, timedDuel } from './constants.js';
 
 const paths = ['Arcana', 'Vitality', 'Finesse'];
 // The first nine IDs keep the same meaning and rank limits as the original save.
@@ -121,6 +121,7 @@ const profile = {
   shroud: readGear(),
   map: 0,
   orreryBest: Object.fromEntries(classIds.map((id) => [id, 0])),
+  riftBest: Object.fromEntries(classIds.map((id) => [id, 0])),
   bestWave: Object.fromEntries(classIds.map((id) => [id, 0])),
   ascensionCap: lastTier,
   ascensions: readAscensions(null, classIds),
@@ -236,15 +237,17 @@ export function refundAll() {
   };
 }
 const openRegion = (i) =>
-  i === endless || i === orrery
-    ? adminMode || profile.clears[finale]
-    : Number.isInteger(i) &&
-      i >= 0 &&
-      i < stages.length &&
-      (adminMode ||
-        (i === finale
-          ? regions.every((_, index) => profile.clears[index])
-          : i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall)));
+  i === riftfall
+    ? adminMode || Object.values(profile.orreryBest).some(Boolean)
+    : i === endless || i === orrery
+      ? adminMode || profile.clears[finale]
+      : Number.isInteger(i) &&
+        i >= 0 &&
+        i < stages.length &&
+        (adminMode ||
+          (i === finale
+            ? regions.every((_, index) => profile.clears[index])
+            : i === 0 || profile.clears[i - 1] || (i === 2 && profile.legacyEmberfall)));
 const progressKey = 'solvakt.progress.v1';
 try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
@@ -266,8 +269,10 @@ try {
         resolveLoadout(key, kind, values),
       );
     }
-    const time = data.orreryBest?.[key];
-    if (Number.isFinite(time) && time > 0) profile.orreryBest[key] = time;
+    for (const board of ['orreryBest', 'riftBest']) {
+      const time = data[board]?.[key];
+      if (Number.isFinite(time) && time > 0) profile[board][key] = time;
+    }
     const bestWave = data.bestWave?.[key];
     if (Number.isSafeInteger(bestWave) && bestWave > 0) profile.bestWave[key] = bestWave;
     const ranks = ranksFor(key);
@@ -321,7 +326,7 @@ export const ascended = () => adminMode || profile.clears[finale];
 export const bestTier = (i) => profile.ascensions[i]?.best ?? 0;
 export const chestClaimed = (i, tier) => profile.ascensions[i].claimed[profile.classId].includes(tier);
 export const unlockedTier = (i) =>
-  i === endless || i === orrery
+  i === endless || timedDuel(i)
     ? 0
     : adminMode
       ? lastTier
@@ -359,10 +364,14 @@ export function collectGear(rank) {
   if (adminMode) return;
   const necro = gearKey(profile.classId);
   const gear = activeGear();
-  if (game.orrery) {
-    const first = milestoneLoot(gear, necro);
-    const second = milestoneLoot(gear, necro, undefined, first.id);
-    game.loot.push({ ...first, source: 'Veyr' }, { ...second, source: 'Veyr', bonus: true });
+  if (game.challenge) {
+    const count = game.challenge.id === riftfall ? 3 : 2;
+    const ids = [];
+    for (let i = 0; i < count; i++) {
+      const drop = milestoneLoot(gear, necro, undefined, ids);
+      ids.push(drop.id);
+      game.loot.push({ ...drop, source: game.challenge.bosses[0], ...(i ? { bonus: true } : {}) });
+    }
   } else if (game.endless) {
     // Drop a collection-aware Legendary in place of each third boss roll.
     const drop =
@@ -395,12 +404,13 @@ function grant(n) {
 
 function recordRun(win, n) {
   if (adminMode) return false;
-  if (game.orrery) {
+  if (game.challenge) {
     if (!win) return false;
     const id = profile.classId;
-    const old = profile.orreryBest[id];
+    const board = profile[game.challenge.bestKey];
+    const old = board[id];
     const improved = !old || game.time < old;
-    if (improved) profile.orreryBest[id] = game.time;
+    if (improved) board[id] = game.time;
     grant(old ? 1 : 2);
     return improved;
   }

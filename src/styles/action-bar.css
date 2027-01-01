@@ -390,6 +390,14 @@
   #callouts {
     bottom: calc(100% + 66px);
   }
+  /* Leave the center of the island visible between the two touch controls. */
+  #right.fractures ~ #actionBar #callouts:has(#spellTip[hidden]) {
+    bottom: calc(100% + 6px);
+  }
+  #right.fractures ~ #actionBar #hint.casting {
+    max-width: clamp(155px, calc(100vw - 330px), 40vw);
+    padding: 4px 7px 7px;
+  }
   #spellTip {
     font-size: 12px;
     line-height: 1.18;

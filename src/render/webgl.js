@@ -49,7 +49,9 @@ void main(){
  vec3 c;
  if(pass==1){
   if(dot(worldPos.xz,worldPos.xz)>568.75) discard;
-  c=texture(tiles,worldPos.xz/60.+.5).rgb;
+  vec4 ground=texture(tiles,worldPos.xz/60.+.5);
+  if(ground.a<.5) discard;
+  c=ground.rgb;
   c+=light*.58;
  }else if(pass==2){
   float r=length(dye.xy);
