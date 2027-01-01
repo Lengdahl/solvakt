@@ -205,7 +205,7 @@ The staff fires within 9.5 meters. Ashwing, Rime Needle, Glacial Lance, Cinder B
 
 Action bar damage includes gear and talents before overkill. Staff bolts, Glacial Lance and Cinder Brand target a living boss within range first. Otherwise they choose the highest current HP, breaking ties by distance. The action bar uses the same range and target rules for those spells. Area spells preview a boss or nearby enemy. Multi-hit values assume every hit connects at the displayed ordinary damage. A ready automatic spell waits for a valid target.
 
-Pause to check spell ranks. Talents and gear still improve your staff between runs.
+Pause to check spell ranks and see each spell’s damage, share of total damage and healing so far. The breakdown updates each time you pause and uses the same totals as the results screen. Talents and gear still improve your staff between runs.
 
 | School | Spells | Tactics |
 | --- | --- | --- |

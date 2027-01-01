@@ -124,24 +124,32 @@ function showPause() {
     'pause',
     adminMode ? 'Paused · Admin' : 'Paused',
     (adminMode ? '<p>Test run · Progress is not saved</p>' : '') +
-      '<b>' +
+      '<div class="pauseStage"><b>' +
       (game.endless ? 'Endless · Wave ' + game.wave + ' · ' : '') +
       (game.orrery ? orreryStage : stages[game.region]).name +
       '</b>' +
       summary() +
+      '</div>' +
       (game.orrery
         ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
         : game.endless
           ? endlessStatus()
           : '') +
-      spellSummary() +
+      '<div class="pauseBody"><div class="pauseControls">' +
       button('Resume', 'go') +
+      '<div class="pauseActions">' +
       button('Spellbook', 'pauseBook', true) +
       button(wideView ? 'Shoulder View' : 'Wide View', 'camera', true) +
       button('Graphics · ' + quality, 'quality', true) +
       button(muted ? 'Unmute' : 'Mute', 'audioBtn', true) +
-      button(game.endless ? 'End Run' : 'Main Menu', 'exit', true),
+      button(game.endless ? 'End Run' : 'Main Menu', 'exit', true) +
+      '</div>' +
+      spellSummary() +
+      '</div><section class="pauseStats"><h3>Damage &amp; healing</h3>' +
+      damageReport(game) +
+      '</section></div>',
   );
+  $('panel').classList.add('pauseMenu');
   $('quality').onclick = () => {
     changeQuality();
     renderScene(game);
