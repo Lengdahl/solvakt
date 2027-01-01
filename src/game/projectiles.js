@@ -1,4 +1,4 @@
-import { bowStats } from './ranger.js';
+import { bowStats, echoPercent, secondStringPercent } from './ranger.js';
 import { staffSpell, heal } from './gear.js';
 import { boltDamage, boltDelay, boltRange } from './balance.js';
 import { playTone } from '../core/audio.js';
@@ -50,10 +50,12 @@ function autoAttack(dt) {
         fire(target, 0, bow);
         let n = 1;
         if (r[14] && player.casts % 4 === 0) {
-          fire(target, n++, bow, r[28] ? 1.4 : 0.7);
-          if (r[27]) fire(target, n++, bow, 0.7);
+          const scale = echoPercent(r) / 100;
+          fire(target, n++, bow, scale);
+          if (r[27]) fire(target, n++, bow, scale);
         }
-        if (game.powers?.twang && player.casts % 3 === 0) fire(target, n, bow, 0.65);
+        if (game.powers?.twang && player.casts % 3 === 0)
+          fire(target, n, bow, secondStringPercent / 100);
         playTone(390, 85, 0.085, 0.023, 'triangle');
         return;
       }

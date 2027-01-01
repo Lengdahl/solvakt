@@ -26,7 +26,7 @@ export const graveChill = {
   power: (level) => 16 + 1.5 * level,
 };
 export const heroes = {
-  ranger: { name: 'Ranger', title: 'Ranger', color: '#9dedaa', bolt: 14 },
+  ranger: { name: 'Ranger', title: 'Ranger', color: '#9dedaa', bolt: 12 },
   mage: { name: 'Star Mage', title: 'Star Mage', color: '#ffce73', bolt: 15 },
   necromancer: { name: 'Necromancer', title: 'Soulcraft', color: '#9bdbff', bolt: 11 },
   gravecaller: {

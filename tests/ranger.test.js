@@ -19,7 +19,7 @@ import { tipContent } from '../src/ui/action-bar.js';
 import { damageRows } from '../src/ui/damage-report.js';
 import { learnSpell, learnedSpells, spellChoices, duelRanks } from '../src/game/upgrades.js';
 import { evolve, evolution } from '../src/game/evolutions.js';
-import { rangerTree, trailSkills, bowStats } from '../src/game/ranger.js';
+import { rangerTree, trailSkills, trailValues, bowStats } from '../src/game/ranger.js';
 import { beginRun } from '../src/game/run.js';
 import { autoAttack, updateShots } from '../src/game/projectiles.js';
 import { updateRanger } from '../src/game/ranger-combat.js';
@@ -142,6 +142,37 @@ test('arrows lock onto the strongest target at range, with independent critical 
   assert.equal(near.hp, 500);
   assert.ok(damageRows(game).some((row) => row.name === 'Yew Arrow' && row.value === sum));
 });
+
+test('True Echo and Second String use separate power on the same attack and in the tooltip', () => {
+  const p = setup([14, 28], 0, legendaryGear('ranger'));
+  target(-4);
+  p.casts = 11;
+  p.cd = 0;
+  autoAttack(1 / 60);
+  assert.deepEqual(
+    game.shots.map((b) => b.power / (b.critical ? 2 : 1)),
+    [12, 12 * 1.1, 6],
+  );
+  const tip = tipContent(game, spellbook(game)[0]);
+  assert.match(tip, /one extra arrow at 110% power/);
+  assert.match(tip, /second arrow at 50% power/);
+  assert.match(rangerTree.talents[28][1], /110% damage/);
+});
+
+test('Ranger spell damage per bite, wave and poison pulse increases at every rank', () => {
+  for (const [name, expected] of [
+    ['Duskfang', [16.8, 25.2, 33.6, 42]],
+    ['Sleetfall', [17.25, 24.15, 31.05, 37.95]],
+    ['Adder Kiss', [13.2, 19.8, 26.4, 33]],
+  ]) {
+    assert.deepEqual(
+      [1, 2, 3, 4].map((rank) => trailValues(name, rank).power),
+      expected,
+      name,
+    );
+  }
+});
+
 // Mixed armor grants +7% Fire, +11% Frost and +16% Nature. Only the matching
 // bonus should stack with the bow on normal, Echo String and Second String shots.
 for (const [roll, element, label, bonus] of [
@@ -156,7 +187,7 @@ for (const [roll, element, label, bonus] of [
     const worn = [weapon, 'r-0-0-0-0-0', 'r-0-1-2-1-1', 'r-0-2-4-2-2'];
     const p = setup([0, 14], 0, readGear({ owned: worn, worn }, 'ranger'));
     const f = target(-4);
-    const expected = 14 * 1.12 * (1 + bonus / 100);
+    const expected = 12 * 1.12 * (1 + bonus / 100);
     const previous = [legendarySet(roll === 0 ? 1 : 0, 'ranger')[0], ...worn.slice(1)];
     const preview = bowPreview(weapon, Object.freeze(previous), profile.trailRanks);
     assert.equal(preview.normal, expected);
@@ -176,7 +207,7 @@ for (const [roll, element, label, bonus] of [
     autoAttack(1 / 60);
     assert.equal(game.shots.length, weapon ? 3 : 2);
     const total = game.shots.reduce(
-      (sum, shot, i) => sum + expected * [1, 0.7, 0.65][i] * (shot.critical ? 2 : 1),
+      (sum, shot, i) => sum + expected * [1, 0.7, 0.5][i] * (shot.critical ? 2 : 1),
       0,
     );
     for (let frame = 0; frame < 60 && game.shots.length; frame++) {
@@ -246,11 +277,11 @@ test('the spellbook stays unbuffed with legendary gear and shows all three bow v
   assert.equal(list.length, 14);
   for (const name of ['Cinder Arrow', 'Rime Arrow', 'Yew Arrow']) {
     const entry = list.find((e) => e.name === name);
-    assert.equal(entry.levels[0].details.normal, 14);
+    assert.equal(entry.levels[0].details.normal, 12);
     assert.equal(entry.equipped, name === 'Cinder Arrow');
   }
-  assert.ok(spellDetails(game, spellbook(game)[0], null).normal > 14);
-  assert.equal(list.find((e) => e.name === 'Duskfang').levels[0].details.normal, 14);
+  assert.ok(spellDetails(game, spellbook(game)[0], null).normal > 12);
+  assert.equal(list.find((e) => e.name === 'Duskfang').levels[0].details.normal, 16.8);
   assert.equal(spellbook(game).find((s) => s.name === 'Briarburst').delay, 6);
   hurt(10);
   assert.equal(p.hp, p.max);
@@ -317,13 +348,13 @@ test('painted Ranger tips show critical damage, companion totals, healing and sp
       game,
       slots.find((s) => s.name === name),
     );
-  assert.match(tip(staffSpell), /19.6<\/b> damage per arrow/);
-  assert.match(tip(staffSpell), /39.2<\/b> critical hit/);
-  assert.match(tip('Duskfang'), /36.75<\/b> damage per bite/);
-  assert.match(tip('Duskfang'), /73.5<\/b> both wolves/);
+  assert.match(tip(staffSpell), /16\.8<\/b> damage per arrow/);
+  assert.match(tip(staffSpell), /33\.6<\/b> critical hit/);
+  assert.match(tip('Duskfang'), /44\.1<\/b> damage per bite/);
+  assert.match(tip('Duskfang'), /88\.2<\/b> both wolves/);
   assert.match(tip('Duskfang'), /1.5 HP per bite/);
   assert.match(tip('Duskfang'), /Wild Call/);
-  assert.match(tip('Adder Kiss'), /262.5<\/b> all 7 pulses/);
+  assert.match(tip('Adder Kiss'), /288\.75<\/b> all 7 pulses/);
   assert.match(tip('Fern Balm'), /18<\/b> HP over 3s/);
   assert.match(tip('Gale Skates'), /28%<\/b> movement speed/);
   assert.doesNotMatch(tip('Gale Skates'), /damage/);
@@ -336,7 +367,7 @@ test('level-up previews apply gear and talents while the Ranger spellbook stays 
   const p = setup([4]);
   game.gear.bonus[2] = 25;
   const wolf = trailSkills.find((s) => s.name === 'Duskfang');
-  assert.match(rangerOffer(game, wolf, 1), /19.6 damage per bite/);
+  assert.match(rangerOffer(game, wolf, 1), /23\.52 damage per bite/);
   assert.equal(p.spellRanks.Duskfang, 0);
   const index = spellIndex('ranger', game);
   const pages = index.filter((e) => e.name !== 'Veilstep');
@@ -352,7 +383,7 @@ test('level-up previews apply gear and talents while the Ranger spellbook stays 
     pages.find((e) => e.name === 'Duskfang'),
     1,
   );
-  assert.match(page, /14<\/strong>Base damage per bite/);
+  assert.match(page, /16\.8<\/strong>Base damage per bite/);
   assert.match(page, /Moon Whistle/);
   assert.doesNotMatch(page, /Longbow/);
   assert.doesNotMatch(page, /volley/);
@@ -389,6 +420,6 @@ test('Ranger talent details compare ranks and show unmodified starting spell val
   assert.match(rangerTalentStats(1, 1), /18% base crit chance.*26% base crit chance/);
   assert.match(rangerTalentStats(7, 1), /2.85s cooldown.*2.6s cooldown/);
   assert.match(rangerTalentStats(9, 0), /41 base damage per foe · 3.65s/);
-  assert.match(rangerTalentStats(15, 1), /14 base damage per bite · 1.45s/);
+  assert.match(rangerTalentStats(15, 1), /16\.8 base damage per bite · 1\.45s/);
   assert.match(rangerTalentStats(21, 0), /34 base damage per foe · 4.6s/);
 });

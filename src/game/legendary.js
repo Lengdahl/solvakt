@@ -1,4 +1,5 @@
 import { classItem } from './gear.js';
+import { secondStringPercent } from './ranger.js';
 
 // Powers belong to the equipped piece, including drops saved before Ascension.
 // The first two slots have alternate powers for different element rolls.
@@ -83,9 +84,12 @@ const necro = [
   ),
 ];
 const ranger = [
-  power('twang', 'Second String', 'Every third basic attack releases a second arrow at 65% power.', [
-    'Foxfire Dart',
-  ]),
+  power(
+    'twang',
+    'Second String',
+    `Every third basic attack releases a second arrow at ${secondStringPercent}% power.`,
+    ['Foxfire Dart'],
+  ),
   power('hawkeye', 'Amber Iris', 'Gain 10 percentage points of critical chance on basic arrows.', [
     'Foxfire Dart',
   ]),

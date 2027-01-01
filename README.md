@@ -33,7 +33,7 @@ Spend up to 18 points across three paths. With two points, learn Yew Core and St
 
 All nine skills can appear at level-up. Each has two evolution choices at rank 4. Try Sunfalcon and Duskfang together, then choose from Adder Kiss, Sleetfall, Flint Fan, Fern Balm and Gale Skates to round out the build.
 
-An unmodified arrow deals 14 damage at up to 12.5 m and has a 10% chance to deal double damage. Torchpine bows shoot Fire arrows, Snowcap bows shoot Frost arrows and Wildwood bows shoot Nature arrows. A Honeydew bow or an empty weapon slot uses Nature. Matching bonuses from the bow and armor add together and apply once to every basic arrow, including extra shots.
+An unmodified arrow deals 12 damage at up to 12.5 m and has a 10% chance to deal double damage. Torchpine bows shoot Fire arrows, Snowcap bows shoot Frost arrows and Wildwood bows shoot Nature arrows. A Honeydew bow or an empty weapon slot uses Nature. Matching bonuses from the bow and armor add together and apply once to every basic arrow, including extra shots.
 
 In **Gear**, each bow shows the damage of a normal hit with your current armor and talents. Spells keep their own elements. Fire boosts Sunfalcon and Flint Fan. Frost boosts Comet Shaft and Sleetfall. Nature powers Duskfang, poison, traps, Briarburst and Veilstep. Healing improves Fern Balm and healing talents. The Ranger collects a longbow, hood, pinions, jerkin, cape and bracers, with a unique Legendary effect for each slot.
 
@@ -282,7 +282,7 @@ On Windows, use `py -m http.server 8000 --bind 127.0.0.1`. Open [the game](http:
 | Jump | Space | Jump |
 | Dash | Shift | Veilstep |
 | Class ability | Q | Winter Bell, Grave Chill or Briarburst |
-| Change view | C or scroll to zoom | Pause menu |
+| Change view | C toggles Wide View and Shoulder View. Scroll to adjust zoom. | Pause → Wide View or Shoulder View |
 | Reroll level-up choices | R | Reroll button |
 | Pause | Esc or P | Pause button |
 

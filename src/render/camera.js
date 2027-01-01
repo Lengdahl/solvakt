@@ -16,8 +16,8 @@ try {
 
 function setView(wide, instant = false) {
   wideView = wide;
-  desiredZoom = duel ? (wide ? 12 : 9.8) : wide ? 6.6 : 4.32;
-  desiredPitch = duel ? (wide ? 0.47 : 0.3) : wide ? 0.33 : 0.12;
+  desiredZoom = duel ? (wide ? 14 : 9.8) : wide ? 8.4 : 4.32;
+  desiredPitch = duel ? (wide ? 0.49 : 0.3) : wide ? 0.38 : 0.12;
   if (instant) {
     zoom = desiredZoom;
     elevation = desiredPitch;
@@ -42,7 +42,7 @@ function turnCamera(yaw, pitch = 0) {
 }
 
 function scrollZoom(delta) {
-  desiredZoom = clamp(desiredZoom + 0.004 * delta, 3.8, duel ? 14 : 8.2);
+  desiredZoom = clamp(desiredZoom + 0.004 * delta, 3.8, duel ? 16 : 10.2);
 }
 
 export { camYaw, elevation, follow, resetCamera, scrollZoom, setView, turnCamera, wideView, zoom };

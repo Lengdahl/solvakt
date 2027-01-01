@@ -3,6 +3,10 @@ import { heroes } from './classes.js';
 // The two Necromancer starting slots end at 34. Only use these for run setup.
 export const trailSlots = { 9: 35, 15: 36, 21: 37 };
 export const trailRange = 12.5;
+const echo = 70,
+  trueEcho = 110;
+export const echoPercent = (ranks) => (ranks[28] ? trueEcho : echo);
+export const secondStringPercent = 50;
 // Ranger ranks use the same lane geometry as the other classes. Their indices
 // are save keys, never Mage passive IDs in combat.
 export const trailGrants = { 9: 'Comet Shaft', 15: 'Duskfang', 21: 'Thistle Mine' };
@@ -25,7 +29,7 @@ export const rangerTree = {
     ['High Perch', 'Basic arrows deal 35% more damage to bosses and heavy enemies.', 1],
     [
       'Echo String',
-      'Every fourth basic attack fires an extra arrow for 70% damage. It can critically hit.',
+      `Every fourth basic attack fires an extra arrow for ${echo}% damage. It can critically hit.`,
       1,
     ],
     ['Moon Whistle', 'Your wolf chases the strongest foe and bites at close range.', 1],
@@ -48,8 +52,12 @@ export const rangerTree = {
     ['Slipknot', 'Casting Briarburst immediately resets the cooldown of Veilstep.', 1],
     ['Venom Press', 'Every poison pulse of Adder Kiss deals 35% more damage.', 1],
     ['Briar Crown', 'Briarburst gains 1.5 m of radius. Its damage mark lasts 5s, up from 3s.', 1],
-    ['Twin Echo', 'Echo String fires two extra arrows every fourth attack. Each deals 70% damage.', 1],
-    ['True Echo', 'Echo String’s extra arrow deals 140% damage, up from 70%.', 1],
+    [
+      'Twin Echo',
+      `Echo String fires two extra arrows every fourth attack. Each deals ${echo}% damage.`,
+      1,
+    ],
+    ['True Echo', `Echo String’s extra arrow deals ${trueEcho}% damage, up from ${echo}%.`, 1],
     ['Hunt Song', 'Pack Cry increases the damage of Duskfang and Sunfalcon by 25%.', 1],
     ['Nest Song', 'While Duskfang or Sunfalcon is active, Pack Cry increases all healing by 20%.', 1],
     ['Red Thorns', 'Enemies marked by Briarburst take 30% more damage, up from 15%.', 1],
@@ -108,7 +116,7 @@ export const trailSkills = [
     86,
     2,
     'Companion',
-    (r) => ({ power: 7 + 7 * r, delay: 1.55 - 0.1 * r, pace: 7.8, unit: 'per bite' }),
+    (r) => ({ power: (7 + 7 * r) * 1.2, delay: 1.55 - 0.1 * r, pace: 7.8, unit: 'per bite' }),
     (v) =>
       v.count > 1
         ? 'Two wolves hunt the strongest foe and bite at close range.'
@@ -150,7 +158,7 @@ export const trailSkills = [
     96,
     2,
     'Poison',
-    (r) => ({ power: 6 + 6 * r, delay: 4.5 - 0.3 * r, hits: 4, unit: 'per pulse' }),
+    (r) => ({ power: (6 + 6 * r) * 1.1, delay: 4.5 - 0.3 * r, hits: 4, unit: 'per pulse' }),
     (v) => 'Poison the strongest foe for ' + v.hits + ' pulses, one every half second.',
     [
       ['Twin Fangs', 'Also poison a second target within 6 m.'],
@@ -162,7 +170,13 @@ export const trailSkills = [
     105,
     1,
     'Area',
-    (r) => ({ power: 9 + 6 * r, delay: 5.5 - 0.35 * r, hits: 3, radius: 3.1, unit: 'per wave' }),
+    (r) => ({
+      power: (9 + 6 * r) * 1.15,
+      delay: 5.5 - 0.35 * r,
+      hits: 3,
+      radius: 3.1,
+      unit: 'per wave',
+    }),
     (v) => 'Rain ' + v.hits + ' waves of frozen arrows on the strongest foe’s position.',
     [
       ['Whiteout', 'Two additional waves hit the same area.'],

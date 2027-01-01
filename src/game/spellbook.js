@@ -4,6 +4,7 @@ import {
   trailValues,
   trailRange,
   bowStats,
+  echoPercent,
   briarburst,
   hasBeast,
 } from './ranger.js';
@@ -195,7 +196,7 @@ export function spellbook(run) {
           ? ' Every fourth attack releases ' +
             (run.ranger[27] ? 'two extra arrows' : 'one extra arrow') +
             ' at ' +
-            (run.ranger[28] ? 140 : 70) +
+            echoPercent(run.ranger) +
             '% power.'
           : ''),
     });
