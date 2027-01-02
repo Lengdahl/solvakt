@@ -1,3 +1,4 @@
+import { vanguardGrants } from '../game/vanguard.js';
 import { rangerTalentStats } from './ranger-metrics.js';
 import { trailGrants } from '../game/ranger.js';
 import { soulGrants } from '../game/soul-tree.js';
@@ -43,11 +44,13 @@ const choiceLabels = [6, 9].map((k) => `<div class="or" style="top:${spots[k][1]
 
 const treeIcon = (i) => activeTree().icons?.[i] ?? iconOf(i);
 const grantName = (i) =>
-  profile.classId === 'ranger'
-    ? trailGrants[i]
-    : profile.classId === 'necromancer'
-      ? soulGrants[i]
-      : spellName(i);
+  profile.classId === 'vanguard'
+    ? vanguardGrants[i]
+    : profile.classId === 'ranger'
+      ? trailGrants[i]
+      : profile.classId === 'necromancer'
+        ? soulGrants[i]
+        : spellName(i);
 function talentStatus(i) {
   const { talents, paths } = activeTree();
   const r = activeRanks(),
@@ -78,6 +81,22 @@ function talentStatus(i) {
   return freePoints() ? 'Costs 1 skill point.' : 'Earn more points during a run.';
 }
 
+const steelBonus = {
+  0: (n) => '+' + 10 * n + '% sword damage',
+  1: (n) => Math.round(600 - 30 * n) + ' ms per swing',
+  3: (n) => '+' + 15 * n + ' HP',
+  4: (n) => (0.75 + 0.1 * n).toFixed(2) + 's guard window',
+  6: (n) => '+' + 6 * n + '% movement speed',
+  7: (n) => (3.1 - 0.25 * n).toFixed(2) + 's dash cooldown',
+};
+function steelTalentStats(id, rank, max) {
+  const bonus = steelBonus[id];
+  if (!bonus) return '';
+  return ['Current ' + bonus(rank), rank < max ? 'Next rank ' + bonus(rank + 1) : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
 // One description drives the selected talent, its hover preview and screen readers.
 function talentInfo(i) {
   const [name, desc, max] = activeTree().talents[i];
@@ -100,7 +119,12 @@ function talentInfo(i) {
               : 'Passive';
 
   const grant = s === 2 ? grantName(i) : null;
-  const stats = profile.classId === 'ranger' ? rangerTalentStats(i, r) : '';
+  const stats =
+    profile.classId === 'vanguard'
+      ? steelTalentStats(i, r, max)
+      : profile.classId === 'ranger'
+        ? rangerTalentStats(i, r)
+        : '';
   const status = talentStatus(i);
   const meta = type + ' · Rank ' + r + ' / ' + max;
   const label = [
@@ -235,6 +259,7 @@ function bindTalentTips(info) {
 function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) {
   const { talents, paths } = activeTree();
   const necro = profile.classId === 'necromancer';
+  const vanguard = profile.classId === 'vanguard';
   const ranger = profile.classId === 'ranger';
   const spec = necro
     ? `<div class="soulChoice" aria-live="polite">${profile.hero === 'gravecaller' ? 'Summoning · Grave Guard learned' : profile.hero === 'hexbinder' ? 'Curses · Withering Hex learned' : 'Learn Raise Dead for skeletons or Hexcraft for curses.'} <span>Soulcraft supports both.</span></div>`
@@ -244,7 +269,8 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     panel('skills', 'Skill Tree', '');
   }
   $('panel').className =
-    'talentBook' + (ranger ? ' rangerTree' : necro ? ' soulTree ' + profile.hero : '');
+    'talentBook' +
+    (vanguard ? ' steelTree' : ranger ? ' rangerTree' : necro ? ' soulTree ' + profile.hero : '');
   const j = branchOf(i),
     max = talents[i][2],
     r = activeRanks()[i];
@@ -277,7 +303,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
     '>Refund</button></div>';
   const heading =
     '<header><button id="back">Build</button><h2>' +
-    (ranger ? 'Ranger' : necro ? 'Necromancer' : 'Skill Tree') +
+    (vanguard ? 'Vanguard' : ranger ? 'Ranger' : necro ? 'Necromancer' : 'Skill Tree') +
     '</h2><button id="choose">Atlas</button></header>';
   const spent = profile.earned - freePoints();
   const ledger = `<div class="ledger">
@@ -321,7 +347,7 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
   };
   paths.forEach((_, k) => ($('path' + k).onclick = () => skillMenu(lanes[k][0], undoRefund)));
   talents.forEach((_, k) => ($('node' + k).onclick = () => select(k)));
-  if (ranger) bindTalentTips(info);
+  if (ranger || vanguard) bindTalentTips(info);
   $('learn').onclick = () => {
     if (spend(i)) {
       enableAudio();
@@ -353,17 +379,29 @@ function skillMenu(i = profile.hero === 'hexbinder' ? 6 : 0, undoRefund = null) 
 
 function mageMenu() {
   const { talents, paths } = activeTree();
-  const { soul, ranger } = buildStats();
+  const { soul, ranger, vanguard } = buildStats();
   const s = activeRanks();
   const staff = staffAttack(activeGear(), gearKey(profile.classId));
   const spells = [
     [staff.label, staff.icon],
-    ranger ? ['Briarburst', 109] : soul ? [graveChill.name, graveChill.icon] : ['Winter Bell', 22],
+    ...(vanguard
+      ? [
+          ['Shield Toss', 121],
+          ['Rally', 123],
+        ]
+      : []),
+    vanguard
+      ? ['Counterguard', 122]
+      : ranger
+        ? ['Briarburst', 109]
+        : soul
+          ? [graveChill.name, graveChill.icon]
+          : ['Winter Bell', 22],
     ['Veilstep', 26],
   ];
   for (const [j, id] of spellIds.entries()) {
     const ult = lanes[j][8];
-    for (const k of soul || ranger ? [id] : [id, ult])
+    for (const k of soul || ranger || vanguard ? [id] : [id, ult])
       if (s[k]) spells.push([grantName(k), treeIcon(k)]);
   }
 
@@ -397,7 +435,7 @@ function mageMenu() {
     'mage',
     hero.title,
     '<div class="mageStats"><div>Max health<b>' +
-      (100 + (soul ? 0 : 15 * s[3]) + gearStats(activeGear()).hp + (soul?.hp || 0)) +
+      ((vanguard ? 120 : 100) + (soul ? 0 : 15 * s[3]) + gearStats(activeGear()).hp + (soul?.hp || 0)) +
       '</b></div><div>Skill points left<b>' +
       freePoints() +
       '</b></div><div>Best score<b>' +

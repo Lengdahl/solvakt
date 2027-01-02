@@ -122,13 +122,13 @@ test('Endless waves persist independently of scores and Ascensions and survive o
   recordRun(false, 0);
   const saved = await import('../src/game/progression.js?endlessRecord');
   assert.equal(saved.profile.map, endless);
-  assert.deepEqual(saved.profile.bestWave, { mage: 11, necromancer: 8, ranger: 0 });
+  assert.deepEqual(saved.profile.bestWave, { mage: 11, necromancer: 8, ranger: 0, vanguard: 0 });
   assert.deepEqual(saved.profile.scores, scores);
   assert.deepEqual(saved.profile.ascensions, ladder);
   save = JSON.stringify({ clears: [true, true, true, true, true] });
   const old = await import('../src/game/progression.js?beforeEndless');
   assert.ok(old.openRegion(endless));
-  assert.deepEqual(old.profile.bestWave, { mage: 0, necromancer: 0, ranger: 0 });
+  assert.deepEqual(old.profile.bestWave, { mage: 0, necromancer: 0, ranger: 0, vanguard: 0 });
 });
 
 test('danger keeps growing, with bounded speed, loot tiers and a repeating chest countdown', () => {

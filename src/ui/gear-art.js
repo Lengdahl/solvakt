@@ -91,14 +91,27 @@ const field = [
   ['M10 5 16 9 22 5 29 26 22 23 16 30 10 23 3 26Z', 'M8 11 16 17 24 11M6 18 16 23 26 18'],
   ['M4 8 23 3 26 21 14 29Z', 'M7 13 23 8M12 24 25 16M10 11 21 18M12 21 21 10'],
 ];
-export function gearIcon(slot, item, ranger = item?.ranger) {
-  const [shape, trim] = ranger
-    ? field[slot]
-    : item?.hollow || item?.inherited
-      ? hollow[slot]
-      : item?.tier >= 2 && ornate[slot]
-        ? ornate[slot]
-        : glyphs[slot];
+export function gearIcon(slot, item, ranger = item?.ranger, steel = item?.vanguard) {
+  const knight = [
+    [
+      'M4 23 10 17 7 14 9 12 12 15 23 3 29 3 28 9 16 19 18 21 16 23 13 20 7 27Z M20 15 26 13 30 16 29 24 24 29 19 24Z',
+      'M13 18 26 6 M21 18 25 21 29 18 M25 21 24 26',
+    ],
+    ['M5 22 5 11 10 5 16 3 23 6 27 11 27 22 16 29Z', 'M6 13 14 16 14 25 M26 13 18 16 18 25 M16 4 16 13'],
+    ['M2 19 4 9 11 6 16 14 22 6 29 9 31 19 22 24 16 21 10 24Z', 'M3 14 10 19 15 14 M17 14 22 19 30 14'],
+    ['M4 7 10 4 16 9 22 4 28 7 24 19 25 24 16 29 7 24 8 19Z', 'M6 11 16 19 26 11 M8 18 16 24 24 18'],
+    glyphs[4],
+    field[5],
+  ];
+  const [shape, trim] = steel
+    ? knight[slot]
+    : ranger
+      ? field[slot]
+      : item?.hollow || item?.inherited
+        ? hollow[slot]
+        : item?.tier >= 2 && ornate[slot]
+          ? ornate[slot]
+          : glyphs[slot];
   const gem = item ? itemDye(item) : '#8ba1b5';
   return `<span aria-hidden="true" class="gearIcon" style="--dye:${gem}"><svg viewBox="0 0 32 32"><path d="${shape}"/><path d="${trim}"/>${ornament(slot, item?.tier)}</svg></span>`;
 }

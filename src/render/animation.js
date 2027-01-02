@@ -11,7 +11,7 @@ function advanceGait(p, dx, dz, dt) {
     travel = p.dash > 0 ? 0 : clamp(speed / 4.2, 0, 1);
   p.run += (travel - p.run) * (1 - Math.exp(-dt * (travel > p.run ? 15 : 11)));
   if (distance > 0.00001 && p.dash <= 0) {
-    const u = camYaw - p.lean,
+    const u = p.steelYaw == null ? camYaw - p.lean : -p.steelYaw,
       k = 1 - Math.exp(-16 * dt);
     p.side += ((dx * cos(u) + dz * sin(u)) / distance - p.side) * k;
     p.forward += ((dx * sin(u) - dz * cos(u)) / distance - p.forward) * k;
@@ -56,7 +56,20 @@ function magePose(game) {
     phase = p.stride,
     air = p.fall ? 1 : p.y / jumpHeight,
     run = p.run * (1 - air),
-    rot = -camYaw + p.lean;
+    rot = m.vanguard ? (p.steelYaw ?? -camYaw) : -camYaw + p.lean;
+  const cut = p.cut;
+  const step = clamp((t - (cut?.time ?? -2)) / 0.46, 0, 1);
+  const bladeLift = sin(PI * step),
+    slash = sin(2 * PI * step) * bladeLift * (cut?.index === 1 ? -1 : 1);
+  const brace =
+    p.guardStart == null
+      ? 0
+      : Math.min(
+          clamp((t - (p.guardStart ?? -2)) * 14, 0, 1),
+          clamp(((p.guardUntil ?? 0) - t + 0.14) * 7, 0, 1),
+        );
+  const shove = sin(PI * clamp((t - (p.bashTime ?? -2)) / 0.34, 0, 1));
+  const toss = sin(PI * clamp((t - (p.throwTime ?? -2)) / 0.5, 0, 1));
   const age = t - (p.castTime ?? -2),
     cold = t - (p.frostTime ?? -2);
   const kick = sin(PI * Math.min(1, age / 0.23)) ** 2,
@@ -105,6 +118,40 @@ function magePose(game) {
       return legs[k](v, i, m.legs[k]);
     }
     let [x, y, z] = v;
+    if (m.vanguard) {
+      if (i >= m.staff || (i >= m.right[0] && i < m.right[1])) {
+        // A rigid grip pivots at the wrist, then sweeps across the chest.
+        const grip = i >= m.staff ? 1 : clamp((-z - 0.04) / 0.32, 0, 1);
+        const pitch = bladeLift * (cut?.index === 2 ? 1.52 : 1.28);
+        const yaw = slash * (cut?.index === 2 ? 1.92 : 1.36);
+        const dx = x - 0.59,
+          dy = y - 1.096,
+          dz = z + 0.443;
+        const h = dy * cos(pitch) + dz * sin(pitch),
+          depth = dz * cos(pitch) - dy * sin(pitch);
+        const f = grip * (0.13 * swing - 0.28 * bladeLift);
+        return body(
+          0.59 + dx * cos(yaw) - depth * sin(yaw) + f,
+          1.096 + h + grip * (0.17 * slash + 0.09 * air - 0.06 * swing),
+          -0.443 + depth * cos(yaw) + dx * sin(yaw) + grip * (0.17 * swing - 0.38 * bladeLift),
+        );
+      }
+      if (i >= m.shield || (i >= m.left[0] && i < m.left[1])) {
+        const grip = i >= m.shield ? 1 : clamp(-z / 0.39, 0, 1);
+        const block = Math.max(brace, shove);
+        const a = grip * (0.64 * (1 - block) + 0.25 * bladeLift);
+        const dx = x + 0.59,
+          dz = z + 0.443;
+        const shrink = i >= m.shield ? 1 - clamp(toss * 3 - block * 3, 0, 1) : 1;
+        return body(
+          -0.59 + (dx * cos(a) + dz * sin(a)) * shrink + grip * 0.44 * block,
+          1.096 + (y - 1.096) * shrink + grip * (0.15 * block + 0.08 * swing),
+          -0.443 +
+            (dz * cos(a) - dx * sin(a)) * shrink -
+            grip * (0.15 * swing + 0.21 * block + 0.34 * shove + 0.2 * toss),
+        );
+      }
+    }
     if (m.ranger) {
       // Pull the nock and drawing hand back together. The grip and extended
       // arm travel on the same arc, with a short recoil on release.
@@ -200,9 +247,11 @@ function magePose(game) {
     }
     return body(x, y, z);
   }
-  const [x, y, z] = m.ranger
-    ? vertex([0.66, 1.27, -0.56], m.staff)
-    : body(...staff([0.713, 2.087, -0.39]));
+  const [x, y, z] = m.vanguard
+    ? vertex(m.bladeTip, m.staff)
+    : m.ranger
+      ? vertex([0.66, 1.27, -0.56], m.staff)
+      : body(...staff([0.713, 2.087, -0.39]));
   return {
     m,
     bob: bob + p.y,

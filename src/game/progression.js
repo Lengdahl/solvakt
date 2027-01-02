@@ -1,3 +1,4 @@
+import { vanguardTree, vanguardSlots } from './vanguard.js';
 import { rangerTree, trailSlots } from './ranger.js';
 import { endless, endlessTier, nextChest } from './endless.js';
 import { readAscensions, lastTier, milestone } from './ascension.js';
@@ -105,13 +106,17 @@ const trees = {
   mage: { paths, talents },
   necromancer: soulTree(lanes),
   ranger: rangerTree,
+  vanguard: vanguardTree,
 };
 const classIds = Object.keys(trees);
 // A fresh document owns each test session. Never persist its profile, even during save migration.
-export const adminMode = new URLSearchParams(globalThis.location?.search).get('admin') === '1';
+const query = new URLSearchParams(globalThis.location?.search);
+export const adminMode = query.get('admin') === '1';
 const profile = {
   classId: 'mage',
   loadouts: Object.fromEntries(classIds.map((id) => [id, readLoadouts()])),
+  steelRanks: talents.map(() => 0),
+  armory: readGear(undefined, 'vanguard'),
   trailRanks: talents.map(() => 0),
   quiver: readGear(undefined, 'ranger'),
   soulRanks: talents.map(() => 0),
@@ -135,9 +140,21 @@ const profile = {
 };
 export const activeTree = () => trees[profile.classId];
 const ranksFor = (id) =>
-  id === 'ranger' ? profile.trailRanks : id === 'mage' ? profile.ranks : profile.soulRanks;
+  id === 'vanguard'
+    ? profile.steelRanks
+    : id === 'ranger'
+      ? profile.trailRanks
+      : id === 'mage'
+        ? profile.ranks
+        : profile.soulRanks;
 const kitFor = (id) =>
-  id === 'ranger' ? profile.quiver : id === 'mage' ? profile.gear : profile.shroud;
+  id === 'vanguard'
+    ? profile.armory
+    : id === 'ranger'
+      ? profile.quiver
+      : id === 'mage'
+        ? profile.gear
+        : profile.shroud;
 export const activeRanks = () => ranksFor(profile.classId);
 export const activeGear = () => kitFor(profile.classId);
 export function buildStats(
@@ -148,6 +165,11 @@ export function buildStats(
   if (classId === 'mage') return { stats: ranks.slice(), soul: null };
   // Never copy a Necromancer rank into a Mage passive or spell.
   const stats = ranks.map(() => 0);
+  if (classId === 'vanguard') {
+    for (const i of [3, 5, 6, 7, 22]) stats[i] = ranks[i];
+    for (const [id, index] of Object.entries(vanguardSlots)) stats[index] = ranks[id];
+    return { stats, vanguard: ranks.slice(), soul: null };
+  }
   if (classId === 'ranger') {
     // Only the shared health, armor, movement, dash and pickup passives.
     for (const i of [3, 5, 6, 7, 22]) stats[i] = ranks[i];
@@ -163,12 +185,12 @@ export function buildStats(
 }
 // Shared by the simulation and read-only previews for every class.
 export function combatLoadout(classId = profile.classId, ranks, items = kitFor(classId)) {
-  const { stats, soul, ranger } = buildStats(classId, ranks, items);
+  const { stats, soul, ranger, vanguard } = buildStats(classId, ranks, items);
   const gear = gearStats(items, !!soul);
   if (soul) gear.bonus[3] += soul.healing;
-  const health = 100 + 15 * stats[3] + gear.hp + (soul?.hp || 0);
+  const health = (vanguard ? 120 : 100) + 15 * stats[3] + gear.hp + (soul?.hp || 0);
   const staff = { ...staffAttack(items, gearKey(classId)), power: heroes[classId].bolt };
-  return { stats, soul, ranger, gear, health, staff };
+  return { stats, soul, ranger, vanguard, gear, health, staff };
 }
 let temporary = false;
 const freePoints = () => profile.earned - activeRanks().reduce((a, b) => a + b, 0);
@@ -253,13 +275,16 @@ try {
   const data = JSON.parse(localStorage.getItem(progressKey) || '{}');
   // Older saves used the specialization as the hero and one shared Mage allocation.
   profile.classId =
-    data?.classId === 'ranger' || (!data?.classId && data?.hero === 'ranger')
-      ? 'ranger'
-      : data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
-        ? 'necromancer'
-        : 'mage';
+    (data?.classId ?? data?.hero) === 'vanguard'
+      ? 'vanguard'
+      : data?.classId === 'ranger' || (!data?.classId && data?.hero === 'ranger')
+        ? 'ranger'
+        : data?.classId === 'necromancer' || (!data?.classId && heroKey(data?.hero) !== 'mage')
+          ? 'necromancer'
+          : 'mage';
   profile.ascensions = readAscensions(data, classIds);
   profile.gear = readGear(data?.gear);
+  profile.armory = readGear(data?.armory, 'vanguard');
   profile.quiver = readGear(data?.quiver, 'ranger');
   profile.shroud = readGear(data?.shroud ?? { ...profile.gear, unseen: [] }, true);
   if (Number.isInteger(data.earned)) profile.earned = clamp(data.earned, 1, rankCap);
@@ -277,7 +302,13 @@ try {
     if (Number.isSafeInteger(bestWave) && bestWave > 0) profile.bestWave[key] = bestWave;
     const ranks = ranksFor(key);
     const saved =
-      key === 'ranger' ? data.trailRanks : key === 'mage' ? data.ranks : migrateSoul(data, lanes);
+      key === 'vanguard'
+        ? data.steelRanks
+        : key === 'ranger'
+          ? data.trailRanks
+          : key === 'mage'
+            ? data.ranks
+            : migrateSoul(data, lanes);
     let left = profile.earned;
     for (const i of lanes.flat()) {
       const n = saved?.[i];
@@ -307,8 +338,16 @@ try {
 }
 // Set up the test inventory even if normal storage is unavailable or malformed.
 if (adminMode) {
+  // A direct playtest starts on the first island and never writes to the normal save.
+  if (query.get('class') === 'vanguard') {
+    profile.classId = 'vanguard';
+    profile.map = 0;
+    profile.earned = rankCap;
+    profile.steelRanks.fill(0);
+  }
   profile.gear = legendaryGear();
   profile.shroud = legendaryGear(true);
+  profile.armory = legendaryGear('vanguard');
   profile.quiver = legendaryGear('ranger');
 }
 

@@ -1,3 +1,4 @@
+import { steelSchools } from './vanguard.js';
 import { trailMagic, hasBeast } from './ranger.js';
 import { lootOdds, titanChance } from './ascension.js';
 import { graveMagic, graveChill, shadow } from './classes.js';
@@ -97,10 +98,25 @@ for (const [region, map] of regions.entries()) {
 // and former Nature rolls give the full Shadow bonus to all Shadow spells.
 const relics = ['Scythe', 'Diadem', 'Pauldrons', 'Ribplate', 'Shroud', 'Talons'];
 // Preserve the two original boolean gear keys for older callers.
-export const gearKey = (id) => (id === 'ranger' ? 'ranger' : id === 'necromancer');
-const relicId = (id, relic) => (relic === 'ranger' ? 'r-' + id : relic ? 'h-' + id : id);
+export const gearKey = (id) =>
+  id === 'vanguard' ? 'vanguard' : id === 'ranger' ? 'ranger' : id === 'necromancer';
+const relicId = (id, relic) =>
+  relic === 'vanguard' ? 'v-' + id : relic === 'ranger' ? 'r-' + id : relic ? 'h-' + id : id;
 const fieldKit = ['Longbow', 'Hood', 'Pinions', 'Jerkin', 'Cape', 'Bracers'];
 for (const piece of [...catalogue.values()]) {
+  const knightId = relicId(piece.id, 'vanguard');
+  catalogue.set(
+    knightId,
+    Object.freeze({
+      ...piece,
+      id: knightId,
+      vanguard: true,
+      name:
+        ['Sunsteel', 'Icebound', 'Verdant', 'Auric'][piece.aspect] +
+        ' ' +
+        ['Blade & Shield', 'Greathelm', 'Spaulders', 'Cuirass', 'Warcloak', 'Gauntlets'][piece.slot],
+    }),
+  );
   const rangerId = relicId(piece.id, 'ranger');
   catalogue.set(
     rangerId,
@@ -132,7 +148,7 @@ export const setCount = (gear) => gear.worn.filter((id) => itemOf(id)?.hollow).l
 // Give these the new stats without changing IDs or awarding Hollow King pieces.
 export function classItem(id, necro) {
   const piece = itemOf(id);
-  if (necro !== true || !piece || piece.hollow || piece.ranger) return piece;
+  if (necro !== true || !piece || piece.hollow || piece.ranger || piece.vanguard) return piece;
   const relic = itemOf(relicId(piece.id, true));
   return { ...relic, id: piece.id, hollow: false, inherited: true };
 }
@@ -146,6 +162,15 @@ export function staffAttack(gear, necro = false) {
 }
 
 export function boltForAspect(aspect, necro) {
+  if (necro === 'vanguard') {
+    const school = aspect === 1 || aspect === 2 ? aspect : 0;
+    return {
+      school,
+      icon: 120,
+      label: ['Sunsteel Combo', 'Icebound Combo', 'Verdant Combo'][school],
+      vanguard: true,
+    };
+  }
   if (necro === 'ranger') {
     const school = aspect === 0 || aspect === 1 ? aspect : 2;
     return {
@@ -161,6 +186,9 @@ export function boltForAspect(aspect, necro) {
 }
 
 export const damageSchool = (source, staff) =>
+  source === 'Shield Toss' ||
+  source === 'Counterguard' ||
+  source === 'Sunbreaker' ||
   source === staffSpell
     ? staff.school
     : source === 'Briarburst' || (source === 'Veilstep' && staff?.ranger)
@@ -169,12 +197,16 @@ export const damageSchool = (source, staff) =>
         ? shadow
         : source === graveChill.name
           ? graveChill.school
-          : (schools[source] ?? graveMagic[source]?.school ?? trailMagic[source]?.school);
+          : (schools[source] ??
+            graveMagic[source]?.school ??
+            trailMagic[source]?.school ??
+            steelSchools[source]);
 
 // A genuine Hollow King Legendary supersedes its inherited counterpart.
 // Saved outfits can still refer to the old ID after the backpack upgrades it.
 function fits(item, key) {
   if (!item) return false;
+  if (key === 'vanguard' || item.vanguard) return key === 'vanguard' && !!item.vanguard;
   if (key === 'ranger') return !!item.ranger;
   return !item.ranger && (key === true || !item.hollow);
 }
@@ -248,6 +280,7 @@ const titanPools = new Map(
         (item) =>
           !item.hollow &&
           !item.ranger &&
+          !item.vanguard &&
           item.tier === tier &&
           item.region === lastIsland &&
           poolFor(item.region, item.rank).includes(item.slot),
@@ -315,7 +348,11 @@ export function rollLoot(gear, region, rank, random = rand, necro = false, ascen
       !gear.owned.some(
         (id) =>
           itemOf(id).slot === slot &&
-          (necro === 'ranger' ? itemOf(id).ranger : !!itemOf(id).hollow === necro),
+          (necro === 'vanguard'
+            ? itemOf(id).vanguard
+            : necro === 'ranger'
+              ? itemOf(id).ranger
+              : !!itemOf(id).hollow === necro),
       ),
   );
   const select = (items) => items[Math.floor(random() * items.length)];
@@ -350,6 +387,15 @@ export function heal(run, base, source) {
   const scaled = healingUnits(run, base) + p.healRemainder;
   const restored = Math.min(p.max - p.hp, Math.floor(scaled / 100));
   p.hp += restored;
+  // A pickup or another heal can replace amber HP. Never bank the excess for future hits.
+  if (p.wounds) {
+    let missing = p.max - p.hp;
+    for (let i = p.wounds.length - 1; i >= 0; i--) {
+      const wound = p.wounds[i];
+      wound.hp = Math.min(missing, wound.hp);
+      missing -= wound.hp;
+    }
+  }
   if (source && restored > 0) run.healing[source] = (run.healing[source] ?? 0) + restored;
   p.healRemainder = p.hp === p.max ? 0 : scaled % 100;
 }

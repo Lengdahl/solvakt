@@ -1,3 +1,4 @@
+import { steelSkills, vanguardGrants, vanguardSlots } from './vanguard.js';
 import { trailSkills, trailGrants, trailSlots } from './ranger.js';
 import { masteryCap } from './endless.js';
 import { heroes, graveMagic, pathPact, soulPact, soulSpells } from './classes.js';
@@ -90,7 +91,7 @@ export const upgrades = [
   ),
 ];
 
-const pools = { mage: upgrades, ranger: trailSkills };
+const pools = { mage: upgrades, ranger: trailSkills, vanguard: steelSkills };
 for (const [key, hero] of Object.entries(heroes)) {
   if (pools[key]) continue;
   const spells = [hero.starter, hero.secondary, ...soulSpells].filter(Boolean).map((name) => {
@@ -113,16 +114,21 @@ for (const [key, hero] of Object.entries(heroes)) {
 }
 export const poolForHero = (hero = 'mage') => pools[hero];
 const poolForRanks = (ranks) =>
-  Object.hasOwn(ranks, 'Duskfang')
-    ? pools.ranger
-    : Object.hasOwn(ranks, 'Grave Guard')
-      ? pools.gravecaller
-      : Object.hasOwn(ranks, 'Withering Hex')
-        ? pools.hexbinder
-        : Object.hasOwn(ranks, 'Soul Rend')
-          ? pools.necromancer
-          : upgrades;
+  Object.hasOwn(ranks, 'Iron Halo')
+    ? pools.vanguard
+    : Object.hasOwn(ranks, 'Duskfang')
+      ? pools.ranger
+      : Object.hasOwn(ranks, 'Grave Guard')
+        ? pools.gravecaller
+        : Object.hasOwn(ranks, 'Withering Hex')
+          ? pools.hexbinder
+          : Object.hasOwn(ranks, 'Soul Rend')
+            ? pools.necromancer
+            : upgrades;
 
+const steelStart = Object.fromEntries(
+  Object.entries(vanguardGrants).map(([id, name]) => [name, vanguardSlots[id]]),
+);
 const trailStart = Object.fromEntries(
   Object.entries(trailGrants).map(([id, name]) => [name, trailSlots[id]]),
 );
@@ -130,17 +136,19 @@ export function startingRanks(stats, hero) {
   return Object.fromEntries(
     poolForHero(hero).map((s) => [
       s.name,
-      hero === 'ranger'
-        ? stats[trailStart[s.name]] || 0
-        : s.signature
-          ? 1
-          : s.name === 'Soul Rend'
-            ? stats[soulPact] || 0
-            : s.name === heroes[hero]?.secondary
-              ? stats[pathPact] || 0
-              : s.talent == null
-                ? 0
-                : (stats[s.talent] ?? 0),
+      hero === 'vanguard'
+        ? stats[steelStart[s.name]] || 0
+        : hero === 'ranger'
+          ? stats[trailStart[s.name]] || 0
+          : s.signature
+            ? 1
+            : s.name === 'Soul Rend'
+              ? stats[soulPact] || 0
+              : s.name === heroes[hero]?.secondary
+                ? stats[pathPact] || 0
+                : s.talent == null
+                  ? 0
+                  : (stats[s.talent] ?? 0),
     ]),
   );
 }
@@ -153,6 +161,11 @@ export function duelRanks(stats, selection = [], hero = 'mage') {
   for (const name of [
     ...selection,
     heroes[hero].secondary,
+    'Sundering Thrust',
+    'Iron Halo',
+    'Shieldbound',
+    'Crimson Standard',
+    'Briar Salve',
     'Comet Shaft',
     'Duskfang',
     'Adder Kiss',

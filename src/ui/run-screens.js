@@ -322,7 +322,7 @@ function prepareDuel(id = finale) {
   const keeper = id === orrery;
   const tier = chosenTier(id);
   const upgrades = poolForHero(profile.hero);
-  const { stats, soul, ranger } = buildStats();
+  const { stats, soul, ranger, vanguard } = buildStats();
   const powers = equippedPowers(activeGear(), !!soul);
   const starting = startingRanks(stats, profile.hero);
   const ranks = duelRanks(stats, lastPicks[profile.hero], profile.hero);
@@ -346,7 +346,7 @@ function prepareDuel(id = finale) {
           s,
           i,
         ) => `<button data-spell="${i}" class="${spellClass(s.school)}" ${starting[s.name] ? 'disabled' : ''}>
-      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature || (ranger && starting[s.name]) ? 'Talent' : starting[s.name] ? 'Pact' : s.role}</small></span><i></i></button>`,
+      ${iconArt(s.icon)}<span>${s.name}<small>${s.signature || ((ranger || vanguard) && starting[s.name]) ? 'Talent' : starting[s.name] ? 'Pact' : s.role}</small></span><i></i></button>`,
       )
       .join('')}</div>
     <p id="duelTip" aria-live="polite"></p>
@@ -383,7 +383,7 @@ function prepareDuel(id = finale) {
             ? graveMagic[s.name].describe(
                 evolved({}, s.name, graveValues(s.name, s.max, soul), powers, s.max),
               )
-            : s.describe(s.max, ranger, powers),
+            : s.describe(s.max, ranger || vanguard, powers),
         );
       }),
   );

@@ -530,3 +530,18 @@
     white-space: nowrap;
   }
 }
+@media (max-width: 850px) {
+  .bookClasses button {
+    padding-inline: 4px;
+    font-size: clamp(11px, 2.8vw, 14px);
+  }
+  .bookClasses {
+    gap: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .bookClasses {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

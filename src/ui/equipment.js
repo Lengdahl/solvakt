@@ -105,7 +105,7 @@ function setProgress(gear) {
     .join('')}</div>`;
 }
 function stats(gear) {
-  const { stats, soul, ranger } = buildStats();
+  const { stats, soul, ranger, vanguard } = buildStats();
   const { hp, bonus, minionPower } = gearStats(gear, !!soul);
   const indices = gearSchools(!!soul);
   if (soul) bonus[3] += soul.healing;
@@ -116,7 +116,11 @@ function stats(gear) {
       (!soul || !['Winter Bell', 'Ash Altar', 'Snow Dance', 'Thorn Knot'].includes(name)),
   );
   const sources = [
-    ...(ranger ? [staffSpell, 'Veilstep', 'Briarburst'] : fixed),
+    ...(vanguard
+      ? [staffSpell, 'Shield Toss', 'Counterguard', 'Sunbreaker', 'Veilstep']
+      : ranger
+        ? [staffSpell, 'Veilstep', 'Briarburst']
+        : fixed),
     ...(soul ? [graveChill.name] : []),
     ...poolForHero(profile.hero)
       .filter((spell) => spell.damaging)
@@ -133,15 +137,17 @@ function stats(gear) {
     <small>Minion Power adds to Shadow for skeletons and Fire for the skull.${profile.hero !== 'gravecaller' ? ' Learn Raise Dead to use summons.' : ''}</small>
   </div>`
     : '';
-  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${100 + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${totals.map(([name, value, color]) => `<div style="--dye:${color}">${name}<b>+${value}%</b></div>`).join('')}</div>
+  return `<div class="gearStats"><div>Max HP${hp ? ` <span class="extraHP">+${hp}</span>` : ''}<b>${(vanguard ? 120 : 100) + stats[3] * 15 + hp + (soul?.hp || 0)}</b></div>${totals.map(([name, value, color]) => `<div style="--dye:${color}">${name}<b>+${value}%</b></div>`).join('')}</div>
   <div class="staffBonus" style="color:${dyes[staff.school]}">${staff.label} · +${bonus[staff.school]}% ${aspects[staff.school]} damage</div>
   ${summons}
-  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your ${ranger ? 'arrows' : 'bolts'}. A Healing weapon or an empty slot gives them ${defaultSchool} damage.</p>${indices
+  <details class="gearSchools"><summary>Which spells get bonuses?</summary><p>Your weapon sets the damage type of your ${vanguard ? 'blade and shield attacks' : ranger ? 'arrows' : 'bolts'}. A Healing weapon or an empty slot gives them ${defaultSchool} damage.</p>${indices
     .map(
       (i) =>
         `<p><b>${aspects[i]}</b> · ${
           i === 3
-            ? 'Healing spells, crystals, boss and level rewards'
+            ? vanguard
+              ? 'Briar Salve, Rally recovery per swing, crystals, boss and level rewards'
+              : 'Healing spells, crystals, boss and level rewards'
             : sources
                 .filter((k) => damageSchool(k, staff) === i)
                 .map((k) => (k === staffSpell ? staff.label : k))
@@ -192,7 +198,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
       const item = equippedItem(gear.worn[i]);
       const isNew = freshSlots.has(i);
       return `<button data-slot="${i}" class="gearSlot ${item ? 'q' + item.tier : 'empty'}" aria-pressed="${i === filter}" aria-label="${slot} · ${item ? qualities[item.tier] + ' ' + item.name : 'Empty'} · ${counts[i]} collected${isNew ? ' · New gear' : ''}">
-        ${gearIcon(i, item, profile.classId === 'ranger')}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${isNew ? '<i class="freshSlot"></i>' : !item && counts[i] ? '<i></i>' : ''}</button>`;
+        ${gearIcon(i, item, profile.classId === 'ranger', key === 'vanguard')}<span>${slot}</span>${item ? `<small style="color:${dyes[item.aspect]}">+${item.power}% ${aspects[item.aspect]}</small>${item.minionPower ? `<small style="color:${minionDye}">+${item.minionPower}% Minions</small>` : ''}` : ''}${isNew ? '<i class="freshSlot"></i>' : !item && counts[i] ? '<i></i>' : ''}</button>`;
     }
     const rail = slots.map(slotButton);
     panel.innerHTML = `<header class="gearHead"><div><h2>Equipment</h2><span>${adminMode ? 'Admin test' : heroes[profile.hero].name} · ${gear.worn.filter(Boolean).length} / ${slots.length} equipped</span></div>
@@ -213,7 +219,7 @@ export function equipment(back, initial = null, returnLabel = 'Atlas') {
         .filter((item) => !selected || gear.worn[filter] !== item.id)
         .map((item) => gearRow(item, fresh.has(item.id)))
         .join('')}
-      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3, null, key === 'ranger')}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
+      ${selected ? sources(filter) : items.length ? '' : `<div class="noGear">${gearIcon(3, null, key === 'ranger', key === 'vanguard')}<h3>Your backpack is empty</h3><p>${necro ? 'Defeat bosses as a Necromancer to collect Hollow King gear.' : 'Each island boss drops one item.'} Keep it even if you fall later in the run. The Titan drops two items.</p><p>Select a slot to see which bosses drop it.</p></div>`}
       </div>
       <div class="packFoot">Equipped bonuses apply from your next run.${storageNote()}</div>
       </section></div>`;

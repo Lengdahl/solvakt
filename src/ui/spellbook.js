@@ -28,6 +28,7 @@ function measures(s, normal) {
     stat(fmt(s.duration) + 's', 'Duration');
   } else {
     stat(fmt(normal), (s.power ? 'Base damage ' : 'Base HP ') + s.unit);
+    if (s.finish) stat(fmt(s.finish), 'Finisher');
     if (s.count) stat(fmt(normal * s.count), 'Full volley');
     if (s.name === 'Withering Hex') stat(fmt(normal * s.hits), 'All pulses per foe');
   }
@@ -74,7 +75,7 @@ export function openSpellbook(back, paused = null) {
   $('overlay').scrollTop = 0;
   panel.innerHTML = `<header class="bookHead"><h2><svg aria-hidden="true"><use href="#book"/></svg> Spellbook</h2>
   <div class="bookClasses" role="group" aria-label="Browse class">
-  <button data-class="mage">Star Mage</button><button data-class="necromancer">Necromancer</button><button data-class="ranger">Ranger</button></div>
+  <button data-class="mage">Star Mage</button><button data-class="necromancer">Necromancer</button><button data-class="ranger">Ranger</button><button data-class="vanguard">Vanguard</button></div>
   <button id="leaveBook">‹ ${paused ? 'Pause' : 'Atlas'}</button></header>
   <div class="bookPages">
     <section class="bookIndex" aria-label="Spells"><div id="bookSchools" role="group" aria-label="Filter by school or healing"></div>
@@ -131,7 +132,9 @@ export function openSpellbook(back, paused = null) {
       .join('');
     for (const button of schools.children) button.onclick = () => filter(Number(button.dataset.school));
     $('bookFoot').textContent =
-      'Base values at character level 1 with 100 HP. Gear, talents and buffs are excluded.';
+      'Base values at character level 1 with ' +
+      (id === 'vanguard' ? 120 : 100) +
+      ' HP. Gear, talents and buffs are excluded.';
     filter(-1);
   }
   for (const button of panel.querySelectorAll('[data-class]'))

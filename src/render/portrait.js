@@ -6,7 +6,7 @@ import { triangle, tint } from './raster.js';
 export function portrait(canvas, worn, angle, hero) {
   const m = dressedMage(worn, hero);
   const k = canvas.height / (m.wings ? 3.46 : m.regal ? 3.11 : 2.95);
-  const scythe = hero !== 'mage' && hero !== 'ranger' && worn[0];
+  const scythe = hero !== 'mage' && hero !== 'ranger' && hero !== 'vanguard' && worn[0];
   if (scythe) {
     // Keep the entire blade visible even when rotated to its widest angle.
     const reach = Math.max(...m.p.slice(m.staff).map(([x, , z]) => Math.hypot(x, z)));

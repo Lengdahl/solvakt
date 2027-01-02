@@ -123,7 +123,7 @@ function updateMidnight(b) {
     b.hp = Math.min(finalPhaseHP(b), b.hp + b.max * 0.05);
     b.rewound = Math.round(b.hp - before);
     if (b.rewound) ripple(b, 4, '#69ffb5');
-    hurt(88);
+    hurt(88, { hazard: true });
     b.missed = game.time;
     ripple(p, 6, '#ff496c');
   } else return;
@@ -151,7 +151,7 @@ function updateLock(b, p) {
   const safe = inBand(d.lock, p);
   // The damage can be blocked or dodged. Position decides the healing lock.
   b.healLockUntil = safe ? 0 : game.time + healLockDuration;
-  if (!safe) hurt(56);
+  if (!safe) hurt(56, { hazard: true });
   ripple(p, 1.35, safe ? '#65ffc4' : '#ff6045');
   playTone(safe ? 790 : 170, safe ? 1050 : 55, 0.18, 0.045, 'triangle');
   d.lock = null;
@@ -179,21 +179,21 @@ export function updateKeeper(b, dt) {
     d.nextSample = 0;
   }
   updateLock(b, p);
-  if (hyp(p.x, p.z) < hubRadius) hurt(48);
+  if (hyp(p.x, p.z) < hubRadius) hurt(48, { hazard: true });
   // A beam can hit once per crossing. Count airborne contacts too so
   // a correctly timed jump or dash stays safe through the trailing edge.
   d.angle += dt * d.direction * d.speed;
   const touching = handAngles(d).some(
     (a) => p.x * cos(a) + p.z * sin(a) > 0 && Math.abs(p.x * sin(a) - p.z * cos(a)) < handRadius,
   );
-  if (touching && !d.touching && p.y < 0.56) hurt(46);
+  if (touching && !d.touching && p.y < 0.56) hurt(46, { hazard: true });
   d.touching = touching;
   if (b.phase === 1) return;
   const state = inkState(d);
   if (state === 'record' && d.time >= d.nextSample) {
     d.trail.push({ x: p.x, z: p.z });
     d.nextSample = d.time + 0.072;
-  } else if (state === 'burn' && onInk(p, d.trail)) hurt(42);
+  } else if (state === 'burn' && onInk(p, d.trail)) hurt(42, { hazard: true });
 }
 
 export function keeperCue(b) {

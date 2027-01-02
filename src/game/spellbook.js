@@ -1,3 +1,4 @@
+import { bladeStats, tossStats, guardStats, steelValues, rallyTime, rallyCap } from './vanguard.js';
 import {
   rangerTree,
   trailMagic,
@@ -158,6 +159,17 @@ function runSpell(s, p, stats, rank, soul, powers, ranger) {
   }
 }
 
+export function steelPreview(run, s, rank) {
+  const p = run.player;
+  const v = evolved(p, s.name, steelValues(s, rank, run.vanguard, run.powers, p), run.powers);
+  return {
+    ...v,
+    name: s.name,
+    school: s.school,
+    remaining: () => p.cooldowns[s.name] ?? 0,
+    text: s.tip(v),
+  };
+}
 export function spellbook(run) {
   const { player: p, stats } = run;
   const slots = [
@@ -177,6 +189,29 @@ export function spellbook(run) {
         (stats[12] ? ' Fourfold adds two bolts every fourth cast.' : ''),
     },
   ];
+  if (run.vanguard) {
+    const blade = bladeStats(run.vanguard, run.powers),
+      toss = tossStats(run.vanguard, run.powers);
+    Object.assign(slots[0], blade, {
+      unit: 'per opening strike',
+      text:
+        'Cut toward the nearest foe. Every third swing knocks back small enemies. Secondary hits deal ' +
+        Math.round(100 * blade.cleave) +
+        '% damage.',
+    });
+    slots.push({
+      name: 'Shield Toss',
+      icon: 121,
+      kind: 'Auto',
+      ...toss,
+      remaining: () => p.tossCD,
+      unit: 'per throw',
+      text:
+        'When out of sword reach, throw your shield at the strongest foe. Cannot recover amber HP.' +
+        (run.vanguard[25] ? ' Bounces to a second foe.' : '') +
+        (run.vanguard[32] ? ' Hits again for 60%.' : ''),
+    });
+  }
   if (run.ranger) {
     const { range, power, delay, crit, mult } = bowStats(run.ranger, p, run.powers);
     Object.assign(slots[0], {
@@ -212,7 +247,9 @@ export function spellbook(run) {
         max: s.max,
         kind: 'Auto',
         masteryRank: p.mastery?.[s.name] ?? 0,
-        ...runSpell(s, p, stats, rank, run.soul, run.powers, run.ranger),
+        ...(run.vanguard
+          ? steelPreview(run, s, rank)
+          : runSpell(s, p, stats, rank, run.soul, run.powers, run.ranger)),
         evolution: evolution(p, s.name),
       });
   }
@@ -255,49 +292,68 @@ export function spellbook(run) {
       unit: 'per enemy',
       text: 'When hurt, strike every nearby enemy.',
     });
+  const guard = run.vanguard && guardStats(run.vanguard, run.powers);
   const burst = run.ranger && briarburst(p.level, run.ranger, run.powers);
   slots.push(
-    burst
+    guard
       ? {
-          ...burst,
+          ...guard,
+          name: 'Counterguard',
+          icon: 122,
+          control: 'nova',
+          kind: 'Q',
+          unit: 'per bash',
           remaining: () => p.novaCD,
           text:
-            'Root nearby enemies for 1.8s. Bosses break free sooner. Mark them for ' +
-            burst.mark +
-            '% extra damage for ' +
-            burst.duration +
-            's.' +
-            (run.ranger[24] ? ' Refresh Veilstep.' : ''),
-          heals: run.ranger[32] ? 3 : 0,
-          targets: 5,
+            'For ' +
+            formatValue(guard.window) +
+            's, reduce the next direct hit by ' +
+            guard.reduce +
+            '% and bash nearby foes. Stun lesser foes for ' +
+            guard.stun +
+            's. Jump waves and dodge ground hazards.',
         }
-      : run.soul
+      : burst
         ? {
-            name: graveChill.name,
-            school: graveChill.school,
-            control: 'nova',
-            icon: graveChill.icon,
-            kind: 'Q',
-            power: graveChill.power(p.level),
-            delay: graveChill.delay,
+            ...burst,
             remaining: () => p.novaCD,
-            unit: 'per enemy',
-            text: `Send nearby foes fleeing for ${graveChill.fear}s. Bosses and wardens resist fear. All foes hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
-            radius: graveChill.radius,
+            text:
+              'Root nearby enemies for 1.8s. Bosses break free sooner. Mark them for ' +
+              burst.mark +
+              '% extra damage for ' +
+              burst.duration +
+              's.' +
+              (run.ranger[24] ? ' Refresh Veilstep.' : ''),
+            heals: run.ranger[32] ? 3 : 0,
+            targets: 5,
           }
-        : {
-            name: 'Winter Bell',
-            radius: 5.15,
-            control: 'nova',
-            icon: 22,
-            kind: 'Q',
-            power: novaPower(p.level),
-            delay: novaDelay(stats),
-            remaining: () => p.novaCD,
-            unit: 'per enemy',
-            freezes: true,
-            text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
-          },
+        : run.soul
+          ? {
+              name: graveChill.name,
+              school: graveChill.school,
+              control: 'nova',
+              icon: graveChill.icon,
+              kind: 'Q',
+              power: graveChill.power(p.level),
+              delay: graveChill.delay,
+              remaining: () => p.novaCD,
+              unit: 'per enemy',
+              text: `Send nearby foes fleeing for ${graveChill.fear}s. Bosses and wardens resist fear. All foes hit take ${graveChill.bonus}% more damage for ${graveChill.duration}s.`,
+              radius: graveChill.radius,
+            }
+          : {
+              name: 'Winter Bell',
+              radius: 5.15,
+              control: 'nova',
+              icon: 22,
+              kind: 'Q',
+              power: novaPower(p.level),
+              delay: novaDelay(stats),
+              remaining: () => p.novaCD,
+              unit: 'per enemy',
+              freezes: true,
+              text: 'Freeze nearby foes for 2.6s, or 0.65s against bosses.',
+            },
     {
       name: 'Veilstep',
       control: 'dash',
@@ -444,6 +500,27 @@ export function spellDetails(
     if (s.name === 'Falling Sun')
       notes.push(formatValue(normal * meteorMultiplier(1, 1)) + ' damage at the edge');
     const conditions = [];
+    if (run.vanguard) {
+      if (s.name === staffSpell) {
+        if (s.echo)
+          notes.push(
+            'Sunbreaker · ' +
+              formatValue(damageFor(run, s.finish * s.echo, 'Sunbreaker')) +
+              ' extra damage',
+          );
+        if (run.vanguard[13]) conditions.push('+35% vs heavy foes and bosses');
+        if (run.vanguard[0]) modifiers.push('+' + run.vanguard[0] * 10 + '% Tempered Edge');
+        notes.push(
+          'Rally · Recover up to ' +
+            rallyCap(run) +
+            ' amber HP per swing for ' +
+            rallyTime(run.vanguard) +
+            's after a direct hit.',
+        );
+      }
+      if (target?.bannerUntil > run.time)
+        notes.push('Crimson Standard · +' + target.bannerBonus + '% damage');
+    }
     if (run.ranger) {
       if (s.name === staffSpell && run.ranger[13]) conditions.push('+35% vs heavy foes and bosses');
       if (target?.markUntil > run.time && s.name !== 'Briarburst')
@@ -498,7 +575,7 @@ export function spellDetails(
   }
   if (s.heals) {
     const normal = healingFor(run, s.heals);
-    if (!s.ranger) notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
+    if (s.hits && !s.ranger) notes.push(formatValue(normal * s.hits) + ' HP over ' + s.hits + ' pulses');
     if (run.ranger?.[30] && hasBeast(run.player)) modifiers.push('+20% Nest Song');
     if (gear.bonus[3]) modifiers.push('+' + gear.bonus[3] + '% Healing gear');
     return { normal, amount: normal, notes, modifiers, conditions: [] };

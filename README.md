@@ -1,6 +1,6 @@
 # Solvakt — Night of Spirits
 
-A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage, Necromancer or Ranger through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show how much damage each spell dealt and how much HP it restored. Healing counts only HP actually recovered from spells and talents. Pickups, level-ups, revives and boss rewards are excluded.
+A third-person fantasy survival game for desktop and mobile browsers. Guide the Star Mage, Necromancer, Ranger or Vanguard through six waves on each island. Each pair of waves ends with a boss. The first two bosses grant a level and restore 22 HP before healing bonuses. The final boss unlocks the next island. Both victories and defeats show how much damage each spell dealt and how much HP it restored. Healing counts only HP actually recovered from spells and talents. Pickups, level-ups, revives and boss rewards are excluded.
 
 | Island | First boss | Second boss | Final boss |
 | --- | --- | --- | --- |
@@ -11,10 +11,13 @@ A third-person fantasy survival game for desktop and mobile browsers. Guide the 
 
 ### Choosing a class
 
-Open **Classes** on the atlas, preview **Star Mage**, **Necromancer** or **Ranger**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
+Open **Classes** on the atlas, preview **Star Mage**, **Necromancer**, **Ranger** or **Vanguard**, then press **Select**. Classes share island unlocks and earned points. Each keeps its own talents and outfit.
 
 All classes use **Veilstep** (Shift) to dash through enemies. Their Q abilities differ.
 
+- The **Vanguard** starts with 120 HP. Close in to swing at the nearest enemy every 0.6s. The third swing pushes small enemies back. Out of reach, Shield Toss automatically targets the strongest enemy within 11.5 m.
+- **Rally** turns 40% of a direct hit into recoverable amber HP for four seconds. Each damaging sword swing recovers up to 4 HP across all targets. Healing bonuses speed recovery within that limit. **Counterguard** (Q) reduces the next direct hit by 75% for 0.75s and bashes nearby foes. Dodge ground attacks, jump shockwaves and complete boss objectives.
+- Mix **Onslaught** for stronger sword attacks, **Bulwark** for defense and **Pursuit** for mobility or shield throws. Blade and shield share a weapon slot and use the weapon’s damage school. Fire is the default.
 - The Star Mage fires bolts for 15 base damage. **Winter Bell** freezes nearby enemies for 2.6 seconds and bosses for 0.65 seconds.
 - The Necromancer fires Soul Bolt for 11 base damage. **Grave Chill** deals Shadow damage within 5.15 m and makes regular enemies flee for 1.6 seconds. Marked enemies take 15% extra damage from follow-up hits for 3 seconds, including attacks from summons. Bosses and wardens resist fear but still receive the mark. Grave Chill recharges in 10 seconds.
 - The Ranger shoots while moving. **Briarburst** roots nearby enemies and marks them for 15% extra damage for 3 seconds. Bosses break free sooner but keep the mark.
@@ -164,6 +167,8 @@ The previous ten tiers convert on load. Clears of 1–2 count as tier 1, 3–5 a
 ### Testing Legendary gear
 
 Append `?admin=1` to the game URL to open **Admin mode**. This is a local practice mode available to anyone with the link. It grants no account or server permissions.
+
+For a temporary Vanguard test, open `?admin=1&class=vanguard`. This starts at Moonlit Shrine with Vanguard selected, a clean tree, 18 points to spend and Legendary equipment. Exit Admin returns to your unchanged save.
 
 You start with six Legendary pieces and a copy of your current talent build. All five Ascension tiers and Endless are available. In **Gear**, all classes can try Mixed, Fire and Healing. The Mage and Ranger also have Frost and Nature presets, and the Necromancer has Legion and Shadow. You can also swap individual pieces from the 24-item test backpack. **Start Test** uses the selected equipment with normal combat and spell progression.
 

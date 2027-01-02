@@ -17,7 +17,7 @@ function beginRun(destination, selection, requestedTier = 0) {
   const region = challenge ? finale : survival ? endlessRound(0).region : destination;
   const tier = playableTier(destination, requestedTier);
   // Copy talent ranks once. Changing a build between runs cannot change an active run.
-  const { stats, soul, ranger, gear, health, staff } = combatLoadout();
+  const { stats, soul, ranger, vanguard, gear, health, staff } = combatLoadout();
   setRun({
     region,
     tier,
@@ -32,6 +32,7 @@ function beginRun(destination, selection, requestedTier = 0) {
     minions: [],
     soul,
     ranger,
+    vanguard,
     nextRegen: 5,
     hintText: '',
     hint: 0,
@@ -92,6 +93,7 @@ function beginRun(destination, selection, requestedTier = 0) {
       mastery: survival ? {} : null,
     },
   });
+  if (vanguard) Object.assign(game.player, { wounds: [], cd: 0.15, combo: 0, guardUntil: 0, tossCD: 0 });
   prepareMagic();
   if (region === finale) {
     // No wave XP or level-up rewards in a duel.

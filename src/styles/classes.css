@@ -1,12 +1,12 @@
 #panel.classPicker {
   min-width: 0;
-  width: min(820px, calc(100vw - 24px));
+  width: min(928px, calc(100vw - 24px));
   padding: clamp(16px, 3vw, 34px);
   background: radial-gradient(ellipse at 50% 0%, #1d314b, #071325 72%);
 }
 .heroOptions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(5px, 1vw, 15px);
 }
 .heroOptions button {
@@ -322,6 +322,7 @@
   }
 }
 
+.steelTree .rankStats,
 .rangerTree .rankStats {
   color: var(--hue);
   margin-top: 4px;
@@ -370,4 +371,80 @@
   padding-top: 9px;
   margin-top: 9px;
   border-top: 1px solid #d8c5a03b;
+}
+.paint.steelSpell {
+  background-image: url(../../assets/images/vanguard.webp);
+  background-size: 400% 400%;
+}
+.paint.steelTalent {
+  background-image: url(../../assets/images/vanguard-talents.webp);
+  background-size: 500% 500%;
+}
+.steelTree .school0 {
+  --hue: #ffb081;
+  --glow: #ca5222;
+  --fog: #e363272e;
+}
+.steelTree .school1 {
+  --hue: #a7eaff;
+  --glow: #359bd6;
+  --fog: #4cb1e02e;
+}
+.steelTree .school2 {
+  --hue: #a8ffcb;
+  --glow: #3fb078;
+  --fog: #36c77130;
+}
+#life .hpTrack {
+  display: flex;
+}
+#life #rally {
+  background: linear-gradient(to bottom, #ffdb79, #ff9e1d);
+  width: 0;
+}
+#nova.guarding {
+  border-color: #72faff;
+  box-shadow:
+    0 0 15px #35d4ff,
+    inset 0 0 8px white;
+}
+#nova.guarding .sweep {
+  opacity: 0.35;
+}
+.choices .steelOffer {
+  display: block;
+  color: #ffdd91;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 740px) {
+  .heroOptions small {
+    display: none;
+  }
+  .heroOptions strong {
+    font:
+      normal clamp(11px, 2.4vw, 16px) DM,
+      system-ui;
+  }
+  .heroOptions button {
+    padding-bottom: 8px;
+  }
+}
+@media (max-width: 525px) and (orientation: portrait) {
+  .heroOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .heroOptions canvas {
+    max-height: min(15vh, 133px);
+  }
+  .heroOptions strong {
+    font-size: 15px;
+  }
+  .heroOptions button::before {
+    inset: 8% 23% auto;
+  }
+  .signature {
+    margin-top: 12px;
+  }
 }

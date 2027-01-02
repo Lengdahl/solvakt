@@ -152,3 +152,22 @@ test('an unreadable save does not prevent testing or get overwritten', async (t)
   tree.saveProgress();
   assert.deepEqual(writes, []);
 });
+
+test('direct Vanguard playtest has 18 temporary points and keeps the normal class and build', async (t) => {
+  const writes = browser(
+    t,
+    '?admin=1&class=vanguard',
+    JSON.stringify({ classId: 'ranger', earned: 3, steelRanks: [2] }),
+  );
+  const preview = await import('../src/game/progression.js?steelAdmin');
+  assert.equal(preview.profile.hero, 'vanguard');
+  assert.equal(preview.freePoints(), 18);
+  assert.ok(preview.spend(0));
+  assert.equal(preview.activeGear().owned.length, 24);
+  assert.deepEqual(writes, []);
+  globalThis.location.search = '?class=vanguard';
+  const normal = await import('../src/game/progression.js?steelNormal');
+  assert.equal(normal.profile.hero, 'ranger');
+  assert.equal(normal.profile.earned, 3);
+  assert.equal(normal.profile.steelRanks[0], 2);
+});

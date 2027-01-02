@@ -1,9 +1,11 @@
+import { steelPaths } from './vanguard.js';
 import { trailPaths } from './ranger.js';
 import { masteryStep } from './endless.js';
 // The same descriptions appear in the draft, duel loadout, action bar and spellbook.
 const path = (id, name, text) => ({ id, name, text });
 export const evolutions = {
   ...trailPaths,
+  ...steelPaths,
   'Falling Sun': [
     path(
       'shower',

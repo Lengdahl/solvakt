@@ -1,3 +1,4 @@
+import { steelPreview, spellDetails, formatValue } from '../game/spellbook.js';
 import { rangerOffer } from './ranger-metrics.js';
 import { masteryCap, masteryStep, endlessRound, nextChest } from '../game/endless.js';
 import { regions } from '../game/constants.js';
@@ -36,6 +37,26 @@ function endlessPreview() {
 }
 
 function offerText(spell, rank) {
+  if (game.vanguard) {
+    const value = (n) => {
+      const slot = steelPreview(game, spell, n);
+      const { normal } = spellDetails(game, slot, null);
+      return slot.speed
+        ? '+' + slot.speed + '% speed · ' + slot.duration + 's'
+        : formatValue(normal) + (slot.power ? ' damage ' : ' HP ') + slot.unit;
+    };
+    const next = steelPreview(game, spell, rank);
+    return (
+      '<span>' +
+      next.text +
+      '</span><span class="steelOffer">' +
+      (rank > 1 ? value(rank - 1) + ' → ' : '') +
+      value(rank) +
+      ' · ' +
+      formatValue(next.delay) +
+      's cooldown</span>'
+    );
+  }
   if (game.ranger) return rangerOffer(game, spell, rank);
   const { name } = spell;
   if (!graveMagic[name]) return `<span>${spell.describe(rank)}</span>`;

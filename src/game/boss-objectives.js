@@ -217,11 +217,11 @@ function complete(b, success, spawn) {
   } else if (t.kind === 'seeds') {
     const missed = t.marks.filter((o) => !o.done).length;
     b.hp = Math.min(b.max, b.hp + Math.round(b.max * 0.025 * missed));
-    hurt(22 * missed);
+    hurt(22 * missed, { hazard: true });
     message = 'Seeds drained · Titan heals ' + 2.5 * missed + '%';
     ripple(b, b.s, t.color);
   } else if (t.kind === 'shelter') {
-    hurt(44);
+    hurt(44, { hazard: true });
     game.player.chillUntil = game.time + 2.4;
     message = 'Winterfall · Chilled for 2.4s';
   } else if (t.kind === 'eggs') {
@@ -311,7 +311,7 @@ export function updateObjective(b, dt, spawn) {
         t.progress = dist(p, b) / 9;
         if (t.time >= 2 && !t.drained && t.progress < 1) {
           t.drained = true;
-          hurt(12);
+          hurt(12, { hazard: true });
         }
         break;
       case 'rage':
@@ -345,11 +345,13 @@ export function objectiveCue(t) {
     extra = ' ' + Math.round(count * t.progress) + '/' + count;
   } else if (!['dash', 'freeze'].includes(t.kind)) extra = ' ' + Math.floor(100 * t.progress) + '%';
   return (
-    (game?.ranger && t.kind === 'freeze'
-      ? 'Use Briarburst near the kite'
-      : game?.soul && t.kind === 'freeze'
-        ? 'Use Grave Chill near the kite'
-        : t.cue) +
+    (game?.vanguard && t.kind === 'freeze'
+      ? 'Use Counterguard near the kite'
+      : game?.ranger && t.kind === 'freeze'
+        ? 'Use Briarburst near the kite'
+        : game?.soul && t.kind === 'freeze'
+          ? 'Use Grave Chill near the kite'
+          : t.cue) +
     extra +
     ' · ' +
     Math.ceil(t.duration - t.time) +

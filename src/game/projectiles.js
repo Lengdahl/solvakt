@@ -1,3 +1,4 @@
+import { swingSword } from './vanguard-combat.js';
 import { bowStats, echoPercent, secondStringPercent } from './ranger.js';
 import { staffSpell, heal } from './gear.js';
 import { boltDamage, boltDelay, boltRange } from './balance.js';
@@ -38,6 +39,7 @@ function fire(f, k, bow, scale = 1) {
 }
 
 function autoAttack(dt) {
+  if (game.vanguard) return swingSword(dt);
   const player = game.player;
   if ((player.cd -= dt) <= 0) {
     const bow = game.ranger ? bowStats(game.ranger, player, game.powers) : null;

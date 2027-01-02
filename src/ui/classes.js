@@ -16,6 +16,7 @@ export function chooseClass(showBuild, showTree) {
       key: soulPath(profile.soulRanks),
       gear: profile.shroud,
     },
+    { id: 'vanguard', name: 'Vanguard', tag: 'Sword & Shield', key: 'vanguard', gear: profile.armory },
     { id: 'ranger', name: 'Ranger', tag: 'Bow & beasts', key: 'ranger', gear: profile.quiver },
   ];
   const cards = options
@@ -47,15 +48,19 @@ export function chooseClass(showBuild, showTree) {
       $('hero-' + option.id).setAttribute('aria-pressed', String(option.id === id));
     const necro = id === 'necromancer';
     $('heroInfo').innerHTML =
-      id === 'ranger'
-        ? `<div class="signature"><span>${iconArt(75)}Comet Shaft</span><span>${iconArt(86)}Duskfang</span></div>
+      id === 'vanguard'
+        ? `<div class="signature"><span>${iconArt(123)}Rally</span><span>${iconArt(122)}Counterguard</span></div>
+      <p>Cut through a crowd and block direct hits. Strike back within four seconds to recover the amber part of your health bar.</p>
+      <small>120 HP · Three-hit combo · Throw your shield at distant foes</small>`
+        : id === 'ranger'
+          ? `<div class="signature"><span>${iconArt(75)}Comet Shaft</span><span>${iconArt(86)}Duskfang</span></div>
     <p>Loose arrows on the move. Pierce a line of enemies, hunt with a wolf and falcon, or lure foes into traps.</p>
     <small>${heroes.ranger.bolt} damage per arrow · 12.5 m range · 10% critical chance</small>`
-        : necro
-          ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
+          : necro
+            ? `<div class="signature"><span>${iconArt(36)}Summoning</span><span>${iconArt(38)}Curses</span></div>
       <p>Learn Raise Dead to summon skeletons or Hexcraft to drain life. Both can invest in Soulcraft.</p>
       <small>11 damage per bolt · Talent-based spells · Hollow King gear</small>`
-          : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
+            : `<div class="signature"><span>${iconArt(25)}Glacial Lance</span><span>${iconArt(4)}Cinder Brand</span></div>
       <p>Fire powerful staff bolts. Shatter frozen foes with Glacial Lance or burn down a boss with Cinder Brand.</p>
       <small>15 damage per bolt · All five slots open before Pacts</small>`;
     $('confirmClass').textContent =

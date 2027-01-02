@@ -1,3 +1,4 @@
+import { updateSteel, raiseShield } from './vanguard-combat.js';
 import { updateRanger, castBriarburst } from './ranger-combat.js';
 import { updateAftershocks } from './aftershocks.js';
 import { evolved } from './evolutions.js';
@@ -87,6 +88,7 @@ function castSchool(j, target) {
 }
 
 function updateSpells(dt) {
+  if (game.vanguard) return updateSteel(dt);
   if (game.ranger) return updateRanger(dt);
   const player = game.player,
     s = game.stats;
@@ -190,6 +192,7 @@ function nova() {
   if (mode !== 'play' || game.player.fall || game.player.novaCD > 0) return;
   let player = game.player;
   if (game.time < 4) game.hint = 0;
+  if (game.vanguard) return raiseShield();
   if (game.ranger) return castBriarburst();
   if (game.soul) return castGraveChill(player);
   player.novaCD = novaDelay(game.stats);

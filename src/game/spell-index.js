@@ -1,3 +1,4 @@
+import { vanguardGrants, vanguardTree } from './vanguard.js';
 import { trailGrants, rangerTree } from './ranger.js';
 import { heroes, shadow } from './classes.js';
 import { staffSpell, boltForAspect, readGear, staffAttack } from './gear.js';
@@ -26,13 +27,30 @@ function baseLoadout(hero) {
   if (hero === 'gravecaller') ranks[0] = 1;
   if (hero === 'hexbinder') ranks[6] = 1;
   return combatLoadout(
-    hero === 'ranger' ? 'ranger' : hero === 'mage' ? 'mage' : 'necromancer',
+    hero === 'vanguard'
+      ? 'vanguard'
+      : hero === 'ranger'
+        ? 'ranger'
+        : hero === 'mage'
+          ? 'mage'
+          : 'necromancer',
     ranks,
     readGear(),
   );
 }
 
 function learnText(s, choice) {
+  if (s.vanguard && s.name === staffSpell)
+    return [
+      'Use a Sunsteel or Auric weapon, or leave your weapon slot empty.',
+      'Equip an Icebound Blade & Shield.',
+      'Equip a Verdant Blade & Shield.',
+    ][s.school];
+  if (s.name === 'Rally' || s.name === 'Shield Toss' || s.name === 'Counterguard')
+    return 'Available from the start.';
+  const steel = Object.keys(vanguardGrants).find((k) => vanguardGrants[k] === s.name);
+  if (steel)
+    return 'Choose at level-up or start with it through ' + vanguardTree.talents[steel][0] + '.';
   if (s.ranger && s.name === staffSpell)
     return [
       'Equip a Torchpine Longbow.',
@@ -60,18 +78,25 @@ function learnText(s, choice) {
 // Build each rank through the same slots as the action bar. A preview has no
 // target, so conditional damage stays separate from the guaranteed hit.
 export function spellIndex(classId, paused = null) {
+  const vanguard = classId === 'vanguard';
   const mage = classId === 'mage';
   const ranger = classId === 'ranger';
   const live =
     paused &&
-    (paused.hero === 'ranger' ? 'ranger' : paused.hero === 'mage' ? 'mage' : 'necromancer') === classId
+    (paused.hero === 'vanguard'
+      ? 'vanguard'
+      : paused.hero === 'ranger'
+        ? 'ranger'
+        : paused.hero === 'mage'
+          ? 'mage'
+          : 'necromancer') === classId
       ? paused
       : null;
-  const active = ranger ? 'ranger' : mage ? 'mage' : soulPath(profile.soulRanks);
+  const active = vanguard ? 'vanguard' : ranger ? 'ranger' : mage ? 'mage' : soulPath(profile.soulRanks);
   // The actual weapon only identifies which variant to mark as equipped.
   const equippedSchool = staffAttack(
-    ranger ? profile.quiver : mage ? profile.gear : profile.shroud,
-    ranger ? 'ranger' : !mage,
+    vanguard ? profile.armory : ranger ? profile.quiver : mage ? profile.gear : profile.shroud,
+    vanguard ? 'vanguard' : ranger ? 'ranger' : !mage,
   ).school;
   const entries = new Map();
   function add(run, s, choice, path = null) {
@@ -105,7 +130,13 @@ export function spellIndex(classId, paused = null) {
     }
     entries.get(key).levels.push({ slot: s, details });
   }
-  for (const hero of ranger ? ['ranger'] : mage ? ['mage'] : ['gravecaller', 'hexbinder']) {
+  for (const hero of vanguard
+    ? ['vanguard']
+    : ranger
+      ? ['ranger']
+      : mage
+        ? ['mage']
+        : ['gravecaller', 'hexbinder']) {
     const loadout = baseLoadout(hero);
     const pool = poolForHero(hero);
     const ranks = {};
@@ -133,11 +164,25 @@ export function spellIndex(classId, paused = null) {
         );
       }
     }
+    if (vanguard)
+      add(run, {
+        name: 'Rally',
+        icon: 123,
+        school: 3,
+        kind: 'Passive',
+        heals: 4,
+        unit: 'per sword swing',
+        delay: 0,
+        text: '40% of HP lost to a direct hit turns amber for 4s. Recover up to 4 HP per damaging swing, once across all targets. Healing bonuses speed recovery without raising the cap. Hazards grant no amber HP.',
+      });
     if (hero === 'hexbinder') continue;
-    for (const school of mage || ranger ? [0, 1, 2] : [shadow, 0]) {
+    for (const school of vanguard || mage || ranger ? [0, 1, 2] : [shadow, 0]) {
       const variant = {
         ...run,
-        staff: { ...boltForAspect(school, ranger ? 'ranger' : !mage), power: run.staff.power },
+        staff: {
+          ...boltForAspect(school, vanguard ? 'vanguard' : ranger ? 'ranger' : !mage),
+          power: run.staff.power,
+        },
       };
       add(variant, spellbook(variant)[0]);
     }

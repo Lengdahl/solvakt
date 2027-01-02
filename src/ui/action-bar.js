@@ -48,12 +48,28 @@ export function tipContent(run, s) {
   const { normal, amount, target, notes, modifiers, conditions, healing } = spellDetails(run, s);
   const soulArt = run.soul && s.icon >= 36;
   const rangerArt = run.ranger && s.ranger;
-  const headerStyle = rangerArt
-    ? ' class="detailedTip rangerTip"'
-    : soulArt
-      ? ' class="detailedTip soulTip"'
-      : '';
-  const stats = rangerArt ? rangerMetrics(s, normal) : null;
+  const steel = run.vanguard && s.icon >= 120;
+  const headerStyle = steel
+    ? ' class="detailedTip steelTip"'
+    : rangerArt
+      ? ' class="detailedTip rangerTip"'
+      : soulArt
+        ? ' class="detailedTip soulTip"'
+        : '';
+  const stats = rangerArt
+    ? rangerMetrics(s, normal)
+    : steel
+      ? s.speed
+        ? [
+            [s.speed + '%', 'movement speed'],
+            [s.duration + 's', 'duration'],
+          ]
+        : [
+            [fmt(normal), (s.power ? 'damage ' : 'HP ') + s.unit],
+            ...(s.finish ? [[fmt((normal * s.finish) / s.power), 'finisher']] : []),
+            ...(s.window ? [[fmt(s.window) + 's', 'guard window']] : []),
+          ]
+      : null;
   const title = [
     aspects[s.school],
     s.range ? fmt(s.range) + ' m' : s.control && s.radius ? fmt(s.radius) + ' m' : null,

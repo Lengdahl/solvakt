@@ -76,6 +76,13 @@ const masteryGlyphs = [
 // The Necromancer sheet starts at 36. The last two painted rows meet at
 // y=1019 instead of 1045, so center those rows independently to avoid bleed.
 function iconArt(n) {
+  if (n >= 120) {
+    const talent = n >= 140,
+      size = talent ? 5 : 4,
+      index = n - (talent ? 140 : 120);
+    const step = 100 / (size - 1);
+    return `<i class="paint ${talent ? 'steelTalent' : 'steelSpell'}" aria-hidden="true" style="background-position:${(index % size) * step}% ${Math.floor(index / size) * step}%"></i>`;
+  }
   if (n >= 72) return rangerIcon(n);
   if (n >= 36) {
     const cell = n - 36,

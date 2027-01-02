@@ -53,7 +53,7 @@ const lastPreview = { islands: 0, challenges: finale };
 function stageStats(i) {
   if (adminMode) {
     const worn = activeGear().worn;
-    return `<div class="mapStats testStatus">Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
+    return `<div class="mapStats testStatus">${profile.classId === 'vanguard' ? 'Vanguard · ' : ''}Admin · ${worn.filter(Boolean).length} / ${worn.length} Legendary
       <button id="leaveTest">Exit Admin</button></div>`;
   }
   const stage = timedDuel(i);
@@ -120,6 +120,7 @@ function showMap(i, remember = false) {
     $('leaveTest').onclick = () => {
       const url = new URL(location.href);
       url.searchParams.delete('admin');
+      url.searchParams.delete('class');
       location.replace(url.href);
     };
   }
@@ -250,11 +251,14 @@ function menu() {
 function showHelp() {
   const necro = profile.classId === 'necromancer';
   const ranger = profile.classId === 'ranger';
-  const basics = ranger
-    ? 'Skystring sharpens your bow, Wildbond guides your wolf and falcon, and Thorncraft improves traps and poison. Combine talents from all three paths.'
-    : necro
-      ? 'Learn Raise Dead for Grave Guard and Soul Pyre or Hexcraft for Withering Hex and Blood Moon. Spend points in Soulcraft with either path. Refund your path to switch. Defeat bosses to collect Hollow King equipment.'
-      : 'Spend your points in Arcana, Vitality and Finesse. Pair Glacial Lance with a freeze for extra damage.';
+  const vanguard = profile.classId === 'vanguard';
+  const basics = vanguard
+    ? 'Onslaught strengthens your combo, Bulwark rewards timed blocks and Pursuit improves mobility and throws. After a direct hit, 40% of your lost HP turns amber for 4s. Each damaging sword swing recovers up to 4 amber HP, even against a crowd. Healing gear speeds recovery.'
+    : ranger
+      ? 'Skystring sharpens your bow, Wildbond guides your wolf and falcon, and Thorncraft improves traps and poison. Combine talents from all three paths.'
+      : necro
+        ? 'Learn Raise Dead for Grave Guard and Soul Pyre or Hexcraft for Withering Hex and Blood Moon. Spend points in Soulcraft with either path. Refund your path to switch. Defeat bosses to collect Hollow King equipment.'
+        : 'Spend your points in Arcana, Vitality and Finesse. Pair Glacial Lance with a freeze for extra damage.';
   const gearHelp = adminMode
     ? 'Admin mode gives you a temporary Legendary set. Choose a preset or swap individual pieces in Gear. Test runs skip boss loot, skill point rewards, unlocks and records. Select Exit Admin on the atlas to return to your save.'
     : '<b>Gear</b> is saved after every island boss, even on a lost run. Equip items after the round or from the atlas. Select a slot to find its bosses. Later islands and final bosses have better loot odds. Each named Legendary has the same stats and power on every stage.';
@@ -263,18 +267,25 @@ function showHelp() {
     heroes[profile.hero].name,
     '<div class="guide"><p><b>Classes</b> lets you switch freely between runs. ' +
       basics +
-      ' Each class keeps its outfit and talents. Earned points and stage progress carry over.</p><p>On each island, survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. Clear all four islands to unlock Skyvault under Challenges. Choose five max-rank spells and defeat the Prism Titan for a guaranteed Legendary and a bonus Epic or Legendary. At two-thirds health each island boss starts a timed challenge. The Titan charges down a pink lane between elemental attacks. Sidestep or dash out of its path. Below half health, expect faster charges, three fire rings, three seeds and a smaller frost shelter. At 65% HP he flies and fires for 15 seconds. At 30%, kill the two wardens to break his shield. Each heals him for 216 HP per second. Leave the green cross and jump the blue wave. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. Your basic attack automatically targets the strongest enemy in range, even behind you. ' +
-      (ranger
-        ? 'Your longbow determines your arrow damage type. Nature boosts Duskfang and poison. Fire boosts Sunfalcon.'
-        : necro
-          ? 'Soul Bolt deals Shadow damage unless you equip a Fire scythe. Shadow powers skeletons, bone spells, curses and Death Chain. Fire powers Soul Pyre, Funeral Flame and Blood Moon. Legion gear adds Minion Power to both summons.'
-          : 'Fire, Frost and Nature weapons make bolts use the matching damage bonus.') +
+      ' Each class keeps its outfit and talents. Earned points and stage progress carry over.</p><p>On each island, survive six 30-second waves. A boss arrives after every pair. The first two victories grant a level and restore 22 HP before healing bonuses. Defeat all three to unlock the next island. Clear all four islands to unlock Skyvault under Challenges. Choose five max-rank spells and defeat the Prism Titan for a guaranteed Legendary and a bonus Epic or Legendary. At two-thirds health each island boss starts a timed challenge. The Titan charges down a pink lane between elemental attacks. Sidestep or dash out of its path. Below half health, expect faster charges, three fire rings, three seeds and a smaller frost shelter. At 65% HP he flies and fires for 15 seconds. At 30%, kill the two wardens to break his shield. Each heals him for 216 HP per second. Leave the green cross and jump the blue wave. Follow the prompt and the bright markers on your radar. Success staggers the boss for 3 seconds and increases your damage by 35%. ' +
+      (vanguard
+        ? 'Cut toward the nearest enemy or automatically throw your shield when outside melee range. Blade and shield hits use the weapon’s element. '
+        : 'Your basic attack automatically targets the strongest enemy in range, even behind you. ') +
+      (vanguard
+        ? ''
+        : ranger
+          ? 'Your longbow determines your arrow damage type. Nature boosts Duskfang and poison. Fire boosts Sunfalcon.'
+          : necro
+            ? 'Soul Bolt deals Shadow damage unless you equip a Fire scythe. Shadow powers skeletons, bone spells, curses and Death Chain. Fire powers Soul Pyre, Funeral Flame and Blood Moon. Legion gear adds Minion Power to both summons.'
+            : 'Fire, Frost and Nature weapons make bolts use the matching damage bonus.') +
       ' Single-target spells prioritize bosses.</p><p><b>Move</b> with WASD. Drag the mouse or use the left and right arrow keys to turn. Scroll to zoom. Press <b>C</b> or open the pause menu to switch between shoulder and wide views. On mobile, drag on the left half to move and the right half to look around.</p><p><b>' +
-      (ranger
-        ? 'Briarburst (Q)</b> roots enemies and marks them for bonus damage. Move close to a boss before using it.'
-        : necro
-          ? 'Grave Chill (Q)</b> sends nearby enemies fleeing and marks them for 15% extra damage for 3 seconds. Bosses and wardens take the extra damage but resist fear.'
-          : 'Winter Bell (Q)</b> freezes nearby enemies.') +
+      (vanguard
+        ? 'Counterguard (Q)</b> reduces the next direct hit by 75% within 0.75s and bashes nearby foes. Ground hazards and failed objectives bypass Counterguard and Rally.'
+        : ranger
+          ? 'Briarburst (Q)</b> roots enemies and marks them for bonus damage. Move close to a boss before using it.'
+          : necro
+            ? 'Grave Chill (Q)</b> sends nearby enemies fleeing and marks them for 15% extra damage for 3 seconds. Bosses and wardens take the extra damage but resist fear.'
+            : 'Winter Bell (Q)</b> freezes nearby enemies.') +
       ' <b>Veilstep (Shift)</b> damages enemies as you dash through them. <b>Jump (Space)</b> to clear a shockwave or ground eruption. You can steer, cast and dash in midair. On mobile, tap the action buttons.</p><p>Hover over a spell on the bottom bar to see its damage and bonuses. On a touchscreen, tap an automatic spell to inspect it. The numbers count down in seconds.</p><p>Choose up to <b>five spells</b> per run. Starting spells from talents count toward the five. At level-up, tap <b>Reroll</b> or press R to replace the offered choices. You get two rerolls per run. Once your slots are full, level up the spells you chose. Basic attacks, controls, passives and ultimates are separate. Gear and talents improve your basic attack between runs.</p><p>In the <b>Skill Tree</b>, select a talent and press Learn. Follow the links to unlock starting spells, choose one specialization per branch and spend 5 points in a branch to reach its ultimate. Spend one more point below an ultimate to choose one of two upgrades. Spend up to 18 points. Refunds are free.</p><p><b>Collect blue crystals</b> for experience and green ones for health. Red dots on the radar mark enemies. Watch for warning arrows and dodge marked attacks.</p><p>' +
       gearHelp +
       '</p><p><b>Evolutions</b> let you choose one of two paths when a spell reaches max rank. In boss duels, pick them before the fight. Read both paths in the Spellbook. Each Legendary item grants an extra power while equipped.</p><p><b>The Orrery</b> opens after Skyvault. Jump the gold hands and avoid the red center. Stand in the green ring when Hour Lock ends. A miss deals damage and stops healing for 6s or until you make the next lock. At 70% HP Veyr traces your steps in pink. Leave the trail before it burns. At 35%, he stops time. Dash within half a second of the cyan flash to reflect Midnight. If you miss, Veyr recovers up to 4,500 HP. Win two Legendaries and try to beat your best time for each class.</p><p><b>Riftfall</b> opens for all classes after defeating Veyr. Falling off an edge kills you, even during a dash. If you jump past the edge, steer back before landing. Take any lit gate. If you stay when a ring breaks, you lose at least ' +

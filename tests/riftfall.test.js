@@ -108,7 +108,7 @@ test('any class can open Riftfall with an existing Veyr clear and keep separate 
     assert.equal(old.recordRun(true, 0), false);
   }
   const reloaded = await import('../src/game/progression.js?afterRiftfall');
-  assert.deepEqual(reloaded.profile.riftBest, { mage: 102, necromancer: 103, ranger: 104 });
+  assert.deepEqual(reloaded.profile.riftBest, { mage: 102, necromancer: 103, ranger: 104, vanguard: 0 });
   assert.equal(reloaded.profile.orreryBest.ranger, 82);
 });
 

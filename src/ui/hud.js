@@ -1,3 +1,4 @@
+import { amberHP } from '../game/vanguard.js';
 import { riftCue, islands, fractureLimit } from '../game/riftfall.js';
 import { keeperCue } from '../game/keeper.js';
 import { adminMode } from '../game/progression.js';
@@ -34,6 +35,9 @@ function updateHud() {
   } else if (healing.lock) delete healing.lock;
   ui('health', player.hp + ' / ' + player.max);
   bar('hp', player.hp / player.max);
+  const amber = game.vanguard ? Math.min(player.max - player.hp, amberHP(game)) : 0;
+  bar('rally', amber / player.max);
+  $('nova').classList.toggle('guarding', !!game.vanguard && player.guardUntil > game.time);
   $('xp').parentElement.hidden = game.region === finale;
   bar('xp', player.xp / player.need);
   ui('timer', clock(game.time));

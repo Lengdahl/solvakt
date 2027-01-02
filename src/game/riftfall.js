@@ -328,7 +328,7 @@ export function updateRift(b, dt) {
     r.radius = waveRange(r) * Math.min(1, 1 - r.left / r.duration);
     if (!r.touched && Math.abs(dist(p, b) - r.radius) <= waveWidth) {
       r.touched = true;
-      if (p.y < 0.5) hurt(52);
+      if (p.y < 0.5) hurt(52, { hazard: true });
     }
   }
   if (r.left > 0) return;
@@ -338,7 +338,7 @@ export function updateRift(b, dt) {
       break;
     case 'cut':
     case 'cross':
-      if (r.lines.some((l) => onCut(l, p))) hurt(49);
+      if (r.lines.some((l) => onCut(l, p))) hurt(49, { hazard: true });
       r.strike = { lines: r.lines, at: game.time };
       playTone(770, 92, 0.16, 0.056, 'triangle');
       if (r.kind === 'cut') aim(b, true);
@@ -356,7 +356,7 @@ export function updateRift(b, dt) {
       playTone(490, 120, 0.8, 0.06);
       break;
     case 'brand':
-      if (dist(p, r.brand) < brandRadius) hurt(63);
+      if (dist(p, r.brand) < brandRadius) hurt(63, { hazard: true });
       r.sealed = !r.aligned;
       ripple(r.brand, brandRadius, '#ff407c');
       burst(r.anchor.x, r.anchor.z, r.sealed ? '#f65065' : '#ffce53', 18);

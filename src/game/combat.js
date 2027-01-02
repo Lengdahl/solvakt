@@ -1,3 +1,4 @@
+import { guardStats, rallyTime } from './vanguard.js';
 import { graveChill } from './classes.js';
 import { frozenBonus, talentBonus, thornPower } from './balance.js';
 import { damageSchool, minionBonus, staffSpell } from './gear.js';
@@ -45,7 +46,9 @@ export function damageFor(run, amount, source, target) {
   // One additive gear multiplier, including secondary strikes and spell previews.
   if (school != null) amount *= 1 + (run.gear.bonus[school] + minionBonus(run.gear, source)) / 100;
   if (target) {
+    if (target.bannerUntil > run.time) amount *= 1 + target.bannerBonus / 100;
     if (target.markUntil > run.time && source !== 'Briarburst') amount *= 1 + target.markBonus / 100;
+    if (run.vanguard?.[13] && source === staffSpell && target.type >= 2) amount *= 1.35;
     if (run.ranger?.[13] && source === staffSpell && target.type >= 2) amount *= 1.35;
     if (target.dreadUntil > run.time && source !== graveChill.name) amount *= 1 + graveChill.bonus / 100;
     if (
@@ -123,15 +126,24 @@ function incomingDamage(n) {
 
 // A simultaneous environmental cost sets a floor on the hit. It cannot
 // consume a ward or trigger retaliation by itself, but revives still apply.
-function hurt(n, { minimum = 0 } = {}) {
+function hurt(n, { minimum = 0, hazard = false } = {}) {
   const player = game.player;
-  const attack = n ? incomingDamage(n) : 0;
+  let attack = n ? incomingDamage(n) : 0;
+  const direct = game.vanguard && !hazard && !minimum && attack > 0;
+  if (direct && player.guardUntil > game.time) {
+    attack = Math.ceil((attack * (100 - guardStats(game.vanguard).reduce)) / 100);
+    player.guardUntil = 0;
+    player.bash = true;
+    if (game.vanguard[30]) player.dashCD = 0;
+  }
   const damage = Math.min(player.hp, Math.max(minimum, attack));
   if (!damage) return 0;
   player.immune = Math.max(player.immune, 0.78);
   game.hurt = 0.32;
   game.shake = 0.34;
   player.hp -= damage;
+  if (direct && player.hp > 0 && damage >= 3)
+    player.wounds.push({ hp: Math.floor(damage * 0.4), until: game.time + rallyTime(game.vanguard) });
   if (attack && game.stats[18]) {
     ripple(player, 4, '#70faad');
     for (const f of game.foes) if (dist(player, f) < 4) hit(f, thornPower, 'Thorn Knot');
@@ -201,7 +213,7 @@ function resolveWarnings(dt) {
           player.chillUntil = game.time + 2.25;
           hint('Chilled · Movement slowed', 2.25);
         }
-        hurt(w.fireball ? 23 : w.ice ? 18 : 30);
+        hurt(w.fireball ? 23 : w.ice ? 18 : 30, { hazard: true });
       }
     }
   }

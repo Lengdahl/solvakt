@@ -74,6 +74,7 @@ function dash() {
       if (game.powers.haunt) f.dreadUntil = game.time + 3;
     }
   }
+  if (game.vanguard?.[24]) player.pursuitUntil = game.time + 2.2;
   player.dash = 0.2;
   player.immune = Math.max(player.immune, 0.4);
   player.dashCD = dashDelay(game.stats);
@@ -89,6 +90,7 @@ function movePlayer(dt) {
     (0.38 * (Number(keys.has('KeyA')) - Number(keys.has('KeyD')) - stickX) - player.lean) * dt * 10;
   let [dx, dz, v] = direction(),
     speed = v * 4.35 * (1 + 0.06 * game.stats[6]) * (player.chillUntil > game.time ? 0.61 : 1);
+  if (game.time < player.pursuitUntil) speed *= 1.25;
   if (game.time <= player.windUntil) speed *= 1 + player.windSpeed / 100;
   if (player.dash > 0) {
     dx = player.dx;
@@ -118,6 +120,12 @@ function movePlayer(dt) {
     player.landing = 0.17;
     jumpDust(player, true);
     playTone(137, 58, 0.09, 0.024, 'triangle');
+  }
+  if (game.vanguard) {
+    const from = player.steelYaw ?? -camYaw;
+    const goal = player.cut && game.time - player.cut.time < 0.53 ? player.cut.angle + Math.PI : -camYaw;
+    const d = goal - from;
+    player.steelYaw = from + Math.atan2(sin(d), cos(d)) * (1 - Math.exp(-dt * 20));
   }
   advanceGait(player, player.x - startX, player.z - startZ, dt);
   if (player.dash > 0) {

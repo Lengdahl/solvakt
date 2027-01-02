@@ -313,7 +313,12 @@ test('five-tier saves merge by stage and keep skipped and claimed chests separat
   const next = await import('../src/game/progression.js?fiveShared');
   assert.equal(next.bestTier(0), 4);
   assert.equal(next.pendingTier(0), 5);
-  assert.deepEqual(next.profile.ascensions[0].claimed, { mage: [2, 3], necromancer: [4], ranger: [] });
+  assert.deepEqual(next.profile.ascensions[0].claimed, {
+    mage: [2, 3],
+    necromancer: [4],
+    ranger: [],
+    vanguard: [],
+  });
   next.reviewTier(0);
   for (const tier of [4, 2, 2]) {
     game.tier = tier;

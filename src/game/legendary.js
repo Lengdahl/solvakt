@@ -83,6 +83,14 @@ const necro = [
     ['Marrow Spike', 'Death Chain'],
   ),
 ];
+const vanguard = [
+  power('anvil', 'Anvil Song', 'Sword finishers deal 25% more damage.', ['Foxfire Dart', 'Sunbreaker']),
+  power('watch', 'Sentinel', 'The guard window lasts 0.2s longer.', ['Counterguard']),
+  power('rampart', 'Rampart', 'Shield bashes reach 1.5 m farther.', ['Counterguard']),
+  power('orbit', 'Gilded Halo', 'Iron Halo deals 30% more damage.', ['Iron Halo']),
+  power('fleet', 'Fleet Return', 'Shieldbound recharges 0.6s faster.', ['Shieldbound']),
+  power('keel', 'Razor Rim', 'Shield Toss deals 40% more damage.', ['Shield Toss']),
+];
 const ranger = [
   power(
     'twang',
@@ -100,6 +108,7 @@ const ranger = [
 ];
 export function legendaryPower(item) {
   if (item?.tier !== 3) return null;
+  if (item.vanguard) return vanguard[item.slot];
   if (item.ranger) return ranger[item.slot];
   const hollow = item.hollow || item.inherited;
   const effect = (hollow ? necro : mage)[item.slot];

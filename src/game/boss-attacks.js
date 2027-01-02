@@ -220,15 +220,15 @@ function strike(b, z) {
   z.hit = true;
   if (b.warden) {
     if (game.player.immune <= 0 && z.from != null) game.player.chillUntil = game.time + 1.4;
-    return hurt(z.from != null ? 24 : 21);
+    return hurt(z.from != null ? 24 : 21, { hazard: true });
   }
-  if (b.titan) return hurt(z.charge ? 49 : 40);
+  if (b.titan) return hurt(z.charge ? 49 : 40, { hazard: !z.charge });
   const frost = game.region === 1;
   if (frost && game.player.immune <= 0) {
     game.player.chillUntil = game.time + 1.6;
     hint('Chilled · Movement slowed', 1.6);
   }
-  hurt(z.charge ? 34 : frost ? 19 : b.rank === 2 ? 29 : 23);
+  hurt(z.charge ? 34 : frost ? 19 : b.rank === 2 ? 29 : 23, { hazard: !z.charge });
 }
 
 function applyZone(b, z, c, dt) {

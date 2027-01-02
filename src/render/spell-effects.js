@@ -1,3 +1,4 @@
+import { drawVanguard } from './vanguard-effects.js';
 import { drawRanger } from './ranger-effects.js';
 import { drawGraveMagic, drawFamiliars, drawSoulBolt, drawSoulImpact } from './necromancer-effects.js';
 import { meteorCore } from '../game/balance.js';
@@ -291,7 +292,7 @@ function drawMagic(game, pose) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  let q = point(...pose.tip);
+  let q = !game.vanguard && point(...pose.tip);
   if (q) {
     let [x, y, k] = q,
       power = pose.release + 0.45 * pose.charge + pose.frost * 0.65 + pose.dread,
@@ -323,6 +324,7 @@ function drawMagic(game, pose) {
       );
     }
   }
+  if (game.vanguard) drawVanguard(game);
   if (game.ranger) drawRanger(game, bolt);
   if (game.soul) drawFamiliars(game);
   for (let b of shots) {
