@@ -97,9 +97,9 @@ function hit(f, amount, source, secondary = false) {
   return dealt;
 }
 
-function hurt(n) {
-  let player = game.player;
-  if (player.immune > 0) return;
+function incomingDamage(n) {
+  const player = game.player;
+  if (player.immune > 0) return 0;
   if (
     game.boneShield ||
     ((game.powers?.shelter || game.powers?.pineguard) && game.time >= game.wardReady)
@@ -109,24 +109,30 @@ function hurt(n) {
     player.immune = 0.78;
     ripple(player, 2.5, game.soul ? '#cb89ff' : '#ffce67');
     hint((game.ranger ? 'Pine Resin' : game.soul ? 'Ossuary' : 'Amber Heart') + ' · Blocked', 1.2);
-    return;
+    return 0;
   }
   if (game.soul?.ossify && game.foes.some((f) => targetable(f) && dist(f, player) <= 3)) n *= 0.85;
   if (game.soul?.lastStand && player.hp < player.max / 2) n *= 0.75;
-  player.immune = 0.78;
+  return Math.round(
+    n *
+      (game.rules?.damage ?? 1) *
+      (game.endless ? 1 : 1 + 0.095 * game.region) *
+      (1 - 0.1 * game.stats[5]),
+  );
+}
+
+// A simultaneous environmental cost sets a floor on the hit. It cannot
+// consume a ward or trigger retaliation by itself, but revives still apply.
+function hurt(n, { minimum = 0 } = {}) {
+  const player = game.player;
+  const attack = n ? incomingDamage(n) : 0;
+  const damage = Math.min(player.hp, Math.max(minimum, attack));
+  if (!damage) return 0;
+  player.immune = Math.max(player.immune, 0.78);
   game.hurt = 0.32;
   game.shake = 0.34;
-  player.hp = Math.max(
-    0,
-    player.hp -
-      Math.round(
-        n *
-          (game.rules?.damage ?? 1) *
-          (game.endless ? 1 : 1 + 0.095 * game.region) *
-          (1 - 0.1 * game.stats[5]),
-      ),
-  );
-  if (game.stats[18]) {
+  player.hp -= damage;
+  if (attack && game.stats[18]) {
     ripple(player, 4, '#70faad');
     for (const f of game.foes) if (dist(player, f) < 4) hit(f, thornPower, 'Thorn Knot');
   }
@@ -143,6 +149,7 @@ function hurt(n) {
   }
   playTone(140, 46, 0.26, 0.08, 'triangle');
   burst(player.x, player.z, '#ff4245', 9);
+  return damage;
 }
 
 // Single-target spells favor a living boss, then current health, then distance.

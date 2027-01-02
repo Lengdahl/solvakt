@@ -276,11 +276,22 @@ export function drawRift(b, p, t) {
   const gates = exits(r);
   for (const g of gates) portal(g, deck, t, open);
   const gap = radius - dist(p, deck);
+  const age = r.pulse ? t - r.pulse.at : Infinity;
+  if (age < 1.1) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1.1 - age) * 3);
+    if (gap >= 0) label(p, '−' + r.pulse.damage + ' HP', '#ff8076', 2.95 + p.y + age * 0.8);
+    if (age < 0.55) {
+      const progress = age / 0.55;
+      arcRing(deck.x, 0.09, deck.z, radius * (1 - progress), red, 1 - progress, 0.34);
+    }
+    ctx.restore();
+  }
   if (gap < 1.55) {
     // The lip can be behind the camera when backpedaling.
     const pulse = 0.5 + 0.5 * sin(t * 11);
     arcRing(deck.x, 0.06, deck.z, radius, red, 1, 0.16 + 0.08 * pulse);
-    label(p, gap < 0 ? 'Steer back!' : 'Edge', '#ff9281', 2.95 + p.y);
+    if (age >= 1.1 || gap < 0) label(p, gap < 0 ? 'Steer back!' : 'Edge', '#ff9281', 2.95 + p.y);
   }
   if (r.island === 2) {
     for (let i = 0; i < 8; i++) {

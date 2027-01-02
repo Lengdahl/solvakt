@@ -256,6 +256,8 @@ test('both gates are valid on both legs, with no penalty for returning to the fi
       until('gate');
       const intermediate = islands[0].gates[first].to;
       const destination = islands[intermediate].gates[second].to;
+      game.player.immune = 0;
+      const hp = game.player.hp;
       assert.match(riftCue(b)[0], /1\/2/);
       step(first);
       assert.equal(r.kind, 'relay');
@@ -263,6 +265,8 @@ test('both gates are valid on both legs, with no penalty for returning to the fi
       assert.equal(r.shores[intermediate].radius, islandRadius);
       assert.equal(r.shores[0].radius, ringRadii[1]);
       step(second);
+      assert.equal(game.player.hp, hp);
+      assert.equal(r.pulse, undefined);
       assert.equal(r.island, destination);
       assert.deepEqual(
         r.shores.map((s) => s.breaks),
@@ -289,7 +293,7 @@ test('missing the second crossing grants no stagger or progress and leaves the p
   stand(islands[id].gates[1]);
   game.player.immune = 0;
   frame();
-  assert.ok(game.player.hp < game.player.max);
+  assert.equal(game.player.max - game.player.hp, Math.round(72 * (1 + 0.095 * finale)));
   assert.equal(r.island, id);
   assert.equal(r.kind, 'arrival');
   assert.equal(r.shores[id].radius, ringRadii[1]);
@@ -543,6 +547,7 @@ test('a missed gate kills players standing on the breaking ring', () => {
   stand(islands[0].at(0, islandRadius - 0.3));
   until('fall');
   assert.equal(r.shores[0].radius, ringRadii[1]);
+  assert.equal(r.pulse, undefined);
   assert.match(riftCue(game.boss)[1], /ring broke/i);
   finishFall();
 });
@@ -586,7 +591,69 @@ test('the core cannot be saved by jumping or a protective shield on timeout', ()
   finishFall();
 });
 
-test('the last island consumes its rings without impossible gates or fractures, then vanishes', () => {
+test('a shielded missed gate still costs the ring shock without stacking two hits', () => {
+  const b = fight();
+  const r = until('gate');
+  game.player.immune = 0;
+  game.boneShield = true;
+  r.left = 0.001;
+  tick(1 / 60);
+  assert.equal(game.player.hp, game.player.max - Math.round(game.player.max * 0.15));
+  assert.equal(game.boneShield, false);
+  assert.equal(r.fractures, 1);
+  assert.equal(b.rift.kind, 'arrival');
+});
+
+test('phase three on the last island charges one shock through a jump or dash and leaves wards intact', () => {
+  for (const action of [jump, dash]) {
+    const b = fight(),
+      r = b.rift,
+      p = game.player;
+    b.phase = 3;
+    b.hpFloor = 1;
+    b.hp = 15000;
+    r.sealed = true;
+    r.shores[1].radius = r.shores[2].radius = 0;
+    bait();
+    until('stand');
+    stand(islands[0]);
+    p.immune = 0;
+    p.max = p.hp = 235;
+    game.boneShield = true;
+    r.left = 0.05;
+    action();
+    assert.match(riftCue(b)[1], /−35 HP/);
+    for (let i = 0; i < 30; i++) tick(1 / 60);
+    assert.equal(p.hp, 200);
+    assert.equal(r.pulse.damage, 35);
+    assert.equal(r.pulse.lethal, false);
+    assert.equal(r.fractures, 0);
+    assert.equal(r.shores[0].breaks, 1);
+    assert.equal(game.boneShield, true);
+    assert.equal(bossMultiplier(b), 1.35);
+  }
+});
+
+test('the shock can kill you on solid ground or activate a remaining revive', () => {
+  for (const revive of [false, true]) {
+    const b = fight(),
+      r = b.rift,
+      p = game.player;
+    r.shores[1].radius = r.shores[2].radius = 0;
+    until('stand');
+    r.left = 0.001;
+    game.stats[19] = Number(revive);
+    p.hp = 1;
+    assert.equal(tick(1 / 60), revive ? undefined : 'defeat');
+    assert.equal(r.pulse.lethal, !revive);
+    assert.equal(p.hp, revive ? Math.ceil(p.max * 0.35) : 0);
+    assert.equal(r.passed, revive);
+    assert.ok(!p.fall);
+    assert.deepEqual(game.loot, []);
+  }
+});
+
+test('the last island damages the player once per ring without impossible gates or fractures, then vanishes', () => {
   const b = erodeSunAndMoon(),
     r = b.rift;
   for (let i = 0; i < 2; i++) {
@@ -596,7 +663,10 @@ test('the last island consumes its rings without impossible gates or fractures, 
   for (let i = 1; i <= 5; i++) {
     until('stand');
     assert.match(riftCue(b)[1], /inside/);
+    const cost = Math.round(game.player.max * 0.15);
+    assert.equal(game.player.hp, game.player.max - (i - 1) * cost);
     until('arrival');
+    assert.equal(game.player.hp, game.player.max - i * cost);
     assert.equal(r.shores[2].radius, ringRadii[i]);
   }
   assert.equal(r.fractures, 0);

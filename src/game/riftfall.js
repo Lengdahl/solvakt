@@ -3,6 +3,7 @@ import { playTone } from '../core/audio.js';
 import { TAU, sin, cos, dist } from '../core/math.js';
 import { camYaw, turnCamera } from '../render/camera.js';
 import { burst, hurt, ripple } from './combat.js';
+import { ringDamagePercent } from './constants.js';
 
 // Each entry is a real masonry seam, from the broad outer ledge to the
 // exposed core. A sixth break leaves no floor or gates.
@@ -16,6 +17,7 @@ export const nextSeam = (shore) => ringRadii[shore.breaks + 1] ?? 0;
 export const breaking = (r) => gatesOpen(r) || r.kind === 'stand';
 export const exits = (r) => islands[r.island].gates.filter((g) => r.shores[g.to].radius > 0);
 const onLastIsland = (r) => !exits(r).length;
+const ringDamage = (p) => Math.round((p.max * ringDamagePercent) / 100);
 const fallDuration = 0.9;
 export function islandLabel(r, id) {
   if (!r.shores[id].radius) return islands[id].name + ' · Gone';
@@ -246,12 +248,19 @@ function breakFloor(r) {
   playTone(85, 28, to ? 0.63 : 1.05, to ? 0.078 : 0.13, 'sawtooth');
 }
 
+// Everyone still on the island feels the break, even in midair.
+// A missed gate and the shock resolve as one hit, never two.
+function ringShock(r, attack = 0) {
+  const damage = hurt(attack, { minimum: ringDamage(game.player) });
+  r.pulse = { at: game.time, damage, lethal: game.player.hp === 0 };
+}
+
 function missGate(b) {
   const r = b.rift;
   r.fractures++;
   const ceiling = [1, 0.7, 0.35][b.phase - 1] * b.max;
   b.hp = Math.min(ceiling, b.hp + 0.04 * b.max);
-  hurt(72);
+  ringShock(r, 72);
   if (r.fractures >= fractureLimit) game.player.hp = 0;
   burst(game.player.x, game.player.z, '#ff426a', 22);
   playTone(300, 45, 0.64, 0.08, 'triangle');
@@ -269,6 +278,8 @@ function gateStep(b) {
     checkFooting(r, true);
     if (game.player.fall) return;
     if (!stand) return missGate(b);
+    ringShock(r);
+    if (r.pulse.lethal) return;
   } else {
     enter(b, gate.to);
     // If the first escape left only one island, the relay ends here.
@@ -421,7 +432,7 @@ export function riftCue(b) {
       return ['Falling', p.fall.cause, '#ff697e', 0];
     case 'stand':
       return nextSeam(r.shores[r.island])
-        ? timed('Last island', 'Move inside the glowing ring', gold)
+        ? timed('Last island', 'Stay inside · −' + ringDamage(p) + ' HP', '#ff9779')
         : timed('Final collapse', 'Defeat Nyra now!', '#ff697e');
     case 'gate':
     case 'relay': {

@@ -78,6 +78,7 @@ export const orreryStage = {
 };
 
 export const riftfall = 'riftfall';
+export const ringDamagePercent = 15;
 export const riftStage = {
   id: riftfall,
   bestKey: 'riftBest',
