@@ -194,29 +194,34 @@ function renderScene(game) {
   const { player: p, foes, warnings, fx, drops, time: t } = game;
   setupCamera(p, gpu, budget, regionId === riftfall);
   panorama();
-  if (game.boss?.rift) abyss(game.time, islands[game.boss.rift.island].color);
+  const rift = game.riftTerrain;
+  if (rift) abyss(game.time, islands[rift.island].color);
   const pose = magePose(game);
   const attacks = attackFrame(game);
   const art = attackGround(attacks, quality, !gpu);
-  const rift = game.boss?.rift;
   const clips = islandClips(rift);
   if (gpu) gpu.begin(game, pose, art, clips);
   else terrain(art, clips);
-  shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
-  for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
-  for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
-  for (const w of game.wolves || []) shadowAt(w.x, w.z, 0.45);
-  if (game.bird) shadowAt(game.bird.x, game.bird.z, 0.23);
+  const shattered = rift && !rift.shores[rift.island].radius;
+  const companionY = shattered ? p.y - p.fall.height : 0;
+  if (!shattered) {
+    if (!p.fall) shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
+    for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
+    for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
+    for (const w of game.wolves || []) shadowAt(w.x, w.z, 0.45);
+    if (game.bird) shadowAt(game.bird.x, game.bird.z, 0.23);
+  }
   if (gpu) gpu.solids();
   let lights = [];
   for (let o of props) {
     const shore = rift?.shores[o.id];
     if (o.t === 'isle') {
-      mesh(o.m, o.x, 0, o.z, 0, shore ? shore.radius / islandRadius : 1);
+      if (shore?.radius !== 0) mesh(o.m, o.x, 0, o.z, 0, shore ? shore.radius / islandRadius : 1);
       const falling = rimPose(shore?.fall, t);
       if (falling) mesh(rim, o.x, 0, o.z, 0, 1, false, false, falling);
       continue;
     }
+    if (shore && (!shore.radius || (o.t === 'portal' && !rift.shores[o.to].radius))) continue;
     let height = 0;
     if (shore?.spireFallAt != null && o.t === 'tree') {
       // The four outer spires are mounted on the first strip of masonry.
@@ -282,7 +287,7 @@ function renderScene(game) {
     mesh(
       guard,
       m.x,
-      0.03 + (m.moving ? 0.055 * Math.abs(sin(m.stride)) : 0),
+      companionY + 0.03 + (m.moving ? 0.055 * Math.abs(sin(m.stride)) : 0),
       m.z,
       m.angle,
       m.knight ? 1.64 : 0.97,
@@ -296,7 +301,7 @@ function renderScene(game) {
     mesh(pyre, x, y, z, angle, 0.81);
     drawSkullFire(game.skull, t);
   }
-  if (game.ranger) drawPack(game);
+  if (game.ranger) drawPack(game, companionY);
   for (const mark of attacks) drawStrike(mark);
   if (game.boss?.trial) drawMarkers(game.boss.trial, t);
   for (const e of game.spells) {
@@ -340,7 +345,7 @@ function renderScene(game) {
     ctx.fillRect(x - w / 2, y - 1, (w * f.hp) / f.max, 3);
   }
   if (p.immune > 0) ring(p.x, p.z, 0.76, '#67fcff', 0.014);
-  if (game.boneShield || (game.powers?.shelter && t >= game.wardReady)) {
+  if (!p.fall && (game.boneShield || (game.powers?.shelter && t >= game.wardReady))) {
     for (const a of [0, PI])
       sweep(
         p.x,
@@ -361,7 +366,7 @@ function renderScene(game) {
       sweep(e.x, 0.08, e.z, e.r * 0.94, t * 3, 2.2, 0.16, e.color, 0.031, 0.72);
     }
   }
-  if (!game.boss?.rift && arena - hyp(p.x, p.z) < 9) ring(0, 0, arena, '#ffbe61d6', 0.024);
+  if (!rift && arena - hyp(p.x, p.z) < 9) ring(0, 0, arena, '#ffbe61d6', 0.024);
   for (let d of drops) {
     let q = point(d.x, 0.38 + 0.1 * sin(t * 4 + d.x), d.z);
     if (!q) continue;
@@ -377,7 +382,7 @@ function renderScene(game) {
     ctx.fill();
     circ(ctx, x, y - r * 0.21, r * 0.32, 'white');
   }
-  drawMagic(game, pose);
+  if (!p.fall) drawMagic(game, pose);
   for (let f of fx) {
     ctx.globalAlpha = Math.min(1, f.life * 4);
     if (f.r) {

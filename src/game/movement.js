@@ -1,4 +1,4 @@
-import { keepOnIsland } from './riftfall.js';
+import { checkFooting, pullOnStar } from './riftfall.js';
 import { ripple, targetable } from './combat.js';
 import { dashDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
@@ -35,15 +35,11 @@ function advanceJump(player, dt) {
   player.jumpTime = Math.max(0, player.jumpTime - dt);
   const t = player.jumpTime / airTime;
   player.y = 4 * jumpHeight * t * (1 - t);
-  if (!player.jumpTime) {
-    player.landing = 0.17;
-    jumpDust(player, true);
-    playTone(137, 58, 0.09, 0.024, 'triangle');
-  }
+  return player.jumpTime === 0;
 }
 
 function jump() {
-  if (mode !== 'play' || game.player.jumpTime > 0) return;
+  if (mode !== 'play' || game.player.fall || game.player.jumpTime > 0) return;
   const player = game.player;
   player.jumpTime = airTime;
   if (game.time < 4) game.hint = 0;
@@ -52,7 +48,7 @@ function jump() {
 }
 
 function dash() {
-  if (mode !== 'play' || game.player.dashCD > 0) return;
+  if (mode !== 'play' || game.player.fall || game.player.dashCD > 0) return;
   let player = game.player,
     [dx, dz, v] = direction();
   player.dx = v ? dx : sin(camYaw);
@@ -110,12 +106,19 @@ function movePlayer(dt) {
   }
   let len = hyp(player.x, player.z);
   const rift = game.boss?.rift;
-  if (rift) keepOnIsland(player, rift.island, dt, rift.shores[rift.island].radius);
+  if (rift) pullOnStar(player, rift.island, dt);
   else if (len > arena) {
     player.x *= arena / len;
     player.z *= arena / len;
   }
-  advanceJump(player, dt);
+  const landed = advanceJump(player, dt);
+  if (rift) checkFooting(rift);
+  if (player.fall) return;
+  if (landed) {
+    player.landing = 0.17;
+    jumpDust(player, true);
+    playTone(137, 58, 0.09, 0.024, 'triangle');
+  }
   advanceGait(player, player.x - startX, player.z - startZ, dt);
   if (player.dash > 0) {
     player.blink.endX = player.x;

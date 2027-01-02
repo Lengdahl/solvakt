@@ -8,7 +8,8 @@ import { nyra, nyraPose } from '../src/render/models/nyra.js';
 import { finale, riftfall } from '../src/game/constants.js';
 import { beginRun } from '../src/game/run.js';
 import { hit, bossMultiplier } from '../src/game/combat.js';
-import { jump } from '../src/game/movement.js';
+import { keys } from '../src/core/input.js';
+import { dash, jump } from '../src/game/movement.js';
 import { tick } from '../src/game/simulation.js';
 import { itemOf, readGear, legendaryGear, staffSpell } from '../src/game/gear.js';
 import { profile, openRegion, recordRun } from '../src/game/progression.js';
@@ -22,7 +23,8 @@ import {
   gateRadius,
   anchorRadius,
   islands,
-  keepOnIsland,
+  pullOnStar,
+  exits,
   onCut,
   updateRift,
   syncRift,
@@ -30,6 +32,7 @@ import {
 } from '../src/game/riftfall.js';
 
 beforeEach(() => {
+  keys.clear();
   changeMode('play');
   profile.classId = 'mage';
   profile.orreryBest = { mage: 0, necromancer: 0, ranger: 0 };
@@ -211,13 +214,13 @@ test('missing a gate removes one ring in place and heals only within the phase. 
     links = r.crossings,
     shore = r.shores[id];
   until('gate');
-  stand(islands[id].at(0, islandRadius - 0.3));
+  stand(islands[id].at(0, 7));
   until('arrival');
   assert.equal(r.fractures, 1);
   assert.equal(b.hp, 67200);
   assert.equal(r.island, id);
   assert.equal(shore.radius, ringRadii[1]);
-  assert.ok(Math.abs(dist(game.player, islands[id]) - (shore.radius - 0.27)) < 1e-6);
+  assert.ok(Math.abs(dist(game.player, islands[id]) - 7) < 1e-6);
   assert.equal(islandClips(r)[3 * id + 2], shore.radius ** 2);
   burst();
   until('gate');
@@ -323,14 +326,12 @@ test('Sun echoes the locked cut, Moon sends one long wave and Star pulls inward'
   assert.equal(r.kind, 'gate');
   assert.ok(p.hp < hp);
   stand(islands[2].at(0, 3));
-  keepOnIsland(p, 2, 0.5);
+  pullOnStar(p, 2, 0.5);
   assert.ok(dist(p, islands[2]) < 3);
-  for (const [id, deck] of islands.entries()) {
-    p.dash = 0.2;
-    stand(deck.at(35, 0));
-    keepOnIsland(p, id, 0.02);
-    assert.ok(dist(p, deck) < islandRadius);
-  }
+  p.dash = 0.2;
+  const before = dist(p, islands[2]);
+  pullOnStar(p, 2, 0.2);
+  assert.equal(dist(p, islands[2]), before);
 });
 
 test('one jump every other round, with room to avoid a tide entirely on Sun', () => {
@@ -378,7 +379,7 @@ test('enlarged islands stay separate and the shortest timers allow walking from 
     for (const other of islands) if (other !== deck) assert.ok(dist(deck, other) > 2 * islandRadius);
     assert.ok(Math.hypot(deck.x, deck.z) + islandRadius < 29);
     const p = { ...deck.at(0, 11), dash: 0 };
-    keepOnIsland(p, id);
+    pullOnStar(p, id, 0);
     assert.ok(dist(p, deck) > 10.9);
     for (const gate of deck.gates) {
       const offset = dist(deck, gate);
@@ -459,32 +460,179 @@ test('the ring stays intact until escape, then the smaller floor persists in the
   assert.equal(sun.radius, ringRadii[1]);
   stand(islands[0].at(0, islandRadius));
   tick(1 / 60);
-  assert.ok(dist(game.player, islands[0]) < sun.radius);
+  assert.ok(game.player.fall);
+  assert.equal(game.player.hp, 0);
   assert.equal(r.fractures, 0);
 });
 
-test('repeated escapes keep both gates on solid ground and a retry restores all islands', () => {
-  const r = fight().rift;
-  for (let i = 0; i < 14; i++) {
+function erodeSunAndMoon() {
+  const b = fight(),
+    r = b.rift;
+  for (let i = 0; i < 10; i++) {
     const id = r.island;
     until('gate');
-    if (i >= 10) {
-      assert.match(riftCue(game.boss)[0], /gates closing/i);
-      assert.match(islandLabel(r, id), /Core/);
-    }
-    const old = r.shores[id].radius;
     step(id === 0 ? 0 : 1);
-    assert.ok(r.shores[id].radius <= old);
-    assert.equal(r.shores[id].breaks, Math.min(5, Math.floor(i / 2) + 1));
-    assert.ok(r.shores[id].radius >= coreRadius);
+    assert.equal(r.shores[id].radius, ringRadii[Math.floor(i / 2) + 1]);
     assert.equal(r.fractures, 0);
-    for (const g of islands[id].gates) {
-      assert.ok(dist(g, islands[id]) + gateRadius < r.shores[id].radius - 0.27);
-    }
+    for (const g of islands[id].gates)
+      assert.ok(dist(g, islands[id]) + gateRadius < r.shores[id].radius);
   }
   assert.deepEqual(
     r.shores.map((s) => s.radius),
     [coreRadius, coreRadius, islandRadius],
   );
+  return b;
+}
+
+function finishFall() {
+  let result;
+  const p = game.player;
+  assert.ok(p.fall);
+  assert.equal(p.hp, 0);
+  for (let i = 0; i < 75 && !result; i++) result = tick(1 / 60);
+  assert.equal(result, 'defeat');
+  assert.ok(p.y < -5);
+  assert.deepEqual(game.loot, []);
+}
+
+test('walking and dashing off the rim are fatal even with immunity and a revive', () => {
+  for (const sprint of [false, true]) {
+    const b = fight(),
+      p = game.player;
+    stand(islands[0].at(0, islandRadius - 0.04));
+    game.stats[19] = 1;
+    game.boneShield = true;
+    keys.add('KeyS');
+    if (sprint) dash();
+    tick(1 / 60);
+    keys.clear();
+    assert.match(p.fall.cause, /Fell off/);
+    const hp = b.hp;
+    jump();
+    dash();
+    assert.equal(p.jumpTime, 0);
+    assert.equal(p.dash, 0);
+    finishFall();
+    assert.equal(b.hp, hp);
+    assert.ok(!p.revived);
+  }
+});
+
+test('a jump can be steered back onto the stone but landing in the void kills', () => {
+  for (const recover of [true, false]) {
+    fight();
+    const p = game.player;
+    stand(islands[0].at(0, islandRadius - 0.04));
+    jump();
+    keys.add('KeyS');
+    for (let i = 0; i < 8; i++) tick(1 / 60);
+    keys.clear();
+    assert.ok(dist(p, islands[0]) > islandRadius && p.hp > 0);
+    if (recover) keys.add('KeyW');
+    for (let i = 0; i < 35; i++) tick(1 / 60);
+    keys.clear();
+    assert.equal(p.jumpTime, 0);
+    if (recover) assert.ok(!p.fall && p.hp > 0);
+    else finishFall();
+  }
+});
+
+test('a missed gate kills players standing on the breaking ring', () => {
+  const r = fight().rift;
+  until('gate');
+  stand(islands[0].at(0, islandRadius - 0.3));
+  until('fall');
+  assert.equal(r.shores[0].radius, ringRadii[1]);
+  assert.match(riftCue(game.boss)[1], /ring broke/i);
+  finishFall();
+});
+
+test('on the sixth escape the core shatters, its gate closes permanently, and a retry resets the fight', () => {
+  const b = erodeSunAndMoon(),
+    r = b.rift;
+  until('gate');
+  assert.match(riftCue(b)[0], /core shattering/i);
+  step(0);
+  assert.equal(r.shores[0].radius, 0);
+  assert.equal(islandClips(r)[2], 0);
+  assert.deepEqual(
+    exits(r).map((g) => g.to),
+    [2],
+  );
+  const pose = rimPose(r.shores[0].fall, game.time + 0.8);
+  assert.ok(rim.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+  assert.equal(rimPose(r.shores[0].fall, game.time + 3), null);
+  until('gate');
+  assert.match(riftCue(b)[1], /Escape to Star/);
+  stand(islands[1].gates.find((g) => g.to === 0));
+  frame();
+  assert.equal(r.island, 1);
+  assert.equal(r.kind, 'gate');
+  step(0);
+  assert.equal(exits(r).length, 0);
+  assert.equal(r.fractures, 0);
   assert.ok(fight().rift.shores.every((s) => s.radius === islandRadius && !s.fall));
+});
+
+test('the core cannot be saved by jumping or a protective shield on timeout', () => {
+  const b = erodeSunAndMoon();
+  until('gate');
+  b.rift.left = 0.03;
+  jump();
+  game.boneShield = true;
+  until('fall');
+  assert.equal(b.rift.shores[0].radius, 0);
+  assert.match(game.player.fall.cause, /core shattered/i);
+  finishFall();
+});
+
+test('the last island consumes its rings without impossible gates or fractures, then vanishes', () => {
+  const b = erodeSunAndMoon(),
+    r = b.rift;
+  for (let i = 0; i < 2; i++) {
+    until('gate');
+    step(0);
+  }
+  for (let i = 1; i <= 5; i++) {
+    until('stand');
+    assert.match(riftCue(b)[1], /inside/);
+    until('arrival');
+    assert.equal(r.shores[2].radius, ringRadii[i]);
+  }
+  assert.equal(r.fractures, 0);
+  until('stand');
+  assert.equal(r.duration, 8);
+  assert.match(riftCue(b)[1], /Defeat Nyra/);
+  until('fall');
+  assert.ok(r.shores.every((s) => s.radius === 0));
+  finishFall();
+});
+
+test('a relay ends on the only remaining island and the last core offers a winnable final window', () => {
+  const b = erodeSunAndMoon(),
+    r = b.rift;
+  until('gate');
+  step(0);
+  b.phase = 3;
+  b.hpFloor = 1;
+  b.hp = 900;
+  r.sealed = true;
+  Object.assign(r.shores[2], { breaks: 5, radius: coreRadius });
+  bait();
+  until('gate');
+  assert.doesNotMatch(riftCue(b)[0], /1\/2/);
+  step(0);
+  assert.equal(r.kind, 'arrival');
+  assert.equal(r.island, 2);
+  assert.equal(r.fractures, 0);
+  until('stand');
+  assert.equal(b.hpFloor, 0);
+  assert.equal(bossMultiplier(b), 1.35);
+  burst();
+  assert.equal(tick(1 / 60), 'victory');
+  assert.equal(game.loot.length, 3);
+  assert.deepEqual(
+    game.riftTerrain.shores.map((s) => s.radius),
+    [0, 0, coreRadius],
+  );
 });

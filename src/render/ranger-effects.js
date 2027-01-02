@@ -8,7 +8,7 @@ const leaf = '#63ff91',
   sun = '#ff922c',
   frost = '#5addee',
   thorn = '#c2ff57';
-export function drawPack(game) {
+export function drawPack(game, groundY = 0) {
   const t = game.time;
   for (const w of game.wolves || []) {
     const stride = w.running ? sin(w.step) : 0;
@@ -16,7 +16,7 @@ export function drawPack(game) {
     mesh(
       wolf,
       w.x,
-      0.07 * Math.abs(stride) + 0.23 * leap,
+      groundY + 0.07 * Math.abs(stride) + 0.23 * leap,
       w.z,
       w.a,
       w.giant ? 1.26 : 0.9,

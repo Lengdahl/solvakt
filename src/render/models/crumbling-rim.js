@@ -49,16 +49,23 @@ export const rim = makeRim();
 
 export function rimPose(fall, t) {
   if (!fall || t < fall.at || t - fall.at > 2.05) return null;
-  const width = fall.from - fall.to;
-  const start = (fall.from + fall.to) / 2;
+  // Redistribute the same 32 stones over the whole core on its final
+  // break. Six inner blocks, ten middle and sixteen outer tumble apart.
+  const core = fall.to === 0;
+  const width = (fall.from - fall.to) / (core ? 3 : 1);
   const pieces = [];
   for (let i = 0; i < slabsPerRing; i++) {
-    const a = (TAU * i) / slabsPerRing;
-    const age = Math.max(0, t - fall.at - 0.18 * (1 + sin(7.7 * i)));
-    const speed = 2.45 + sin(i * 4.8);
+    const band = !core || i < 6 ? 0 : i < 16 ? 1 : 2;
+    const count = core ? [6, 10, 16][band] : slabsPerRing;
+    const start = fall.to + width * (band + 0.5);
+    const a = (TAU * i) / count;
+    const age = Math.max(0, t - fall.at - (core ? 0.06 : 0.18) * (1 + sin(7.7 * i)));
+    const speed = (core ? 2.6 + band * 1.8 : 2.45) + sin(i * 4.8);
     const tilt = age * (1.9 + 1.4 * cos(11 * i));
     const roll = age * 1.65 * sin(i * 5.45);
     pieces.push({
+      start,
+      tangent: Math.tan(Math.PI / count),
       s: sin(a),
       c: cos(a),
       sn: sin(tilt),
@@ -66,7 +73,7 @@ export function rimPose(fall, t) {
       sr: sin(roll),
       cr: cos(roll),
       distance: start + speed * age,
-      y: age * (1.25 + 1.35 * cos(i * 8.2) - 7.2 * age),
+      y: age * (core ? 2.6 * cos(i * 8.2) - 16 * age : 1.25 + 1.35 * cos(i * 8.2) - 7.2 * age),
       slide: age * cos(i * 5.3),
     });
   }
@@ -75,10 +82,12 @@ export function rimPose(fall, t) {
     vertex(v, i) {
       const piece = rim.joints[i],
         p = pieces[piece];
-      const x = v[0] * start * Math.tan(Math.PI / slabsPerRing);
       const z = v[2] * width;
-      const h = (v[1] + 0.25) * p.cs - z * p.sn;
-      const d = p.distance + z * p.cs + (v[1] + 0.25) * p.sn;
+      const span = core ? Math.max(0.06, p.start + z) : p.start;
+      const x = v[0] * span * p.tangent;
+      const y = core ? v[1] * (3.4 - 1.4 * v[2]) : v[1];
+      const h = (y + 0.25) * p.cs - z * p.sn;
+      const d = p.distance + z * p.cs + (y + 0.25) * p.sn;
       const u = p.slide + x * p.cr - h * p.sr;
       return [p.c * u + p.s * d, p.y + h * p.cr + x * p.sr - 0.25, p.c * d - p.s * u];
     },

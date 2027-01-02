@@ -3,6 +3,8 @@ import {
   islands,
   islandRadius,
   gatesOpen,
+  breaking,
+  exits,
   islandLabel,
   nextSeam,
   slashWidth,
@@ -184,13 +186,44 @@ function fissure(nodes, heat, width) {
   ctx.stroke();
 }
 
-// Only the next ring glows. Keep the intact floor free of cracks so a
-// player can see exactly what will be missing when they come back.
+// A bare core fractures all the way to its center. Bright radial cracks
+// meet at the center as the countdown expires.
+function coreWarning(deck, radius, t, remaining) {
+  const heat = remaining < 0.33 ? '#ff244d' : '#ff573d';
+  const progress = 1 - remaining;
+  const pulse = (1 + sin(11 * t)) / 2;
+  ring(deck.x, deck.z, radius, heat, 0.13, heat + '23');
+  arcRing(deck.x, 0.08, deck.z, radius, heat, 0.95, 0.16 + 0.14 * pulse);
+  const reach = 0.35 + progress * 0.65;
+  ctx.save();
+  ctx.lineJoin = 'bevel';
+  for (let i = 0; i < 16; i++) {
+    const angle = (TAU * (i + 0.5)) / 16;
+    const at = (u, offset) => {
+      const d = radius * (1 - u),
+        a = angle + offset;
+      return [deck.x + d * cos(a), 0.075, deck.z + d * sin(a)];
+    };
+    const nodes = [];
+    for (let j = 0; j <= Math.ceil(reach * 10); j++) {
+      const u = Math.min(reach, j / 10);
+      nodes.push(at(u, 0.088 * sin(23 * u + 8.3 * i)));
+    }
+    fissure(nodes, heat, 0.073 + 0.063 * progress);
+    const lift = (t + 0.37 * i) % 1;
+    const [x, , z] = nodes.at(-1);
+    const q = point(x, 0.2 + lift, z);
+    if (q) flare(q[0], q[1], q[2] * 0.33, heat, 1 - lift, t + i);
+  }
+  ctx.restore();
+}
+
+// With rings left, the warning covers only the next strip of stone.
 function fractureLines(deck, shore, t, remaining) {
   const radius = shore.radius;
   const inner = nextSeam(shore);
   const width = radius - inner;
-  if (!width) return;
+  if (!inner) return coreWarning(deck, radius, t, remaining);
   const pulse = 0.5 + 0.5 * sin(t * 9);
   const spread = 1 - remaining;
   const heat = remaining < 0.25 ? '#ff3e36' : '#ff7935';
@@ -231,12 +264,24 @@ export function drawRift(b, p, t) {
   ctx.save();
   const shore = r.shores[r.island],
     radius = shore.radius;
-  if (open) fractureLines(deck, shore, t, progress);
+  if (!radius || p.fall) {
+    ctx.restore();
+    return;
+  }
+  if (breaking(r)) fractureLines(deck, shore, t, progress);
   else if (radius < islandRadius) {
     arcRing(deck.x, 0.045, deck.z, radius - 0.08, '#ffb151', 0.98, 0.075);
     arcRing(deck.x, 0.05, deck.z, radius - 0.22, deck.color, 0.77, 0.034);
   }
-  for (const g of deck.gates) portal(g, deck, t, open);
+  const gates = exits(r);
+  for (const g of gates) portal(g, deck, t, open);
+  const gap = radius - dist(p, deck);
+  if (gap < 1.55) {
+    // The lip can be behind the camera when backpedaling.
+    const pulse = 0.5 + 0.5 * sin(t * 11);
+    arcRing(deck.x, 0.06, deck.z, radius, red, 1, 0.16 + 0.08 * pulse);
+    label(p, gap < 0 ? 'Steer back!' : 'Edge', '#ff9281', 2.95 + p.y);
+  }
   if (r.island === 2) {
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8,
@@ -291,7 +336,7 @@ export function drawRift(b, p, t) {
   }
   if (open) {
     let previous;
-    for (const g of deck.gates)
+    for (const g of gates)
       previous = label(g, islandLabel(r, g.to), islands[g.to].color, 2.98, previous);
   }
   warp(deck.color, t - r.arrival);
@@ -305,18 +350,20 @@ export function riftRadar(b, p, size) {
     radius = r.shores[r.island].radius,
     inner = nextSeam(r.shores[r.island]),
     k = (size - 3) / islandRadius;
+  if (!radius) return;
   const xy = ({ x, z }) => [
     k * ((x - deck.x) * ca + (z - deck.z) * sa),
     k * ((z - deck.z) * ca - (x - deck.x) * sa),
   ];
   ctx.beginPath();
   ctx.arc(0, 0, k * radius, 0, TAU);
-  ctx.strokeStyle = open && radius > inner ? '#ff8643' : deck.color;
-  ctx.lineWidth = open ? 2.75 : 1.2;
+  const danger = breaking(r);
+  ctx.strokeStyle = radius - dist(p, deck) < 1.55 ? red : danger ? '#ff8643' : deck.color;
+  ctx.lineWidth = danger ? 2.75 : 1.2;
   ctx.stroke();
   ctx.clip();
-  if (open && inner < radius) {
-    ctx.strokeStyle = r.left / r.duration < 0.25 ? '#ff493b' : '#ff9735';
+  if (danger && inner < radius) {
+    ctx.strokeStyle = !inner ? '#ff244d75' : r.left / r.duration < 0.25 ? '#ff493b' : '#ff9735';
     ctx.lineWidth = k * (radius - inner);
     ctx.beginPath();
     ctx.arc(0, 0, (k * (radius + inner)) / 2, 0, TAU);
@@ -341,7 +388,7 @@ export function riftRadar(b, p, size) {
   }
   if (r.brand) circ(ctx, ...xy(r.brand), brandRadius * k, '#ff214f99');
   if (r.anchor) circ(ctx, ...xy(r.anchor), anchorRadius * k, gold);
-  for (const g of deck.gates) {
+  for (const g of exits(r)) {
     const color = islands[g.to].color;
     circ(ctx, ...xy(g), Math.max(5.5, k * gateRadius), open ? color : color + '55');
     ctx.fillStyle = open ? '#071626' : '#fff';

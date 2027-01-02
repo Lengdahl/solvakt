@@ -187,7 +187,7 @@ function castGraveChill(player) {
 }
 
 function nova() {
-  if (mode !== 'play' || game.player.novaCD > 0) return;
+  if (mode !== 'play' || game.player.fall || game.player.novaCD > 0) return;
   let player = game.player;
   if (game.time < 4) game.hint = 0;
   if (game.ranger) return castBriarburst();

@@ -86,7 +86,7 @@ function setupCamera(p, gpu, budget, frameGates = false) {
     clamp((6.4 - zoom) / 2.08, 0, 1);
   X0 = p.x - sa * reach + ca * camOffset;
   Z0 = p.z + ca * reach + sa * camOffset;
-  Y0 = 1.16 + reach * Math.tan(elevation + 0.13) + 0.245 * p.y * p.y;
+  Y0 = 1.16 + reach * Math.tan(elevation + 0.13) + 0.245 * Math.max(0, p.y) ** 2;
   if (!gpu) {
     pix.fill(0);
     depth.fill(0);

@@ -1,4 +1,4 @@
-import { syncRift } from './riftfall.js';
+import { syncRift, descend } from './riftfall.js';
 import { syncKeeper } from './keeper.js';
 import { ascensionHazards } from './ascension.js';
 import { heal } from './gear.js';
@@ -64,11 +64,16 @@ function tick(dt) {
   game.hint -= dt;
   game.shake = Math.max(0, game.shake - dt * 1.6);
   game.hurt = Math.max(0, game.hurt - dt);
+  if (player.fall) {
+    cleanup(dt);
+    return descend(player, dt);
+  }
   player.immune -= dt;
   player.dashCD -= dt;
   player.novaCD -= dt;
 
   movePlayer(dt);
+  if (player.fall) return;
   game.spells = game.spells.filter((e) => game.time - e.start < e.duration);
   updateWaves(dt);
   ascensionHazards(game);
@@ -76,6 +81,7 @@ function tick(dt) {
   updateMeteors(game, dt);
   autoAttack(dt);
   updateEnemies(dt);
+  if (player.fall) return;
   player.dash -= dt;
   updateShots(dt);
   resolveWarnings(dt);

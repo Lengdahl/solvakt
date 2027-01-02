@@ -33,6 +33,9 @@ function base(color) {
 }
 function arch(color) {
   const m = model();
+  // Keep the pad with the arch so both vanish when its destination falls.
+  pillar(m, 0, 0, 0, 0.022, 1.49, 1.49, '!' + color, 32);
+  pillar(m, 0, 0.022, 0, 0.019, 1.42, 1.42, '#061325', 32);
   for (const s of [-1, 1]) {
     pillar(m, s * 1.16, 0, 0, 0.39, 0.32, 0.21, brass);
     pillar(m, s * 1.16, 0.38, 0, 1.03, 0.215, 0.127, basalt);
@@ -150,14 +153,7 @@ export function buildRiftfall(floor, props) {
     c.restore();
     for (const g of deck.gates) {
       const hue = islands[g.to].color;
-      c.save();
-      c.translate(g.x, g.z);
-      circle(1.48, 0.076, hue);
-      c.fillStyle = '#061325';
-      c.fill();
-      circle(1.32, 0.04, edge);
-      c.restore();
-      props.push({ m: arch(hue), t: 'portal', id, x: g.x, z: g.z, a: -deck.yaw, s: 1 });
+      props.push({ m: arch(hue), t: 'portal', id, to: g.to, x: g.x, z: g.z, a: -deck.yaw, s: 1 });
     }
     for (const s of [-1, 1]) {
       props.push({

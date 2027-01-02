@@ -5,15 +5,20 @@ import { camYaw, turnCamera } from '../render/camera.js';
 import { burst, hurt, ripple } from './combat.js';
 
 // Each entry is a real masonry seam, from the broad outer ledge to the
-// permanent core. Even the core has space for both gates and a tide dodge.
+// exposed core. A sixth break leaves no floor or gates.
 export const ringRadii = [12, 11, 10.15, 9.45, 8.9, 8.5];
 export const islandRadius = ringRadii[0],
   coreRadius = ringRadii.at(-1),
   gateRadius = 1.28,
   anchorRadius = 1.45;
 export const gatesOpen = (r) => r.kind === 'gate' || r.kind === 'relay';
-export const nextSeam = (shore) => ringRadii[shore.breaks + 1] ?? coreRadius;
+export const nextSeam = (shore) => ringRadii[shore.breaks + 1] ?? 0;
+export const breaking = (r) => gatesOpen(r) || r.kind === 'stand';
+export const exits = (r) => islands[r.island].gates.filter((g) => r.shores[g.to].radius > 0);
+const onLastIsland = (r) => !exits(r).length;
+const fallDuration = 0.9;
 export function islandLabel(r, id) {
+  if (!r.shores[id].radius) return islands[id].name + ' · Gone';
   const count = ringRadii.length - 1 - r.shores[id].breaks;
   return islands[id].name + ' · ' + (count ? count + (count === 1 ? ' ring' : ' rings') : 'Core');
 }
@@ -108,6 +113,8 @@ export function setupRift(b) {
       shores: islands.map(() => ({ radius: islandRadius, breaks: 0 })),
     },
   });
+  // Keep the broken terrain visible behind the results when Nyra despawns.
+  game.riftTerrain = b.rift;
   enter(b, 0, true);
   cycle(b);
 }
@@ -115,28 +122,66 @@ export function setupRift(b) {
 // A burst may reach the threshold early. Finish a complete route in this
 // phase before opening the next health segment, including the final hit.
 export function syncRift(b) {
-  if (!b?.rift || !b.rift.passed || gatesOpen(b.rift) || b.hp > b.hpFloor || b.phase === 3 || b.hp <= 0)
+  if (
+    !b?.rift ||
+    !b.rift.passed ||
+    breaking(b.rift) ||
+    game.player.fall ||
+    b.hp > b.hpFloor ||
+    b.phase === 3 ||
+    b.hp <= 0
+  )
     return;
   b.phase++;
   b.rift.passed = false;
   b.hpFloor = b.phase === 2 ? Math.round(b.max * 0.35) : 1;
-  cycle(b, b.phase === 2 ? 'Break the gold anchor' : 'Two escapes in a row');
+  cycle(b, b.phase === 2 || onLastIsland(b.rift) ? 'Break the gold anchor' : 'Two escapes in a row');
   ripple(b, 5, '#ffb64a');
   playTone(130, 650, 0.7, 0.08, 'triangle');
 }
 
-export function keepOnIsland(p, id, dt = 0, radius = islandRadius) {
+// Star's current still pulls inward, but there is no invisible wall.
+export function pullOnStar(p, id, dt) {
+  if (id !== 2 || p.dash > 0) return;
   const center = islands[id],
-    limit = radius - 0.27;
-  let d = dist(center, p);
-  // Star pulls toward its core. Walking still beats the current.
-  if (id === 2 && p.dash <= 0 && d > 0.01) {
-    const pull = Math.min(d, dt * 1.35);
-    for (const key of ['x', 'z']) p[key] += ((center[key] - p[key]) * pull) / d;
-  }
-  d = dist(center, p);
-  if (d <= limit) return;
-  for (const key of ['x', 'z']) p[key] = center[key] + ((p[key] - center[key]) * limit) / d;
+    d = dist(center, p);
+  if (d < 0.01) return;
+  const pull = Math.min(d, dt * 1.35);
+  for (const key of ['x', 'z']) p[key] += ((center[key] - p[key]) * pull) / d;
+}
+
+// Test the feet against the same disc as the renderer. A jumper may steer
+// back before landing, unless the entire island has just shattered.
+export function checkFooting(r, broke = false) {
+  const p = game.player,
+    deck = islands[r.island],
+    radius = r.shores[r.island].radius;
+  const d = dist(p, deck);
+  if (p.fall || (radius && (p.jumpTime > 0 || d <= radius))) return;
+  const drift = radius ? 2.7 / d : 0;
+  p.fall = {
+    at: game.time,
+    height: p.y,
+    dx: (p.x - deck.x) * drift,
+    dz: (p.z - deck.z) * drift,
+    cause: !radius ? 'The core shattered' : broke ? 'The ring broke beneath you' : 'Fell off the island',
+  };
+  p.hp = p.immune = p.jumpTime = p.dash = p.run = p.landing = 0;
+  game.shots.length = game.spells.length = 0;
+  game.hurt = 0.3;
+  r.lines = [];
+  r.anchor = r.brand = null;
+  cast(r, 'fall', fallDuration);
+  playTone(265, 26, fallDuration, 0.085, 'triangle');
+}
+
+// Falling is terminal. Only debris and the descent advance before Defeat.
+export function descend(p, dt) {
+  const age = game.time - p.fall.at;
+  p.x += p.fall.dx * dt;
+  p.z += p.fall.dz * dt;
+  p.y = p.fall.height - 13 * age ** 2;
+  if (age >= fallDuration) return 'defeat';
 }
 
 function aim(b, second) {
@@ -171,31 +216,38 @@ function beforeGates(r) {
 function openGate(b, second = false) {
   const r = b.rift;
   playTone(104, 32, 0.8, 0.085, 'triangle');
+  const gates = exits(r);
+  if (!gates.length) {
+    // No unreachable portal objectives. Hold the remaining rock through
+    // normal cycles, then get one guaranteed damage window on the bare core.
+    const lastCore = !nextSeam(r.shores[r.island]);
+    if (lastCore) {
+      r.sealed = false;
+      b.hpFloor = 0;
+      b.exposed = 8;
+    }
+    cast(r, 'stand', lastCore ? 8 : 4.55);
+    return;
+  }
   // Standing inside a dormant gate is safe when it lights up.
-  r.blocked = islands[r.island].gates.find((g) => dist(g, game.player) <= gateRadius);
+  r.blocked = gates.find((g) => dist(g, game.player) <= gateRadius);
   cast(r, second ? 'relay' : 'gate', second ? 3.35 : [5.1, 4.8, 4.55][b.phase - 1]);
   playTone(520, 1150, 0.3, 0.07, 'triangle');
 }
 
-// The timer only warns. Crossing or missing it detaches exactly one ring
-// from this island. Its core and the other two islands never move.
-function breakRim(r) {
+function breakFloor(r) {
   const shore = r.shores[r.island];
   const to = nextSeam(shore);
-  if (to === shore.radius) return;
   shore.fall = { at: game.time, from: shore.radius, to };
   shore.spireFallAt ??= game.time;
   shore.radius = to;
   shore.breaks++;
-  game.shake = Math.max(game.shake, 0.19);
-  playTone(85, 28, 0.63, 0.078, 'sawtooth');
+  game.shake = Math.max(game.shake, to ? 0.19 : 0.39);
+  playTone(85, 28, to ? 0.63 : 1.05, to ? 0.078 : 0.13, 'sawtooth');
 }
 
 function missGate(b) {
   const r = b.rift;
-  const shore = r.shores[r.island];
-  // Catch a player on the broken lip without teleporting them.
-  keepOnIsland(game.player, r.island, 0, shore.radius);
   r.fractures++;
   const ceiling = [1, 0.7, 0.35][b.phase - 1] * b.max;
   b.hp = Math.min(ceiling, b.hp + 0.04 * b.max);
@@ -208,29 +260,34 @@ function missGate(b) {
 
 function gateStep(b) {
   const r = b.rift;
+  const stand = r.kind === 'stand';
   if (r.blocked && dist(r.blocked, game.player) > gateRadius) r.blocked = null;
-  const gate = islands[r.island].gates.find(
-    (g) => g !== r.blocked && dist(g, game.player) <= gateRadius,
-  );
+  const gate = !stand && exits(r).find((g) => g !== r.blocked && dist(g, game.player) <= gateRadius);
   if (!gate && r.left > 0) return;
-  breakRim(r);
-  if (r.left <= 0) return missGate(b);
-  enter(b, gate.to);
-  // Both exits work on each leg, including a return to the first island.
-  if (b.phase === 3 && r.kind === 'gate') return openGate(b, true);
+  breakFloor(r);
+  if (r.left <= 0) {
+    checkFooting(r, true);
+    if (game.player.fall) return;
+    if (!stand) return missGate(b);
+  } else {
+    enter(b, gate.to);
+    // If the first escape left only one island, the relay ends here.
+    if (b.phase === 3 && r.kind === 'gate' && !onLastIsland(r)) return openGate(b, true);
+  }
   if (!r.sealed) {
     r.passed = true;
-    r.crossings++;
+    if (!stand) r.crossings++;
     if (b.phase === 3) b.hpFloor = 0;
     // Let players benefit from the opening while crossing the larger deck.
     b.exposed = 4.5;
   }
-  cycle(b, r.sealed ? 'Anchor missed · Try again' : 'Gate linked · +35% damage');
+  const success = onLastIsland(r) ? 'Last island' : 'Gate linked';
+  cycle(b, r.sealed ? 'Anchor missed · Try again' : success + ' · +35% damage');
   syncRift(b);
 }
 
 export function updateRift(b, dt) {
-  if (b.hp <= 0) return;
+  if (b.hp <= 0 || game.player.fall) return;
   syncRift(b);
   const r = b.rift,
     p = game.player;
@@ -240,7 +297,7 @@ export function updateRift(b, dt) {
   b.frozen = Math.max(0, b.frozen - dt);
   b.a = Math.atan2(p.x - b.x, p.z - b.z);
   r.left -= dt;
-  if (gatesOpen(r)) return gateStep(b);
+  if (breaking(r)) return gateStep(b);
   if (r.kind === 'wave') {
     r.radius = waveRange(r) * Math.min(1, 1 - r.left / r.duration);
     if (!r.touched && Math.abs(dist(p, b) - r.radius) <= waveWidth) {
@@ -328,13 +385,16 @@ export function riftCue(b) {
     case 'calm':
       return timed(
         b.phase === 1 ? 'Calm tide' : r.sealed ? 'Ward intact' : 'Ward broken',
-        'No wave · Get ready to flee',
+        onLastIsland(r) ? 'Stay on the island' : 'No wave · Get ready to flee',
         mint,
       );
     case 'rise':
     case 'wave': {
       const rising = r.kind === 'rise';
-      if (!rising && r.touched) return timed('Gates opening', 'Watch for the gates', '#80ebff');
+      if (!rising && r.touched)
+        return onLastIsland(r)
+          ? timed('Last island', 'Watch the floor', mint)
+          : timed('Gates opening', 'Watch for the gates', '#80ebff');
       const range = waveRange(r);
       const distance = dist(p, b) - waveWidth;
       const title =
@@ -357,16 +417,26 @@ export function riftCue(b) {
         Math.max(1.5, eta),
       );
     }
+    case 'fall':
+      return ['Falling', p.fall.cause, '#ff697e', 0];
+    case 'stand':
+      return nextSeam(r.shores[r.island])
+        ? timed('Last island', 'Move inside the glowing ring', gold)
+        : timed('Final collapse', 'Defeat Nyra now!', '#ff697e');
     case 'gate':
     case 'relay': {
-      const rim = r.shores[r.island].radius > coreRadius;
-      const title = rim ? 'Ring breaking' : 'Gates closing';
-      const leg = b.phase === 3 ? (r.kind === 'relay' ? ' · 2/2' : ' · 1/2') : '';
-      return timed(
-        title + leg,
-        r.blocked ? 'Step out, then take either gate' : 'Take either gate',
-        gold,
-      );
+      const core = !nextSeam(r.shores[r.island]);
+      const title = core ? 'Core shattering' : 'Ring breaking';
+      const gates = exits(r);
+      const single = gates.length === 1;
+      const leg =
+        b.phase === 3 && (r.kind === 'relay' || !single || !core)
+          ? r.kind === 'relay'
+            ? ' · 2/2'
+            : ' · 1/2'
+          : '';
+      const action = single ? 'Escape to ' + islands[gates[0].to].name : 'Take either gate';
+      return timed(title + leg, r.blocked ? 'Step out and re-enter' : action, core ? '#ff697e' : gold);
     }
   }
 }

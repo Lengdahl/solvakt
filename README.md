@@ -115,14 +115,16 @@ Each win drops two different Legendaries, prioritizing missing slots. The Atlas 
 
 Defeat Veyr in the Orrery with any class to unlock **Challenges → Riftfall** for everyone. Existing clears count. Choose five max-rank spells and their evolutions for a level 18 duel against Nyra, the Gateweaver (96,000 HP).
 
-- **Choose either gate** — Both portals are safe. Each label shows how many rings remain at its destination. Walk or dash through either portal before the timer expires.
-- **Breaking rings** — Only the glowing outer ring breaks away when you teleport or the timer expires. The center stays in place. Each island has five rings and shrinks independently from radius 12 to 8.5. Both gates stay on the core. Once only the core remains, the gates still close on a timer. A retry restores every ring.
+- **Watch your footing** — Walking or dashing off the edge is fatal, even with a shield or revive. If you jump beyond the edge you can steer back before landing. Standing on a ring when it breaks also drops you into the void.
+- **Choose a lit gate** — Both portals start open during an escape. Each label shows how many rings remain at its destination. Walk or dash through a lit gate before the timer expires.
+- **Breaking rings** — Each escape or timeout removes the outer ring from the current island. The first five breaks shrink the radius from 12 to 8.5. The sixth destroys the core and all gates to that island. Missing this escape is fatal, even in midair. All islands reset on retry.
 - **Island hazards** — Your companions and Nyra travel with you. Sun repeats the first cut during the second. Star pulls you toward the center.
 - **Rift tide** — One blue wave sweeps out every other round. Jump it or retreat more than 10.44 units from Nyra. On Moon the wave reaches the entire island. Between tides, use the break to reposition before the gates open.
 - **Gold anchor at 70%** — Nyra's ward absorbs 75% of your damage. Stand on the gold circle until she marks it, then dodge out before the blast. If you miss the mark, try again on the next island.
-- **Second gate at 35%** — Watch for crossed blades. Escape twice in a row. After landing you have 3.35 seconds to take either gate, including the one back to the island you just left.
+- **Second gate at 35%** — Watch for crossed blades. Escape twice in a row. After landing you have 3.35 seconds to take any remaining gate. The sequence ends early if you reach the last island.
+- **Last island** — With nowhere to teleport, stay inside each breaking ring. Surviving with the ward down counts as an escape and costs no fracture. When the bare core starts to break, Nyra becomes vulnerable for eight seconds. Defeat her before the whole island shatters.
 
-Complete the escape with the ward down in each phase to release the next health threshold or land the killing blow. A successful link gives +35% damage for 4.5 seconds. Missing the timer leaves you on the same island without escape credit. It causes a fracture, deals damage and restores up to 3,840 HP to Nyra within the current phase. Three fractures end the fight.
+Complete the escape with the ward down in each phase to release the next health threshold or land the killing blow. A successful link gives +35% damage for 4.5 seconds. Missing a gate on solid ground leaves you on the same island without escape credit. It causes a fracture, deals damage and restores up to 3,840 HP to Nyra within the current phase. Three fractures end the fight.
 
 Each win drops three different Legendaries, prioritizing missing slots. The Atlas tracks fastest times by class. Riftfall has no Ascension tiers. Admin mode lets you practice without unlocking the fight or changing your save.
 

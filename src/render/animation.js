@@ -54,7 +54,7 @@ function magePose(game) {
   const { player: p, time: t } = game,
     m = game.mage || idleMage,
     phase = p.stride,
-    air = p.y / jumpHeight,
+    air = p.fall ? 1 : p.y / jumpHeight,
     run = p.run * (1 - air),
     rot = -camYaw + p.lean;
   const age = t - (p.castTime ?? -2),

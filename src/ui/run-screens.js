@@ -131,7 +131,7 @@ function showPause() {
       summary() +
       '</div>' +
       (game.boss?.rift
-        ? '<p>Take either gate before time runs out. The glowing ring breaks away. Each gate shows the rings left on that island. Sun repeats the first cut. Star pulls you inward. Jump the blue wave every other round or stay out of reach. On Moon it reaches the entire island. At 70%, stand on gold until marked, then escape. At 35%, escape twice in a row. A miss keeps you here, heals Nyra and gives you a fracture. Three fractures end the run.</p>'
+        ? '<p>Falling is fatal. Take a lit gate before the glowing ring breaks. After five rings, the whole island shatters. A miss on solid ground heals Nyra and gives you a fracture. Three fractures end the fight. Sun repeats a cut. Star pulls you inward. Jump the blue wave on Moon or when in range. At 70%, stand on gold until marked, then dodge. At 35%, escape twice if possible. On the last island, stay inside the breaking rings and defeat Nyra before the core falls.</p>'
         : game.orrery
           ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
           : game.endless
@@ -260,6 +260,7 @@ function finish(win, retired = false) {
       banner +
         '<div class="over">' +
         progress +
+        (game.player.fall ? '<br><b>' + game.player.fall.cause + '</b>' : '') +
         '</div>' +
         summary() +
         (game.endless
@@ -319,7 +320,7 @@ function prepareDuel(id = finale) {
     id === riftfall ? 'Nyra, the Gateweaver' : keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
     (id === riftfall
       ? `<div class="duelGuide"><span>Dodge red cuts</span><span>Jump every other round</span><span>70% · Bait the mark</span><span>35% · Escape twice</span></div>
-    <p>Level 18 · Choose five max-rank spells. Take either gate before the outer ring breaks. Check the rings left on each island before you choose. Three missed escapes end the fight.</p><p>Stand on gold until marked, then dodge to break the ward. Escape with the ward down in each phase.</p>`
+    <p>Level 18 · Choose five max-rank spells. Falls are fatal. Take a lit gate before the rim breaks. After five rings the next break destroys the island.</p><p>Stand on gold until marked, then dodge to break the ward. Three fractures end the run. On the last island, stay inside the ring and finish Nyra before the core shatters.</p>`
       : keeper
         ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Miss the green ring and healing stops for up to 6s. Miss the cyan flash and Veyr heals.</p>`
@@ -402,7 +403,7 @@ function startRun(region = 0, selection, picks) {
       evolve(game.player, spell, picks[spell.name]);
   hint(
     region === riftfall
-      ? 'Nyra · Take either gate'
+      ? 'Nyra · Watch your footing'
       : region === orrery
         ? 'Veyr · Jump the gold hands'
         : region === endless
