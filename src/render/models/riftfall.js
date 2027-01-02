@@ -1,5 +1,6 @@
 import { TAU, sin, cos } from '../../core/math.js';
-import { islands, islandRadius } from '../../game/riftfall.js';
+import { islands, islandRadius, ringRadii, coreRadius } from '../../game/riftfall.js';
+import { slabsPerRing } from './crumbling-rim.js';
 import { model, section, pillar, stone } from '../geometry.js';
 
 // Decorative inlays use the original drawing coordinates. Scale them
@@ -78,6 +79,7 @@ export function buildRiftfall(floor, props) {
     circle(islandRadius - 0.04, 0.085, color);
     c.fillStyle = grad;
     c.fill();
+    c.save();
     c.scale(decorScale, decorScale);
     c.save();
     for (let i = 0; i < 24; i++) {
@@ -103,8 +105,7 @@ export function buildRiftfall(floor, props) {
       c.fillRect(-0.045, -6.45, 0.09, 0.33);
     }
     c.restore();
-    for (const rad of [0.83, 1.33, 1.43, 2.26, 3.7, 5.96, 6.07, 6.46])
-      circle(rad, 0.036, rad > 6 ? edge : color + '7c');
+    for (const rad of [0.83, 1.33, 1.43, 2.26, 3.7]) circle(rad, 0.036, color + '7c');
     for (let i = 0; i < 6; i++) {
       c.save();
       c.rotate((i * TAU) / 6);
@@ -112,6 +113,40 @@ export function buildRiftfall(floor, props) {
       circle(0.64, 0.028, color + 'ab');
       c.restore();
     }
+    c.restore();
+    // The stone bands match the floor clip and the falling blocks. Leave
+    // the star inlay and both gates inside the unbreakable circle.
+    c.rotate(-deck.yaw);
+    for (let j = 0; j < ringRadii.length - 1; j++) {
+      const outer = ringRadii[j],
+        inner = ringRadii[j + 1];
+      const step = TAU / slabsPerRing;
+      for (let i = 0; i < slabsPerRing; i++) {
+        const a = (i - 0.5) * step;
+        c.fillStyle = (i + j) % 2 ? '#202641' : '#2c2d4d';
+        c.strokeStyle = '#090e23';
+        c.lineWidth = 0.055;
+        c.beginPath();
+        c.arc(0, 0, outer, a, a + step);
+        c.arc(0, 0, inner, a + step, a, true);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        if (i % 4 === 0) {
+          c.save();
+          c.rotate(i * step);
+          c.translate(0, (outer + inner) * 0.5);
+          c.rotate(Math.PI / 4);
+          const w = (outer - inner) * 0.3;
+          c.fillStyle = color;
+          c.fillRect(-w / 2, -w / 2, w, w);
+          c.restore();
+        }
+      }
+      circle(outer - 0.07, 0.043, j === 0 ? edge : color + '95');
+    }
+    circle(coreRadius - 0.08, 0.07, edge);
+    circle(coreRadius - 0.22, 0.04, color);
     c.restore();
     for (const g of deck.gates) {
       const hue = islands[g.to].color;

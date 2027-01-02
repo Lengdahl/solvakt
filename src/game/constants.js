@@ -84,7 +84,7 @@ export const riftStage = {
   name: 'Riftfall',
   art: 'riftfall',
   difficulty: 'Mythic++',
-  info: 'Escape collapsing islands through Nyra’s gates. Win three Legendaries.',
+  info: 'Choose either gate before the outer ring breaks. Defeat Nyra for three Legendaries.',
   bosses: ['Nyra'],
 };
 export const timedDuel = (id) => (id === orrery ? orreryStage : id === riftfall ? riftStage : null);

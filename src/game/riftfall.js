@@ -1,16 +1,22 @@
 import { game } from '../core/session.js';
 import { playTone } from '../core/audio.js';
-import { TAU, sin, cos, dist, rand } from '../core/math.js';
+import { TAU, sin, cos, dist } from '../core/math.js';
 import { camYaw, turnCamera } from '../render/camera.js';
 import { burst, hurt, ripple } from './combat.js';
 
-export const islandRadius = 12,
+// Each entry is a real masonry seam, from the broad outer ledge to the
+// permanent core. Even the core has space for both gates and a tide dodge.
+export const ringRadii = [12, 11, 10.15, 9.45, 8.9, 8.5];
+export const islandRadius = ringRadii[0],
+  coreRadius = ringRadii.at(-1),
   gateRadius = 1.28,
   anchorRadius = 1.45;
-// Two breaks per departure. Both gates and a narrow retreat from the
-// shorter tides still fit on the central rock after five full crossings.
-export const coreRadius = 8.5;
-const layerWidth = 0.7;
+export const gatesOpen = (r) => r.kind === 'gate' || r.kind === 'relay';
+export const nextSeam = (shore) => ringRadii[shore.breaks + 1] ?? coreRadius;
+export function islandLabel(r, id) {
+  const count = ringRadii.length - 1 - r.shores[id].breaks;
+  return islands[id].name + ' · ' + (count ? count + (count === 1 ? ' ring' : ' rings') : 'Core');
+}
 const islandOrbit = 16.5;
 const bossOffset = 2.85,
   landingOffset = 3.8;
@@ -76,7 +82,7 @@ function cycle(b, message) {
   const r = b.rift;
   r.message = message;
   r.sealed = b.phase > 1;
-  r.route = [];
+  r.blocked = null;
   r.lines = [];
   r.anchor = r.brand = null;
   cast(r, 'arrival', message ? 3.65 : 2.3);
@@ -109,19 +115,12 @@ export function setupRift(b) {
 // A burst may reach the threshold early. Finish a complete route in this
 // phase before opening the next health segment, including the final hit.
 export function syncRift(b) {
-  if (
-    !b?.rift ||
-    !b.rift.passed ||
-    b.rift.route.length ||
-    b.hp > b.hpFloor ||
-    b.phase === 3 ||
-    b.hp <= 0
-  )
+  if (!b?.rift || !b.rift.passed || gatesOpen(b.rift) || b.hp > b.hpFloor || b.phase === 3 || b.hp <= 0)
     return;
   b.phase++;
   b.rift.passed = false;
   b.hpFloor = b.phase === 2 ? Math.round(b.max * 0.35) : 1;
-  cycle(b, b.phase === 2 ? 'Break the gold anchor' : 'Remember both gates');
+  cycle(b, b.phase === 2 ? 'Break the gold anchor' : 'Two escapes in a row');
   ripple(b, 5, '#ffb64a');
   playTone(130, 650, 0.7, 0.08, 'triangle');
 }
@@ -162,7 +161,7 @@ export const onCut = (line, p) =>
   Math.abs((p.x - line.x) * line.dz - (p.z - line.z) * line.dx) < slashWidth;
 
 // Alternate tides and a quiet window before the gates open. The second
-// portal in a recall chain is part of the same round.
+// portal in a relay is part of the same round.
 function beforeGates(r) {
   if (r.tideNext) cast(r, 'rise', 1.25);
   else cast(r, 'calm', 3.4);
@@ -171,50 +170,32 @@ function beforeGates(r) {
 
 function openGate(b, second = false) {
   const r = b.rift;
-  if (!second) {
-    const next = (id) => islands[id].gates[rand() < 0.5 ? 0 : 1].to;
-    const first = next(r.island);
-    r.route = b.phase === 3 ? [first, next(first)] : [first];
-  }
-  const shore = r.shores[r.island];
-  // The countdown belongs to the island we're leaving, including the
-  // intermediate platform on a two-gate route.
-  shore.collapse = {
-    start: game.time,
-    from: shore.radius,
-    to: Math.max(coreRadius, islandRadius - (shore.breaks + 1) * layerWidth),
-  };
   playTone(104, 32, 0.8, 0.085, 'triangle');
   // Standing inside a dormant gate is safe when it lights up.
   r.blocked = islands[r.island].gates.find((g) => dist(g, game.player) <= gateRadius);
-  cast(r, second ? 'recall' : 'gate', second ? 3.35 : [5.1, 4.8, 4.55][b.phase - 1]);
+  cast(r, second ? 'relay' : 'gate', second ? 3.35 : [5.1, 4.8, 4.55][b.phase - 1]);
   playTone(520, 1150, 0.3, 0.07, 'triangle');
 }
 
-// The outer lip gives way first. Crossing early tears off both pieces
-// together. Only leaving commits a full layer of lasting damage.
-function crumble(r, leaving, missed = false) {
-  const shore = r.shores[r.island],
-    fall = shore.collapse;
-  if (fall.split == null && (leaving || game.time - fall.start >= 0.72)) {
-    fall.split = game.time;
-    shore.spireFallAt ??= game.time;
-    shore.radius = (fall.from + fall.to) / 2;
-    if (!leaving) keepOnIsland(game.player, r.island, 0, shore.radius);
-    game.shake = Math.max(game.shake, 0.13);
-    playTone(85, 28, 0.55, 0.072, 'sawtooth');
-  }
-  if (!leaving) return;
-  fall.departed = game.time;
-  fall.missed = missed;
-  shore.radius = fall.to;
+// The timer only warns. Crossing or missing it detaches exactly one ring
+// from this island. Its core and the other two islands never move.
+function breakRim(r) {
+  const shore = r.shores[r.island];
+  const to = nextSeam(shore);
+  if (to === shore.radius) return;
+  shore.fall = { at: game.time, from: shore.radius, to };
+  shore.spireFallAt ??= game.time;
+  shore.radius = to;
   shore.breaks++;
-  game.shake = Math.max(game.shake, missed ? 0.34 : 0.19);
-  playTone(140, 32, 0.73, 0.105, 'triangle');
+  game.shake = Math.max(game.shake, 0.19);
+  playTone(85, 28, 0.63, 0.078, 'sawtooth');
 }
 
-function breakGate(b, wrong) {
+function missGate(b) {
   const r = b.rift;
+  const shore = r.shores[r.island];
+  // Catch a player on the broken lip without teleporting them.
+  keepOnIsland(game.player, r.island, 0, shore.radius);
   r.fractures++;
   const ceiling = [1, 0.7, 0.35][b.phase - 1] * b.max;
   b.hp = Math.min(ceiling, b.hp + 0.04 * b.max);
@@ -222,10 +203,7 @@ function breakGate(b, wrong) {
   if (r.fractures >= fractureLimit) game.player.hp = 0;
   burst(game.player.x, game.player.z, '#ff426a', 22);
   playTone(300, 45, 0.64, 0.08, 'triangle');
-  cycle(
-    b,
-    (wrong ? 'Wrong gate' : 'Island fell') + ' · ' + r.fractures + '/' + fractureLimit + ' fractures',
-  );
+  cycle(b, 'Too late · ' + r.fractures + '/' + fractureLimit + ' fractures');
 }
 
 function gateStep(b) {
@@ -234,14 +212,12 @@ function gateStep(b) {
   const gate = islands[r.island].gates.find(
     (g) => g !== r.blocked && dist(g, game.player) <= gateRadius,
   );
-  if (!gate && r.left > 0) return crumble(r, false);
-  // A collapse throws survivors onto the next island but never completes
-  // the route, awards a stagger or skips the current phase.
-  crumble(r, true, !gate);
-  enter(b, gate?.to ?? r.route[0]);
-  if (!gate) return breakGate(b, false);
-  if (gate.to !== r.route.shift()) return breakGate(b, true);
-  if (r.route.length) return openGate(b, true);
+  if (!gate && r.left > 0) return;
+  breakRim(r);
+  if (r.left <= 0) return missGate(b);
+  enter(b, gate.to);
+  // Both exits work on each leg, including a return to the first island.
+  if (b.phase === 3 && r.kind === 'gate') return openGate(b, true);
   if (!r.sealed) {
     r.passed = true;
     r.crossings++;
@@ -264,7 +240,7 @@ export function updateRift(b, dt) {
   b.frozen = Math.max(0, b.frozen - dt);
   b.a = Math.atan2(p.x - b.x, p.z - b.z);
   r.left -= dt;
-  if (r.route.length) return gateStep(b);
+  if (gatesOpen(r)) return gateStep(b);
   if (r.kind === 'wave') {
     r.radius = waveRange(r) * Math.min(1, 1 - r.left / r.duration);
     if (!r.touched && Math.abs(dist(p, b) - r.radius) <= waveWidth) {
@@ -331,7 +307,7 @@ export function riftCue(b) {
     gold = '#ffdc78';
   switch (r.kind) {
     case 'arrival':
-      return timed(deck.name + ' isle', r.message || 'Dodge the red cuts', deck.color);
+      return timed(islandLabel(r, r.island), r.message || 'Dodge the red cuts', deck.color);
     case 'cut':
     case 'cross': {
       const unsafe = r.lines.some((l) => onCut(l, p));
@@ -382,12 +358,15 @@ export function riftCue(b) {
       );
     }
     case 'gate':
+    case 'relay': {
+      const rim = r.shores[r.island].radius > coreRadius;
+      const title = rim ? 'Ring breaking' : 'Gates closing';
+      const leg = b.phase === 3 ? (r.kind === 'relay' ? ' · 2/2' : ' · 1/2') : '';
       return timed(
-        r.route.length === 2 ? 'Collapse · Remember' : 'Island collapsing',
-        (r.blocked ? 'Step out · ' : 'Escape via ') + r.route.map((i) => islands[i].name).join(' → '),
-        islands[r.route[0]].color,
+        title + leg,
+        r.blocked ? 'Step out, then take either gate' : 'Take either gate',
+        gold,
       );
-    case 'recall':
-      return timed('Island collapsing', 'Take the second gate', gold);
+    }
   }
 }

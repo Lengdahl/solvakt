@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { game, changeMode } from '../src/core/session.js';
 import { dist } from '../src/core/math.js';
 import { camYaw } from '../src/render/camera.js';
-import { rim, rimPose, sinkDepth, islandClips } from '../src/render/models/crumbling-rim.js';
+import { rim, rimPose, islandClips } from '../src/render/models/crumbling-rim.js';
 import { nyra, nyraPose } from '../src/render/models/nyra.js';
 import { finale, riftfall } from '../src/game/constants.js';
 import { beginRun } from '../src/game/run.js';
@@ -16,6 +16,9 @@ import { learnedSpells } from '../src/game/upgrades.js';
 import {
   islandRadius,
   coreRadius,
+  ringRadii,
+  gatesOpen,
+  islandLabel,
   gateRadius,
   anchorRadius,
   islands,
@@ -54,9 +57,9 @@ function until(kind) {
 function stand({ x, z }) {
   Object.assign(game.player, { x, z });
 }
-function step(correct = true) {
+function step(side = 0) {
   const r = game.boss.rift;
-  const gate = islands[r.island].gates.find((g) => (g.to === r.route[0]) === correct);
+  const gate = islands[r.island].gates[side];
   stand(gate);
   frame();
   assert.equal(r.island, gate.to);
@@ -123,16 +126,15 @@ test('burst cannot skip a route, either anchor or the second crossing. Victory g
     until('gate');
     const pose = nyraPose(b);
     assert.ok(nyra.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
-    const second = r.route[1];
-    if (phase === 3) assert.ok(riftCue(b)[1].includes(islands[second].name));
+    assert.match(riftCue(b)[1], /either gate/i);
     step();
     if (phase === 3) {
-      assert.equal(r.kind, 'recall');
-      assert.ok(!riftCue(b)[1].includes(islands[second].name));
+      assert.equal(r.kind, 'relay');
+      assert.match(riftCue(b)[0], /2\/2/);
+      assert.match(riftCue(b)[1], /either gate/i);
       burst();
       assert.equal(b.hp, 1);
-      step();
-      assert.equal(r.island, second);
+      step(1);
     }
     assert.equal(r.crossings, phase);
     assert.equal(bossMultiplier(b), 1.35);
@@ -199,39 +201,100 @@ test('portal activation requires entry, carries companions, ends a dash and prot
   assert.equal(b.phase, 2);
 });
 
-test('wrong gates and timeouts heal only within the current phase. Three fractures defeat even an immune player', () => {
+test('missing a gate removes one ring in place and heals only within the phase. Three misses end the fight', () => {
   const b = fight(),
     r = b.rift;
   burst();
   until('gate');
   step();
+  const id = r.island,
+    links = r.crossings,
+    shore = r.shores[id];
   until('gate');
-  step(false);
+  stand(islands[id].at(0, islandRadius - 0.3));
+  until('arrival');
   assert.equal(r.fractures, 1);
   assert.equal(b.hp, 67200);
+  assert.equal(r.island, id);
+  assert.equal(shore.radius, ringRadii[1]);
+  assert.ok(Math.abs(dist(game.player, islands[id]) - (shore.radius - 0.27)) < 1e-6);
+  assert.equal(islandClips(r)[3 * id + 2], shore.radius ** 2);
   burst();
   until('gate');
-  const id = r.island,
-    escape = r.route[0],
-    links = r.crossings;
+  stand(islands[id].at(1, 0));
+  const before = { ...game.player };
   until('arrival');
-  assert.equal(r.island, escape);
+  assert.equal(r.island, id);
+  assert.equal(dist(before, game.player), 0);
   assert.equal(r.crossings, links);
-  assert.equal(r.route.length, 0);
-  assert.equal(r.shores[id].collapse.missed, true);
-  assert.ok(sinkDepth(r.shores[id], game.time + 1) > 0);
-  assert.equal(islandClips(r, game.time + 1)[3 * id + 2], 0);
-  assert.ok(islandClips(r, game.time + 3)[3 * id + 2] > 0);
+  assert.equal(gatesOpen(r), false);
+  assert.equal(shore.radius, ringRadii[2]);
+  assert.ok(Math.abs(islandClips(r)[3 * id + 2] - shore.radius ** 2) < 1e-4);
   assert.equal(b.exposed, 0);
-  assert.match(riftCue(b)[1], /Island fell/);
+  assert.match(riftCue(b)[1], /Too late/);
   assert.equal(r.fractures, 2);
   assert.equal(b.hp, 33600 + 3840);
   until('gate');
-  step(false);
+  until('arrival');
   assert.equal(r.fractures, 3);
   assert.equal(tick(1 / 60), 'defeat');
   assert.deepEqual(game.loot, []);
   assert.equal(recordRun(false, 0), false);
+});
+
+test('both gates are valid on both legs, with no penalty for returning to the first island', () => {
+  for (const first of [0, 1])
+    for (const second of [0, 1]) {
+      const b = fight(),
+        r = b.rift;
+      b.phase = 3;
+      r.sealed = true;
+      bait();
+      until('gate');
+      const intermediate = islands[0].gates[first].to;
+      const destination = islands[intermediate].gates[second].to;
+      assert.match(riftCue(b)[0], /1\/2/);
+      step(first);
+      assert.equal(r.kind, 'relay');
+      assert.equal(r.crossings, 0);
+      assert.equal(r.shores[intermediate].radius, islandRadius);
+      assert.equal(r.shores[0].radius, ringRadii[1]);
+      step(second);
+      assert.equal(r.island, destination);
+      assert.deepEqual(
+        r.shores.map((s) => s.breaks),
+        islands.map((_, i) => +(i === 0 || i === intermediate)),
+      );
+      assert.equal(r.fractures, 0);
+      assert.equal(r.crossings, 1);
+      assert.equal(bossMultiplier(b), 1.35);
+    }
+});
+
+test('missing the second crossing grants no stagger or progress and leaves the player on that island', () => {
+  const b = fight(),
+    r = b.rift;
+  b.phase = 3;
+  b.hpFloor = 1;
+  b.hp = 10000;
+  r.sealed = true;
+  bait();
+  until('gate');
+  step(1);
+  const id = r.island;
+  r.left = 0.005;
+  stand(islands[id].gates[1]);
+  game.player.immune = 0;
+  frame();
+  assert.ok(game.player.hp < game.player.max);
+  assert.equal(r.island, id);
+  assert.equal(r.kind, 'arrival');
+  assert.equal(r.shores[id].radius, ringRadii[1]);
+  assert.equal(r.fractures, 1);
+  assert.equal(r.crossings, 0);
+  assert.equal(b.exposed, 0);
+  assert.equal(b.hpFloor, 1);
+  assert.equal(b.hp, 13840);
 });
 
 test('Sun echoes the locked cut, Moon sends one long wave and Star pulls inward', () => {
@@ -306,9 +369,9 @@ test('enlarged islands stay separate and the shortest timers allow walking from 
   until('gate');
   const gateTime = r.duration;
   step();
-  assert.equal(r.kind, 'recall');
+  assert.equal(r.kind, 'relay');
   const landingDistance = dist(game.player, islands[r.island].gates[0]);
-  // Even walking directly against Star's pull allows a reaction before a recall.
+  // Even walking directly against Star's pull allows time to react during the relay.
   assert.ok((landingDistance - gateRadius) / (4.35 - 1.35) + 0.4 < r.duration);
   assert.ok(islandRadius ** 2 > 3 * 6.65 ** 2);
   for (const [id, deck] of islands.entries()) {
@@ -367,60 +430,37 @@ test('complete collections get distinct items and simultaneous deaths never gran
   }
 });
 
-test('the rim splits before departure, then the remaining ring breaks as the player escapes', () => {
+test('the ring stays intact until escape, then the smaller floor persists in the distance and on return', () => {
   const b = fight(),
     r = b.rift,
     sun = r.shores[0];
   stand(islands[0].at(0, islandRadius - 0.27));
   until('gate');
-  assert.match(riftCue(b)[0], /collapsing/i);
+  assert.match(riftCue(b)[0], /ring breaking/i);
+  assert.match(islandLabel(r, 0), /5 rings/);
+  while (r.left > 0.08 && r.kind === 'gate') frame();
   assert.equal(sun.radius, islandRadius);
-  for (let i = 0; i < 48; i++) frame();
-  const splitRadius = sun.radius;
-  assert.ok(splitRadius < islandRadius);
-  assert.ok(dist(islands[0], game.player) < splitRadius);
   assert.equal(sun.breaks, 0);
-  step();
-  assert.ok(sun.radius < splitRadius);
+  assert.equal(sun.fall, undefined);
+  step(0);
+  assert.equal(sun.radius, ringRadii[1]);
   assert.equal(sun.breaks, 1);
   assert.equal(r.shores[r.island].radius, islandRadius);
-  assert.ok(Math.abs(islandClips(r, game.time)[2] - sun.radius ** 2) < 1e-4);
-  for (const onExit of [false, true]) {
-    const pose = rimPose(sun.collapse, onExit, game.time + 0.5);
-    assert.ok(rim.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
-    assert.equal(rimPose(sun.collapse, onExit, game.time + 3), null);
-  }
+  assert.equal(islandClips(r)[2], sun.radius ** 2);
+  assert.equal(sun.fall.from, islandRadius);
+  assert.equal(sun.fall.to, sun.radius);
+  const pose = rimPose(sun.fall, game.time + 0.5);
+  assert.ok(rim.p.every((p, i) => pose.vertex(p, i).every(Number.isFinite)));
+  assert.equal(rimPose(sun.fall, game.time + 3), null);
   until('gate');
-  r.route = [0];
-  step();
+  assert.match(islandLabel(r, 0), /Sun · 4 rings/);
+  step(1);
   assert.equal(r.island, 0);
-  assert.equal(sun.breaks, 1);
+  assert.equal(sun.radius, ringRadii[1]);
   stand(islands[0].at(0, islandRadius));
   tick(1 / 60);
   assert.ok(dist(game.player, islands[0]) < sun.radius);
   assert.equal(r.fractures, 0);
-});
-
-test('both hops damage the departed island once, including a fast return to the first island', () => {
-  const b = fight(),
-    r = b.rift;
-  b.phase = 3;
-  r.sealed = true;
-  bait();
-  until('gate');
-  r.route = [2, 0];
-  step();
-  assert.equal(r.kind, 'recall');
-  assert.ok(r.shores[0].radius < islandRadius);
-  assert.equal(r.shores[2].radius, islandRadius);
-  step();
-  assert.deepEqual(
-    r.shores.map((s) => s.breaks),
-    [1, 0, 1],
-  );
-  assert.equal(r.shores[2].radius, r.shores[0].radius);
-  assert.equal(r.crossings, 1);
-  assert.equal(r.island, 0);
 });
 
 test('repeated escapes keep both gates on solid ground and a retry restores all islands', () => {
@@ -428,10 +468,14 @@ test('repeated escapes keep both gates on solid ground and a retry restores all 
   for (let i = 0; i < 14; i++) {
     const id = r.island;
     until('gate');
-    r.route = [1 - id];
+    if (i >= 10) {
+      assert.match(riftCue(game.boss)[0], /gates closing/i);
+      assert.match(islandLabel(r, id), /Core/);
+    }
     const old = r.shores[id].radius;
-    step();
+    step(id === 0 ? 0 : 1);
     assert.ok(r.shores[id].radius <= old);
+    assert.equal(r.shores[id].breaks, Math.min(5, Math.floor(i / 2) + 1));
     assert.ok(r.shores[id].radius >= coreRadius);
     assert.equal(r.fractures, 0);
     for (const g of islands[id].gates) {
@@ -442,5 +486,5 @@ test('repeated escapes keep both gates on solid ground and a retry restores all 
     r.shores.map((s) => s.radius),
     [coreRadius, coreRadius, islandRadius],
   );
-  assert.ok(fight().rift.shores.every((s) => s.radius === islandRadius && !s.collapse));
+  assert.ok(fight().rift.shores.every((s) => s.radius === islandRadius && !s.fall));
 });

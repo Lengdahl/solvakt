@@ -2,12 +2,16 @@ import { sin, cos, TAU, clamp, dist } from '../core/math.js';
 import {
   islands,
   islandRadius,
+  gatesOpen,
+  islandLabel,
+  nextSeam,
   slashWidth,
   brandRadius,
   anchorRadius,
   gateRadius,
   waveWidth,
 } from '../game/riftfall.js';
+import { slabsPerRing } from './models/crumbling-rim.js';
 import { point, ring } from './drawing.js';
 import { strand, arcRing, flare } from './particles.js';
 import { ctx, project, scale, W, H, ca, sa, glow, circ } from './viewport.js';
@@ -92,7 +96,6 @@ function portal(g, deck, t, open) {
 }
 
 // Both destinations have text as well as color, including off-screen gates.
-// During Recall neither the compass nor the label gives away the second hop.
 function label(target, text, color, height, previous) {
   const q = project(target.x, height, target.z);
   const size = H < 510 || W < 560 ? 12 : 15;
@@ -104,9 +107,11 @@ function label(target, text, color, height, previous) {
   const sx = q[0] / scale;
   const margin = w / 2 + 8;
   const behind = q[2] < 0;
-  const off = behind || sx < margin || sx > W - margin;
+  // Keep the label above a visible portal even if the text is wider
+  // than the space beside it on a phone.
+  const off = behind || sx < 0 || sx > W;
   const left = behind ? sx > W / 2 : sx < W / 2;
-  const x = off ? (left ? margin : W - margin) : sx;
+  const x = off ? (left ? margin : W - margin) : clamp(sx, margin, W - margin);
   let y = off ? H * 0.48 : clamp(q[1] / scale, H * 0.26, H * 0.69);
   if (
     previous &&
@@ -179,70 +184,59 @@ function fissure(nodes, heat, width) {
   ctx.stroke();
 }
 
-// The branching seams propagate inward from the failing rim. No random
-// state is consumed by the renderer, so the fissures stay put on pause.
+// Only the next ring glows. Keep the intact floor free of cracks so a
+// player can see exactly what will be missing when they come back.
 function fractureLines(deck, shore, t, remaining) {
-  const fall = shore.collapse;
   const radius = shore.radius;
+  const inner = nextSeam(shore);
+  const width = radius - inner;
+  if (!width) return;
   const pulse = 0.5 + 0.5 * sin(t * 9);
   const spread = 1 - remaining;
   const heat = remaining < 0.25 ? '#ff3e36' : '#ff7935';
-  arcRing(deck.x, 0.07, deck.z, fall.to, heat, 0.86, 0.16 + pulse * 0.06);
+  arcRing(deck.x, 0.06, deck.z, inner + width * 0.5, heat, 0.19 + spread * 0.17, width * 0.75);
+  arcRing(deck.x, 0.07, deck.z, inner, heat, 0.92, 0.13 + pulse * 0.052);
   arcRing(deck.x, 0.075, deck.z, radius, '#ffc25c', 0.93, 0.076);
   ctx.save();
   ctx.lineJoin = 'bevel';
-  for (let i = 0; i < 16; i++) {
-    const angle = (TAU * i) / 16 + 0.12 * sin(17 * i);
-    const reach =
-      radius * Math.min(0.99, (0.2 + spread) * ((i % 2 ? 0.64 : 0.94) + 0.12 * sin(7.7 * i)));
-    const at = (d, u = 0, h = 0.056) => [
-      deck.x + d * cos(angle) - u * sin(angle),
-      h,
-      deck.z + d * sin(angle) + u * cos(angle),
+  for (let i = 0; i < slabsPerRing; i++) {
+    const angle = (TAU * (i + 0.5)) / slabsPerRing;
+    const at = (depth, u, h = 0.06) => {
+      const a = angle + u / radius;
+      const d = radius - width * depth;
+      return [deck.x + d * cos(a), h, deck.z + d * sin(a)];
+    };
+    const reach = Math.min(1, 0.34 + spread * (0.86 + 0.24 * sin(7.7 * i)));
+    const side = i % 2 ? 1 : -1;
+    const nodes = [
+      at(0, 0),
+      at(reach * 0.4, 0.18 * side),
+      at(reach * 0.62, -0.02 * side),
+      at(reach, 0.12 * side),
     ];
-    const nodes = [];
-    // Reveal a fixed zigzag one section at a time instead of stretching it.
-    const tip = (reach / radius) * 14;
-    for (let j = 0; j <= Math.ceil(tip); j++) {
-      const n = Math.min(j, tip),
-        k = Math.floor(n);
-      const offset = (x) => 0.39 * sin(i * 93 + x * 3.94) + 0.21 * sin(i + x * 1.33);
-      const u = offset(k) + (n - k) * (offset(k + 1) - offset(k));
-      nodes.push(at(radius * (1 - n / 14), u));
-    }
-    const width = (0.072 + 0.071 * spread) * (i % 2 ? 0.69 : 1);
-    fissure(nodes, heat, width);
-    if (nodes.length > 4) {
-      const [x, y, z] = nodes[3];
-      const side = i % 3 ? 1 : -1;
-      const branch = [
-        [x, y, z],
-        at(radius * 0.77, 0.7 * side),
-        at(radius * 0.69, 0.79 * side),
-        at(radius * 0.62, 1.42 * side),
-      ];
-      fissure(branch.slice(0, nodes.length - 2), heat, width * 0.47);
-    }
+    fissure(nodes, heat, 0.068 + spread * 0.05);
+    if (i % 2 === 0) fissure([nodes[1], at(0.35, 0.44), at(0.6, 0.57 + spread * 0.34)], heat, 0.05);
     const lift = (t * 1.45 + i * 0.73) % 1;
-    const q = point(...at(radius - 0.15 + 0.55 * lift, 0, 0.15 + lift * 1.9));
-    if (q) flare(q[0], q[1], q[2] * 0.22, heat, (1 - lift) * 0.95, i + t);
+    const q = point(...at(0.45, 0.35 * sin(t + i), 0.15 + lift * 1.65));
+    if (q) flare(q[0], q[1], q[2] * 0.21, heat, (1 - lift) * 0.95, i + t);
   }
   ctx.restore();
 }
 
 export function drawRift(b, p, t) {
   const r = b.rift,
+    open = gatesOpen(r),
     deck = islands[r.island],
     progress = r.left / r.duration;
   ctx.save();
   const shore = r.shores[r.island],
     radius = shore.radius;
-  if (r.route.length) fractureLines(deck, shore, t, progress);
+  if (open) fractureLines(deck, shore, t, progress);
   else if (radius < islandRadius) {
     arcRing(deck.x, 0.045, deck.z, radius - 0.08, '#ffb151', 0.98, 0.075);
     arcRing(deck.x, 0.05, deck.z, radius - 0.22, deck.color, 0.77, 0.034);
   }
-  for (const g of deck.gates) portal(g, deck, t, r.route.length);
+  for (const g of deck.gates) portal(g, deck, t, open);
   if (r.island === 2) {
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8,
@@ -295,10 +289,10 @@ export function drawRift(b, p, t) {
     arcRing(b.x, 0.32, b.z, r.radius, blue, 0.93, 0.28);
     arcRing(b.x, 0.43, b.z, r.radius, '#e1ffff', 1, 0.052);
   }
-  if (r.route.length) {
+  if (open) {
     let previous;
     for (const g of deck.gates)
-      previous = label(g, islands[g.to].name, islands[g.to].color, 2.98, previous);
+      previous = label(g, islandLabel(r, g.to), islands[g.to].color, 2.98, previous);
   }
   warp(deck.color, t - r.arrival);
   ctx.restore();
@@ -306,8 +300,10 @@ export function drawRift(b, p, t) {
 
 export function riftRadar(b, p, size) {
   const r = b.rift,
+    open = gatesOpen(r),
     deck = islands[r.island],
     radius = r.shores[r.island].radius,
+    inner = nextSeam(r.shores[r.island]),
     k = (size - 3) / islandRadius;
   const xy = ({ x, z }) => [
     k * ((x - deck.x) * ca + (z - deck.z) * sa),
@@ -315,16 +311,15 @@ export function riftRadar(b, p, size) {
   ];
   ctx.beginPath();
   ctx.arc(0, 0, k * radius, 0, TAU);
-  ctx.strokeStyle = r.route.length ? '#ff8643' : deck.color;
-  ctx.lineWidth = r.route.length ? 2.75 : 1.2;
+  ctx.strokeStyle = open && radius > inner ? '#ff8643' : deck.color;
+  ctx.lineWidth = open ? 2.75 : 1.2;
   ctx.stroke();
   ctx.clip();
-  if (r.route.length) {
-    const danger = 1 - r.left / r.duration;
-    ctx.strokeStyle = '#ff69404a';
-    ctx.lineWidth = k * radius * danger;
+  if (open && inner < radius) {
+    ctx.strokeStyle = r.left / r.duration < 0.25 ? '#ff493b' : '#ff9735';
+    ctx.lineWidth = k * (radius - inner);
     ctx.beginPath();
-    ctx.arc(0, 0, k * radius * (1 - danger / 2), 0, TAU);
+    ctx.arc(0, 0, (k * (radius + inner)) / 2, 0, TAU);
     ctx.stroke();
   }
   ctx.lineWidth = 1.7;
@@ -348,8 +343,8 @@ export function riftRadar(b, p, size) {
   if (r.anchor) circ(ctx, ...xy(r.anchor), anchorRadius * k, gold);
   for (const g of deck.gates) {
     const color = islands[g.to].color;
-    circ(ctx, ...xy(g), Math.max(5.5, k * gateRadius), r.route.length ? color : color + '55');
-    ctx.fillStyle = r.route.length ? '#071626' : '#fff';
+    circ(ctx, ...xy(g), Math.max(5.5, k * gateRadius), open ? color : color + '55');
+    ctx.fillStyle = open ? '#071626' : '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold ' + Math.max(10, k * 1.65) + 'px sans-serif';

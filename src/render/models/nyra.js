@@ -1,3 +1,4 @@
+import { gatesOpen } from '../../game/riftfall.js';
 import { sin, cos, TAU } from '../../core/math.js';
 import { joint, model, section, pillar, stone } from '../geometry.js';
 
@@ -95,7 +96,7 @@ export const nyra = gateweaver();
 export function nyraPose(b) {
   const t = b.motion,
     r = b.rift;
-  const raised = r.route.length
+  const raised = gatesOpen(r)
     ? 0.54
     : r.kind === 'brand'
       ? 0.34

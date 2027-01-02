@@ -1,59 +1,27 @@
 import { TAU, sin, cos } from '../../core/math.js';
 import { islands } from '../../game/riftfall.js';
-import { model, face, joint, pillar, stone } from '../geometry.js';
-
-// On a timeout the abandoned core briefly drops below the floor plane.
-// It resurfaces before the next gate can open, still missing its broken rim.
-export function sinkDepth(shore, t) {
-  const fall = shore.collapse;
-  if (!fall?.missed) return 0;
-  const age = t - fall.departed;
-  return age >= 2.8 ? 0 : 7 * sin((Math.PI * age) / 2.8) ** 2;
-}
+import { model, face, joint, stone } from '../geometry.js';
 
 // The original floor texture is immutable. Both renderers clip its three
 // discs from the same world coordinates, without uploading it on each break.
 const clips = new Float32Array(9);
-export function islandClips(r, t) {
+export function islandClips(r) {
   if (!r) return null;
   for (let i = 0; i < islands.length; i++) {
     const shore = r.shores[i];
     clips[3 * i] = islands[i].x;
     clips[3 * i + 1] = islands[i].z;
-    clips[3 * i + 2] = sinkDepth(shore, t) > 0 ? 0 : shore.radius ** 2;
+    clips[3 * i + 2] = shore.radius ** 2;
   }
   return clips;
 }
 
-// A sinking island leaves the textured ground plane. Expose tilted shards
-// of rock over a glowing fault until the island rises back into place.
-function makeFault() {
-  const m = model();
-  pillar(m, 0, -0.07, 0, 0.04, 1, 0.995, '!#ef5736', 48);
-  const at = (i, outer, inset, y) => {
-    const a = (TAU * i) / 24 + inset + (outer ? 0 : 0.064 * sin(i * 3.7));
-    const r = outer ? 0.99 : 0.52 + 0.11 * sin(i * 5.2);
-    return [sin(a) * r, y, cos(a) * r];
-  };
-  for (let i = 0; i < 24; i++) {
-    const k = m.p.length;
-    const h = 0.022 * cos(i * 4);
-    m.p.push([0, 0, 0], at(i, false, 0.014, h), at(i + 1, false, -0.014, -h));
-    m.p.push(at(i, true, 0.009, -h), at(i + 1, true, -0.009, h));
-    face(m, [k, k + 1, k + 2], i % 2 ? '#251b37' : '#352742');
-    face(m, [k + 1, k + 3, k + 4], '#302440');
-    face(m, [k + 1, k + 4, k + 2], '#423052');
-  }
-  return m;
-}
-export const fault = makeFault();
-
 // All the slabs in one falling ring share a single mesh. Local z points
 // out from the island. Each stone tumbles independently about its center.
-const count = 32;
+export const slabsPerRing = 32;
 function makeRim() {
   const m = model();
-  for (let i = 0; i < count; i++)
+  for (let i = 0; i < slabsPerRing; i++)
     joint(m, i, () => {
       const depth = 0.56 + 0.22 * sin(i * 7.3);
       const start = m.p.length;
@@ -79,16 +47,15 @@ function makeRim() {
 }
 export const rim = makeRim();
 
-export function rimPose(fall, exit, t) {
-  const at = exit ? fall?.departed : fall?.split;
-  if (at == null || t < at || t - at > 2.05) return null;
-  const width = Math.max(0.27, (fall.from - fall.to) / 2);
-  const start = fall.from === fall.to ? fall.from + 0.12 : fall.from - width * (exit ? 1.5 : 0.5);
+export function rimPose(fall, t) {
+  if (!fall || t < fall.at || t - fall.at > 2.05) return null;
+  const width = fall.from - fall.to;
+  const start = (fall.from + fall.to) / 2;
   const pieces = [];
-  for (let i = 0; i < count; i++) {
-    const a = (TAU * (i + (exit ? 0.5 : 0))) / count;
-    const age = Math.max(0, t - at - 0.18 * (1 + sin(7.7 * i)));
-    const speed = 1.6 + sin(i * 4.8) + (exit ? 0.85 : 0);
+  for (let i = 0; i < slabsPerRing; i++) {
+    const a = (TAU * i) / slabsPerRing;
+    const age = Math.max(0, t - fall.at - 0.18 * (1 + sin(7.7 * i)));
+    const speed = 2.45 + sin(i * 4.8);
     const tilt = age * (1.9 + 1.4 * cos(11 * i));
     const roll = age * 1.65 * sin(i * 5.45);
     pieces.push({
@@ -108,7 +75,7 @@ export function rimPose(fall, exit, t) {
     vertex(v, i) {
       const piece = rim.joints[i],
         p = pieces[piece];
-      const x = v[0] * start * Math.tan(Math.PI / count);
+      const x = v[0] * start * Math.tan(Math.PI / slabsPerRing);
       const z = v[2] * width;
       const h = (v[1] + 0.25) * p.cs - z * p.sn;
       const d = p.distance + z * p.cs + (v[1] + 0.25) * p.sn;
