@@ -115,7 +115,8 @@ Each win drops two different Legendaries, prioritizing missing slots. The Atlas 
 
 Defeat Veyr in the Orrery with any class to unlock **Challenges → Riftfall** for everyone. Existing clears count. Choose five max-rank spells and their evolutions for a level 18 duel against Nyra, the Gateweaver (96,000 HP).
 
-- **Gate call** — Dodge the red cuts, then walk or dash into the named portal when it opens. The gate transports you, your companions and Nyra. Sun repeats the first cut during the second. Star pulls you toward the center.
+- **Island collapse** — Dodge the red cuts. When cracks spread, walk or dash through the named gate before the island falls. A strip of rock breaks away during the countdown and the rest of the ring falls as you leave. Each island loses up to five rings independently, shrinking from a radius of 12 to 8.5 over the fight. The core always holds both gates. A missed countdown throws you to the next island with a fracture and no damage bonus. All three islands reset on retry.
+- **Island hazards** — Your companions and Nyra travel with you. Sun repeats the first cut during the second. Star pulls you toward the center.
 - **Rift tide** — One blue wave sweeps out every other round. Jump it or retreat more than 10.44 units from Nyra. On Moon the wave reaches the entire island. Between tides, use the break to reposition before the gates open.
 - **Gold anchor at 70%** — Nyra's ward absorbs 75% of your damage. Stand on the gold circle until she marks it, then dodge out before the blast. If you miss the mark, try again on the next island.
 - **Second gate at 35%** — Watch for crossed blades. Remember both island names before entering the first gate. After landing you have 3.35 seconds to reach the second gate from memory.

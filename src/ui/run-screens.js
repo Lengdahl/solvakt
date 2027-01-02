@@ -131,7 +131,7 @@ function showPause() {
       summary() +
       '</div>' +
       (game.boss?.rift
-        ? '<p>Sun repeats the first cut. Star pulls you inward. Jump the blue wave every other round or stay out of reach. On Moon it reaches the entire island. At 70%, stand on gold until marked, then escape. At 35%, remember both gates in order. A wrong or missed gate heals Nyra. Three fractures end the run.</p>'
+        ? '<p>Escape through the named gate before the island falls. Broken edges stay gone for this fight. Sun repeats the first cut. Star pulls you inward. Jump the blue wave every other round or stay out of reach. On Moon it reaches the entire island. At 70%, stand on gold until marked, then escape. At 35%, remember both gates in order. A wrong or missed gate heals Nyra. Three fractures end the run.</p>'
         : game.orrery
           ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
           : game.endless
@@ -319,7 +319,7 @@ function prepareDuel(id = finale) {
     id === riftfall ? 'Nyra, the Gateweaver' : keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
     (id === riftfall
       ? `<div class="duelGuide"><span>Dodge red cuts</span><span>Jump every other round</span><span>70% · Bait the mark</span><span>35% · Link two gates</span></div>
-    <p>Level 18 · Choose five max-rank spells. Run through the named gate. A wrong or missed gate heals Nyra and causes a fracture. Three fractures end the fight.</p><p>Stand on gold until marked, then dodge to break the ward. Complete a route with the ward down in each phase.</p>`
+    <p>Level 18 · Choose five max-rank spells. When the ground cracks, take the named gate before the island falls. Each escape leaves less ground for your return. Three wrong or missed gates end the fight.</p><p>Stand on gold until marked, then dodge to break the ward. Complete a route with the ward down in each phase.</p>`
       : keeper
         ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Miss the green ring and healing stops for up to 6s. Miss the cyan flash and Veyr heals.</p>`
@@ -402,7 +402,7 @@ function startRun(region = 0, selection, picks) {
       evolve(game.player, spell, picks[spell.name]);
   hint(
     region === riftfall
-      ? 'Nyra · Follow the gates'
+      ? 'Nyra · Escape the collapse'
       : region === orrery
         ? 'Veyr · Jump the gold hands'
         : region === endless

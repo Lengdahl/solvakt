@@ -19,7 +19,15 @@ function floorPixel(base, art, x, z) {
   return 0xff000000 | ((rb >>> 8) & 0xff00ff) | ((g >>> 8) & 0xff00);
 }
 
-function terrain(art) {
+function onIsland(discs, x, z) {
+  for (let i = 0; i < discs.length; i += 3) {
+    const dx = x - discs[i],
+      dz = z - discs[i + 1];
+    if (dx * dx + dz * dz < discs[i + 2]) return true;
+  }
+  return false;
+}
+function terrain(art, discs) {
   const dmax = 68;
   const clip = floorRadiusSquared() * 40 ** 2;
   for (let y = Math.max(0, Math.floor(RH * 0.5 - (fl * sp) / cp)); y < RH; y++) {
@@ -38,6 +46,7 @@ function terrain(art) {
       if (r > clip) continue;
       const base = texture[(v | 0) * 2400 + (u | 0)];
       if (base >>> 24 < 128) continue;
+      if (discs && !onIsland(discs, u / 40 - 30, v / 40 - 30)) continue;
       pix[i] = art ? floorPixel(base, art, u / 40 - 30, v / 40 - 30) : base;
       depth[i] = 1 / q;
     }

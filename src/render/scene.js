@@ -1,6 +1,7 @@
 import { nyra, nyraPose } from './models/nyra.js';
 import { abyss, drawRift, riftRadar } from './rift-effects.js';
-import { islands } from '../game/riftfall.js';
+import { islands, islandRadius } from '../game/riftfall.js';
+import { rim, rimPose, sinkDepth, islandClips, fault } from './models/crumbling-rim.js';
 import { drawPack } from './ranger-effects.js';
 import { keeper, keeperPose } from './models/keeper.js';
 import { drawKeeper, keeperRadar } from './keeper-effects.js';
@@ -197,8 +198,10 @@ function renderScene(game) {
   const pose = magePose(game);
   const attacks = attackFrame(game);
   const art = attackGround(attacks, quality, !gpu);
-  if (gpu) gpu.begin(game, pose, art);
-  else terrain(art);
+  const rift = game.boss?.rift;
+  const clips = islandClips(rift, t);
+  if (gpu) gpu.begin(game, pose, art, clips);
+  else terrain(art, clips);
   shadowAt(p.x, p.z, 0.54 - 0.113 * p.y);
   for (let f of foes) shadowAt(f.x, f.z, f.s * 0.43);
   for (const m of game.minions) shadowAt(m.x, m.z, 0.33);
@@ -207,9 +210,23 @@ function renderScene(game) {
   if (gpu) gpu.solids();
   let lights = [];
   for (let o of props) {
+    const shore = rift?.shores[o.id];
+    let height = shore ? -sinkDepth(shore, t) : 0;
     if (o.t === 'isle') {
-      mesh(o.m, o.x, 0, o.z, 0);
+      mesh(o.m, o.x, height, o.z, 0, shore ? shore.radius / islandRadius : 1);
+      if (height < 0) mesh(fault, o.x, height, o.z, 0, shore.radius);
+      if (shore?.collapse)
+        for (const exit of [false, true]) {
+          const falling = rimPose(shore.collapse, exit, t);
+          if (falling) mesh(rim, o.x, 0, o.z, 0, 1, false, false, falling);
+        }
       continue;
+    }
+    if (shore?.spireFallAt != null && o.t === 'tree') {
+      // The four outer spires are mounted on the first strip of masonry.
+      const age = t - shore.spireFallAt;
+      if (age > 1.8) continue;
+      height -= 8 * age ** 2;
     }
     let x = o.x - X0,
       z = o.z - Z0,
@@ -220,7 +237,7 @@ function renderScene(game) {
     if (d < zoom + 2 && l < r + 0.7 + camOffset && o.t !== 'portal') continue;
     if (o.t === 'portal' && d < zoom && l < 1.95) continue;
     if (o.t === 'tree' && l < 2.8 + camOffset && d < zoom + 5.4) continue;
-    mesh(o.m, o.x, 0, o.z, o.a, o.s);
+    mesh(o.m, o.x, height, o.z, o.a, o.s);
     if (o.t === 'light') lights.push(o);
   }
   const heroX = project(p.x, 1.16 + p.y, p.z)[0];

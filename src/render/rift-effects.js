@@ -38,18 +38,18 @@ export function abyss(t, color) {
 }
 
 // Clip each warning stripe to a chord of the current island.
-function cutEdge(c, l, offset, y) {
+function cutEdge(c, l, offset, y, radius) {
   const x = l.x - l.dz * offset,
     z = l.z + l.dx * offset;
   const mid = (c.x - x) * l.dx + (c.z - z) * l.dz;
-  const half = Math.sqrt(Math.max(0, islandRadius ** 2 - ((c.x - x) * l.dz - (c.z - z) * l.dx) ** 2));
+  const half = Math.sqrt(Math.max(0, radius ** 2 - ((c.x - x) * l.dz - (c.z - z) * l.dx) ** 2));
   return Array.from({ length: 25 }, (_, i) => {
     const u = mid + half * (i / 12 - 1);
     return [x + u * l.dx, y, z + u * l.dz];
   });
 }
-function cut(c, line, progress, hit = false) {
-  const edge = (offset, y = 0.07) => cutEdge(c, line, offset, y);
+function cut(c, line, radius, progress, hit = false) {
+  const edge = (offset, y = 0.07) => cutEdge(c, line, offset, y, radius);
   const a = edge(-slashWidth),
     b = edge(slashWidth);
   const corners = [a[0], a.at(-1), b.at(-1), b[0]].map((v) => project(...v));
@@ -147,23 +147,113 @@ function warp(color, t) {
   }
   ctx.globalAlpha = 1;
 }
+// Leave a dark gap in the inlay on either side of the hot fracture.
+function fissure(nodes, heat, width) {
+  let visible = false,
+    size = 0,
+    count = 0;
+  ctx.beginPath();
+  for (const v of nodes) {
+    const q = point(...v);
+    if (q) {
+      if (visible) ctx.lineTo(q[0], q[1]);
+      else ctx.moveTo(q[0], q[1]);
+      size += q[2];
+      count++;
+    }
+    visible = !!q;
+  }
+  if (count < 2) return;
+  const w = Math.max(0.9, (width * size) / count);
+  ctx.strokeStyle = '#09051fe6';
+  ctx.lineWidth = w * 2.4;
+  ctx.stroke();
+  ctx.strokeStyle = heat + '40';
+  ctx.lineWidth = w * 3.2;
+  ctx.stroke();
+  ctx.strokeStyle = heat;
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.strokeStyle = '#ffe3a3';
+  ctx.lineWidth = Math.max(0.6, w * 0.3);
+  ctx.stroke();
+}
+
+// The branching seams propagate inward from the failing rim. No random
+// state is consumed by the renderer, so the fissures stay put on pause.
+function fractureLines(deck, shore, t, remaining) {
+  const fall = shore.collapse;
+  const radius = shore.radius;
+  const pulse = 0.5 + 0.5 * sin(t * 9);
+  const spread = 1 - remaining;
+  const heat = remaining < 0.25 ? '#ff3e36' : '#ff7935';
+  arcRing(deck.x, 0.07, deck.z, fall.to, heat, 0.86, 0.16 + pulse * 0.06);
+  arcRing(deck.x, 0.075, deck.z, radius, '#ffc25c', 0.93, 0.076);
+  ctx.save();
+  ctx.lineJoin = 'bevel';
+  for (let i = 0; i < 16; i++) {
+    const angle = (TAU * i) / 16 + 0.12 * sin(17 * i);
+    const reach =
+      radius * Math.min(0.99, (0.2 + spread) * ((i % 2 ? 0.64 : 0.94) + 0.12 * sin(7.7 * i)));
+    const at = (d, u = 0, h = 0.056) => [
+      deck.x + d * cos(angle) - u * sin(angle),
+      h,
+      deck.z + d * sin(angle) + u * cos(angle),
+    ];
+    const nodes = [];
+    // Reveal a fixed zigzag one section at a time instead of stretching it.
+    const tip = (reach / radius) * 14;
+    for (let j = 0; j <= Math.ceil(tip); j++) {
+      const n = Math.min(j, tip),
+        k = Math.floor(n);
+      const offset = (x) => 0.39 * sin(i * 93 + x * 3.94) + 0.21 * sin(i + x * 1.33);
+      const u = offset(k) + (n - k) * (offset(k + 1) - offset(k));
+      nodes.push(at(radius * (1 - n / 14), u));
+    }
+    const width = (0.072 + 0.071 * spread) * (i % 2 ? 0.69 : 1);
+    fissure(nodes, heat, width);
+    if (nodes.length > 4) {
+      const [x, y, z] = nodes[3];
+      const side = i % 3 ? 1 : -1;
+      const branch = [
+        [x, y, z],
+        at(radius * 0.77, 0.7 * side),
+        at(radius * 0.69, 0.79 * side),
+        at(radius * 0.62, 1.42 * side),
+      ];
+      fissure(branch.slice(0, nodes.length - 2), heat, width * 0.47);
+    }
+    const lift = (t * 1.45 + i * 0.73) % 1;
+    const q = point(...at(radius - 0.15 + 0.55 * lift, 0, 0.15 + lift * 1.9));
+    if (q) flare(q[0], q[1], q[2] * 0.22, heat, (1 - lift) * 0.95, i + t);
+  }
+  ctx.restore();
+}
+
 export function drawRift(b, p, t) {
   const r = b.rift,
     deck = islands[r.island],
     progress = r.left / r.duration;
   ctx.save();
+  const shore = r.shores[r.island],
+    radius = shore.radius;
+  if (r.route.length) fractureLines(deck, shore, t, progress);
+  else if (radius < islandRadius) {
+    arcRing(deck.x, 0.045, deck.z, radius - 0.08, '#ffb151', 0.98, 0.075);
+    arcRing(deck.x, 0.05, deck.z, radius - 0.22, deck.color, 0.77, 0.034);
+  }
   for (const g of deck.gates) portal(g, deck, t, r.route.length);
   if (r.island === 2) {
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8,
-        rad = islandRadius - 1 - ((t * 1.8 + i * 1.4) % (islandRadius - 2));
+        rad = radius - 1 - ((t * 1.8 + i * 1.4) % (radius - 2));
       const at = (d, u) => [deck.x + d * cos(a) - u * sin(a), 0.07, deck.z + d * sin(a) + u * cos(a)];
       strand([at(rad + 0.42, -0.23), at(rad, 0), at(rad + 0.42, 0.23)], deck.color, 0.073, 0.75);
     }
   }
-  for (const l of r.lines) cut(deck, l, progress);
+  for (const l of r.lines) cut(deck, l, radius, progress);
   if (r.strike && t - r.strike.at < 0.25)
-    for (const l of r.strike.lines) cut(deck, l, (t - r.strike.at) * 4, true);
+    for (const l of r.strike.lines) cut(deck, l, radius, (t - r.strike.at) * 4, true);
   if (r.sealed && !b.exposed) {
     for (const h of [0.26, 1.32, 2.38])
       arcRing(b.x, h + 0.16 * cos(t * 4 + h), b.z, 1.61, gold, 0.74, 0.05);
@@ -217,17 +307,29 @@ export function drawRift(b, p, t) {
 export function riftRadar(b, p, size) {
   const r = b.rift,
     deck = islands[r.island],
+    radius = r.shores[r.island].radius,
     k = (size - 3) / islandRadius;
   const xy = ({ x, z }) => [
     k * ((x - deck.x) * ca + (z - deck.z) * sa),
     k * ((z - deck.z) * ca - (x - deck.x) * sa),
   ];
   ctx.beginPath();
-  ctx.arc(0, 0, size - 1, 0, TAU);
+  ctx.arc(0, 0, k * radius, 0, TAU);
+  ctx.strokeStyle = r.route.length ? '#ff8643' : deck.color;
+  ctx.lineWidth = r.route.length ? 2.75 : 1.2;
+  ctx.stroke();
   ctx.clip();
+  if (r.route.length) {
+    const danger = 1 - r.left / r.duration;
+    ctx.strokeStyle = '#ff69404a';
+    ctx.lineWidth = k * radius * danger;
+    ctx.beginPath();
+    ctx.arc(0, 0, k * radius * (1 - danger / 2), 0, TAU);
+    ctx.stroke();
+  }
   ctx.lineWidth = 1.7;
   for (const l of r.lines) {
-    const points = cutEdge(deck, l, 0, 0);
+    const points = cutEdge(deck, l, 0, 0, radius);
     ctx.strokeStyle = red;
     ctx.lineWidth = k * slashWidth * 2;
     ctx.globalAlpha = 0.6;

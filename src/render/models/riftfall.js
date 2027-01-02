@@ -58,9 +58,9 @@ export function buildRiftfall(floor, props) {
   c.scale(40, 40);
   // The unpainted part of the texture is sky, with the depths of the rock
   // islands visible through it in both the GPU and software renderers.
-  for (const deck of islands) {
+  for (const [id, deck] of islands.entries()) {
     const { color, x, z } = deck;
-    props.push({ m: base(color), t: 'isle', x, z, s: 1, a: 0 });
+    props.push({ m: base(color), t: 'isle', id, x, z, s: 1, a: 0 });
     c.save();
     c.translate(x, z);
     c.rotate(deck.yaw);
@@ -122,12 +122,13 @@ export function buildRiftfall(floor, props) {
       c.fill();
       circle(1.32, 0.04, edge);
       c.restore();
-      props.push({ m: arch(hue), t: 'portal', x: g.x, z: g.z, a: -deck.yaw, s: 1 });
+      props.push({ m: arch(hue), t: 'portal', id, x: g.x, z: g.z, a: -deck.yaw, s: 1 });
     }
     for (const s of [-1, 1]) {
       props.push({
         m: spire(color),
         t: 'tree',
+        id,
         ...deck.at(4.5 * s * decorScale, -4.84 * decorScale),
         s: 1,
         a: 0,
@@ -135,6 +136,7 @@ export function buildRiftfall(floor, props) {
       props.push({
         m: spire(color),
         t: 'tree',
+        id,
         ...deck.at(6.14 * s * decorScale, 2.45 * decorScale),
         s: 0.68,
         a: 0,

@@ -109,7 +109,8 @@ function movePlayer(dt) {
     player.z += dz * speed * dt;
   }
   let len = hyp(player.x, player.z);
-  if (game.boss?.rift) keepOnIsland(player, game.boss.rift.island, dt);
+  const rift = game.boss?.rift;
+  if (rift) keepOnIsland(player, rift.island, dt, rift.shores[rift.island].radius);
   else if (len > arena) {
     player.x *= arena / len;
     player.z *= arena / len;

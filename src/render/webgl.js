@@ -35,13 +35,19 @@ uniform vec3 eye;
 uniform sampler2D tiles;
 uniform int pass;
 uniform float clipRadiusSq;
+uniform vec3 discs[3];
 uniform vec3 staff;
 uniform vec3 spell;
 uniform vec3 flashColor;
 uniform vec4 burst;
 uniform vec3 tintColor;
 out vec4 dst;
+bool onIsland(vec3 disc){
+ vec2 delta=worldPos.xz-disc.xy;
+ return dot(delta,delta)<disc.z;
+}
 void main(){
+ if(pass!=0 && discs[0].z>=0. && !(onIsland(discs[0]) || onIsland(discs[1]) || onIsland(discs[2]))) discard;
  vec3 toEye=eye-worldPos;
  float d=length(toEye);
  vec3 light=spell/(1.+3.*dot(staff-worldPos,staff-worldPos));
@@ -107,6 +113,7 @@ function makeRenderer() {
     'turn',
     'pass',
     'clipRadiusSq',
+    'discs[0]',
     'staff',
     'spell',
     'flashColor',
@@ -218,7 +225,9 @@ function makeRenderer() {
     gl.bindVertexArray(obj.vao);
     gl.drawArrays(gl.TRIANGLES, 0, obj.count);
   }
-  function begin(game, pose, art) {
+  const noIslands = new Float32Array([-1, -1, -1, 0, 0, 0, 0, 0, 0]);
+  function begin(game, pose, art, clips) {
+    gl.uniform3fv(loc['discs[0]'], clips ?? noIslands);
     if (!mask || canvas.width !== RW || canvas.height !== RH) {
       canvas.width = RW;
       canvas.height = RH;
