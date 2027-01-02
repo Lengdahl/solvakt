@@ -1,6 +1,8 @@
 import { sin, cos, TAU, clamp, dist } from '../core/math.js';
 import {
   islands,
+  windDirection,
+  windSpeed,
   islandRadius,
   gatesOpen,
   breaking,
@@ -256,6 +258,44 @@ function fractureLines(deck, shore, t, remaining) {
   ctx.restore();
 }
 
+// A gust follows a chord across Moon, a ray from Sun's center, or a
+// line from Star's rim to Nyra. Keep the vanes inside the remaining rock.
+function windTrails(b, deck, radius, t) {
+  const { island, moonWind } = b.rift;
+  const span = radius - 0.4;
+  const count = island === 1 ? 10 : 12;
+  for (let i = 0; i < count; i++) {
+    let start, end;
+    if (island === 1) {
+      const z = span * ((2 * (i + 0.5)) / count - 1);
+      const x = moonWind * Math.sqrt(span * span - z * z);
+      start = deck.at(-x, z);
+      end = deck.at(x, z);
+    } else {
+      const a = (TAU * i) / count;
+      const edge = deck.at(span * cos(a), span * sin(a));
+      start = island === 0 ? deck : edge;
+      end = island === 0 ? edge : b;
+    }
+    const length = dist(start, end);
+    const dx = (end.x - start.x) / length,
+      dz = (end.z - start.z) / length;
+    const u = ((t * windSpeed * 2.5) / length + i * 0.618) % 1;
+    const alpha = Math.min(1, u * 6, (1 - u) * 6) * (breaking(b.rift) ? 0.47 : 0.82);
+    const head = 1.65 + u * (length - 1.8);
+    const at = (back, side = 0) => {
+      const curl = side + 0.125 * sin(t * 3 + i + back * 2);
+      return [
+        start.x + dx * (head - back) - dz * curl,
+        0.15 + 0.08 * sin(i + t * 2 - back),
+        start.z + dz * (head - back) + dx * curl,
+      ];
+    };
+    strand([at(1.6), at(1.17), at(0.75), at(0.38), at(0)], deck.color, 0.065, alpha * 0.74, true);
+    strand([at(0.39, -0.24), at(0), at(0.39, 0.24)], deck.color, 0.095, alpha);
+  }
+}
+
 export function drawRift(b, p, t) {
   const r = b.rift,
     open = gatesOpen(r),
@@ -268,6 +308,7 @@ export function drawRift(b, p, t) {
     ctx.restore();
     return;
   }
+  windTrails(b, deck, radius, t);
   if (breaking(r)) fractureLines(deck, shore, t, progress);
   else if (radius < islandRadius) {
     arcRing(deck.x, 0.045, deck.z, radius - 0.08, '#ffb151', 0.98, 0.075);
@@ -292,14 +333,6 @@ export function drawRift(b, p, t) {
     const pulse = 0.5 + 0.5 * sin(t * 11);
     arcRing(deck.x, 0.06, deck.z, radius, red, 1, 0.16 + 0.08 * pulse);
     if (age >= 1.1 || gap < 0) label(p, gap < 0 ? 'Steer back!' : 'Edge', '#ff9281', 2.95 + p.y);
-  }
-  if (r.island === 2) {
-    for (let i = 0; i < 8; i++) {
-      const a = (i * TAU) / 8,
-        rad = radius - 1 - ((t * 1.8 + i * 1.4) % (radius - 2));
-      const at = (d, u) => [deck.x + d * cos(a) - u * sin(a), 0.07, deck.z + d * sin(a) + u * cos(a)];
-      strand([at(rad + 0.42, -0.23), at(rad, 0), at(rad + 0.42, 0.23)], deck.color, 0.073, 0.75);
-    }
   }
   for (const l of r.lines) cut(deck, l, radius, progress);
   if (r.strike && t - r.strike.at < 0.25)
@@ -354,6 +387,40 @@ export function drawRift(b, p, t) {
   ctx.restore();
 }
 
+// The camera can rotate after landing. Project the wind onto the same
+// axes as the radar so the arrow still points the way the player drifts.
+function windCompass(b, p, size, color) {
+  const wind = windDirection(b, p);
+  if (!wind.x && !wind.z) return;
+  const angle = Math.atan2(wind.z * ca - wind.x * sa, wind.x * ca + wind.z * sa);
+  ctx.save();
+  ctx.translate(0, size + 17);
+  ctx.fillStyle = '#061329ec';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.roundRect(-38, -12, 76, 24, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff5db';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 14px DM, sans-serif';
+  ctx.fillText(['Push', 'Wind', 'Pull'][b.rift.island], 10, 0.5);
+  ctx.translate(-22, 0);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.lineTo(7, 0);
+  ctx.moveTo(1, -5);
+  ctx.lineTo(7, 0);
+  ctx.lineTo(1, 5);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function riftRadar(b, p, size) {
   const r = b.rift,
     open = gatesOpen(r),
@@ -362,6 +429,7 @@ export function riftRadar(b, p, size) {
     inner = nextSeam(r.shores[r.island]),
     k = (size - 3) / islandRadius;
   if (!radius) return;
+  if (!p.fall) windCompass(b, p, size, deck.color);
   const xy = ({ x, z }) => [
     k * ((x - deck.x) * ca + (z - deck.z) * sa),
     k * ((z - deck.z) * ca - (x - deck.x) * sa),

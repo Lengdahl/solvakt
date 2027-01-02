@@ -2,7 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { game, changeMode } from '../src/core/session.js';
 import { dist } from '../src/core/math.js';
-import { camYaw } from '../src/render/camera.js';
+import { camYaw, turnCamera } from '../src/render/camera.js';
 import { rim, rimPose, islandClips } from '../src/render/models/crumbling-rim.js';
 import { nyra, nyraPose } from '../src/render/models/nyra.js';
 import { finale, riftfall } from '../src/game/constants.js';
@@ -23,7 +23,9 @@ import {
   gateRadius,
   anchorRadius,
   islands,
-  pullOnStar,
+  applyWind,
+  windDirection,
+  windSpeed,
   exits,
   onCut,
   updateRift,
@@ -304,7 +306,7 @@ test('missing the second crossing grants no stagger or progress and leaves the p
   assert.equal(b.hp, 13840);
 });
 
-test('Sun echoes the locked cut, Moon sends one long wave and Star pulls inward', () => {
+test('Sun echoes the locked cut and Moon sends one long wave', () => {
   const b = fight(),
     p = game.player;
   const r = until('cut'),
@@ -329,13 +331,89 @@ test('Sun echoes the locked cut, Moon sends one long wave and Star pulls inward'
   for (let i = 0; i < 180 && r.kind === 'wave'; i++) frame();
   assert.equal(r.kind, 'gate');
   assert.ok(p.hp < hp);
-  stand(islands[2].at(0, 3));
-  pullOnStar(p, 2, 0.5);
-  assert.ok(dist(p, islands[2]) < 3);
-  p.dash = 0.2;
-  const before = dist(p, islands[2]);
-  pullOnStar(p, 2, 0.2);
-  assert.equal(dist(p, islands[2]), before);
+});
+
+test('Sun pushes out from the center, including midair, and can send you over the rim', () => {
+  const b = fight(),
+    p = game.player,
+    sun = islands[0];
+  stand(sun.at(3, -4));
+  jump();
+  for (let i = 0; i < 15; i++) tick(1 / 60);
+  assert.ok(p.y > 0);
+  assert.ok(dist(p, sun.at(3 + (0.6 * windSpeed) / 4, -4 - (0.8 * windSpeed) / 4)) < 1e-6);
+  stand(sun);
+  applyWind(b, p, 1);
+  assert.equal(dist(p, sun), 0);
+  stand(sun.at(-islandRadius + 0.1, 0));
+  for (let i = 0; i < 30; i++) tick(1 / 60);
+  assert.match(p.fall.cause, /Fell off/);
+});
+
+test('Moon alternates left and right on landing, independent of the camera, missed gates and retries', () => {
+  for (let run = 0; run < 2; run++) {
+    const b = fight(),
+      p = game.player,
+      moon = islands[1];
+    until('gate');
+    step(0);
+    turnCamera(1.7);
+    stand(moon);
+    applyWind(b, p, 0.5);
+    assert.ok(dist(p, moon.at(-windSpeed / 2, 0)) < 1e-6);
+    until('gate');
+    until('arrival');
+    assert.equal(b.rift.fractures, 1);
+    applyWind(b, p, 0.5);
+    assert.ok(dist(p, moon.at(-windSpeed, 0)) < 1e-6);
+    until('gate');
+    step(1);
+    until('gate');
+    step(0);
+    stand(moon);
+    applyWind(b, p, 1);
+    assert.ok(dist(p, moon.at(windSpeed, 0)) < 1e-6);
+    until('gate');
+    step(0);
+    until('gate');
+    step(1);
+    stand(moon);
+    applyWind(b, p, 1);
+    assert.ok(dist(p, moon.at(-windSpeed, 0)) < 1e-6);
+  }
+});
+
+test('Star pulls toward Nyra past the island center and stops at her feet', () => {
+  const b = fight(),
+    p = game.player;
+  until('gate');
+  step(1);
+  stand(islands[2]);
+  const d = dist(p, b);
+  for (let i = 0; i < 60; i++) tick(1 / 60);
+  assert.ok(windSpeed > 1.35);
+  assert.ok(Math.abs(dist(p, b) - (d - windSpeed)) < 1e-6);
+  applyWind(b, p, 2);
+  applyWind(b, p, 1);
+  assert.ok(dist(p, b) < 1e-6);
+  assert.deepEqual(windDirection(b, p), { x: 0, z: 0 });
+});
+
+test('dash ignores all three winds and each wind resumes immediately after it', () => {
+  const b = fight(),
+    p = game.player;
+  for (const deck of islands) {
+    assert.equal(islands[b.rift.island], deck);
+    const start = { ...p };
+    p.dash = 0.2;
+    applyWind(b, p, 0.2);
+    assert.equal(dist(p, start), 0);
+    p.dash = 0;
+    applyWind(b, p, 0.2);
+    assert.ok(Math.abs(dist(p, start) - windSpeed * 0.2) < 1e-6);
+    until('gate');
+    step(0);
+  }
 });
 
 test('one jump every other round, with room to avoid a tide entirely on Sun', () => {
@@ -364,7 +442,7 @@ test('one jump every other round, with room to avoid a tide entirely on Sun', ()
   }
 });
 
-test('enlarged islands stay separate and the shortest timers allow walking from the rim', () => {
+test('islands stay separate and timers allow crossing in still air with room for a reaction', () => {
   const b = fight(),
     r = b.rift;
   b.phase = 3;
@@ -376,15 +454,11 @@ test('enlarged islands stay separate and the shortest timers allow walking from 
   step();
   assert.equal(r.kind, 'relay');
   const landingDistance = dist(game.player, islands[r.island].gates[0]);
-  // Even walking directly against Star's pull allows time to react during the relay.
-  assert.ok((landingDistance - gateRadius) / (4.35 - 1.35) + 0.4 < r.duration);
+  assert.ok((landingDistance - gateRadius) / (4.35 - windSpeed) + 0.4 < r.duration);
   assert.ok(islandRadius ** 2 > 3 * 6.65 ** 2);
   for (const [id, deck] of islands.entries()) {
     for (const other of islands) if (other !== deck) assert.ok(dist(deck, other) > 2 * islandRadius);
     assert.ok(Math.hypot(deck.x, deck.z) + islandRadius < 29);
-    const p = { ...deck.at(0, 11), dash: 0 };
-    pullOnStar(p, id, 0);
-    assert.ok(dist(p, deck) > 10.9);
     for (const gate of deck.gates) {
       const offset = dist(deck, gate);
       assert.ok(offset + gateRadius < islandRadius);
@@ -394,19 +468,53 @@ test('enlarged islands stay separate and the shortest timers allow walking from 
   }
 });
 
-test('a single well-timed jump avoids the whole tide', () => {
-  const b = fight(),
-    p = game.player;
-  until('wave');
-  p.immune = 0;
-  for (let i = 0; i < 120 && riftCue(b)[1] !== 'Jump now!'; i++) tick(1 / 60);
-  assert.equal(riftCue(b)[1], 'Jump now!');
-  jump();
-  for (let i = 0; i < 120 && b.rift.kind !== 'gate'; i++) tick(1 / 60);
-  assert.equal(b.rift.kind, 'gate');
-  assert.ok(b.rift.touched);
-  assert.equal(p.y, 0);
-  assert.equal(p.hp, p.max);
+test('both gates are reachable on a bare Moon core in a phase-three relay, even walking upwind', () => {
+  for (const side of [0, 1]) {
+    const b = fight(),
+      r = b.rift,
+      p = game.player;
+    b.phase = 3;
+    Object.assign(r.shores[1], { radius: coreRadius, breaks: 5 });
+    until('gate');
+    step(0);
+    assert.equal(r.kind, 'relay');
+    const goal = islands[1].gates[side];
+    for (let i = 0; i < 24; i++) tick(1 / 60);
+    for (let i = 0; i < 180 && r.kind === 'relay'; i++) {
+      const dx = (goal.x - p.x) * Math.cos(camYaw) + (goal.z - p.z) * Math.sin(camYaw);
+      const dz = (goal.z - p.z) * Math.cos(camYaw) - (goal.x - p.x) * Math.sin(camYaw);
+      keys.clear();
+      if (Math.abs(dx) > Math.abs(dz) * 0.41) keys.add(dx > 0 ? 'KeyD' : 'KeyA');
+      if (Math.abs(dz) > Math.abs(dx) * 0.41) keys.add(dz > 0 ? 'KeyS' : 'KeyW');
+      tick(1 / 60);
+    }
+    keys.clear();
+    assert.equal(r.island, goal.to);
+    assert.equal(r.fractures, 0);
+    assert.equal(r.shores[1].radius, 0);
+  }
+});
+
+test('jumping on the tide cue clears the wave while drifting on all three islands', () => {
+  for (const id of [0, 1, 2]) {
+    const b = fight(),
+      p = game.player;
+    if (id) {
+      until('gate');
+      step(id - 1);
+      b.rift.tideNext = true;
+    }
+    until('wave');
+    p.immune = 0;
+    for (let i = 0; i < 120 && riftCue(b)[1] !== 'Jump now!'; i++) tick(1 / 60);
+    assert.equal(riftCue(b)[1], 'Jump now!');
+    jump();
+    for (let i = 0; i < 180 && b.rift.kind !== 'gate'; i++) tick(1 / 60);
+    assert.equal(b.rift.kind, 'gate');
+    assert.ok(b.rift.touched);
+    assert.equal(p.y, 0);
+    assert.equal(p.hp, p.max);
+  }
 });
 
 test('the jump cue follows the leading edge of the wave at the current player position', () => {

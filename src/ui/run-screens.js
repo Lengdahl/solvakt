@@ -18,6 +18,7 @@ import {
   orrery,
   riftfall,
   ringDamagePercent,
+  riftWinds,
   timedDuel,
   bossCount,
   waveCount,
@@ -140,7 +141,7 @@ function showPause() {
       summary() +
       '</div>' +
       (game.boss?.rift
-        ? `<p>Falling is fatal. Take a lit gate to escape. Staying on the island when a ring breaks costs at least ${ringDamagePercent}% of max HP, even through shields. The sixth break destroys the island. A miss on solid ground heals Nyra and gives you a fracture. Three fractures end the fight. Sun repeats a cut. Star pulls you inward. Jump the blue wave on Moon or when in range. At 70%, stand on gold until marked, then dodge. At 35%, escape twice if possible. On the last island, stay inside the breaking rings and defeat Nyra before the core falls.</p>`
+        ? `<p>Falling is fatal. Take a lit gate to escape. Staying on the island when a ring breaks costs at least ${ringDamagePercent}% of max HP, even through shields. The sixth break destroys the island. A miss on solid ground heals Nyra and gives you a fracture. Three fractures end the fight. ${riftWinds} Dash to ignore the wind. Sun repeats a cut. Jump the blue wave on Moon or when in range. At 70%, stand on gold until marked, then dodge. At 35%, escape twice if possible. On the last island, stay inside the breaking rings and defeat Nyra before the core falls.</p>`
         : game.orrery
           ? '<p>Jump the hands and avoid the red center. Be on green when Hour Lock ends or lose healing for up to 6s. A successful lock restores healing. At 70%, leave your pink trail before it burns. At 35%, dash on the cyan flash or Veyr heals up to 4,500 HP.</p>'
           : game.endless
@@ -331,7 +332,7 @@ function prepareDuel(id = finale) {
     id === riftfall ? 'Nyra, the Gateweaver' : keeper ? 'Veyr, Keeper of Hours' : 'Prism Titan',
     (id === riftfall
       ? `<div class="duelGuide"><span>Dodge red cuts</span><span>Jump every other round</span><span>70% · Bait the mark</span><span>35% · Escape twice</span></div>
-    <p>Level 18 · Choose five max-rank spells. Falls are fatal. Take a lit gate or lose at least ${ringDamagePercent}% of max HP when the ring breaks. The sixth break destroys the island.</p><p>Stand on gold until marked, then dodge to break the ward. Three fractures end the run. On the last island, move inward. Each ring still hurts. Defeat Nyra before the core shatters.</p>`
+    <p>Level 18 · Choose five max-rank spells. ${riftWinds}</p><p>Falls are fatal. Take a lit gate or lose at least ${ringDamagePercent}% of max HP when the ring breaks. The sixth break destroys the island.</p><p>Stand on gold until marked, then dodge to break the ward. Three fractures end the run. On the last island, move inward. Each ring still hurts. Defeat Nyra before the core shatters.</p>`
       : keeper
         ? `<div class="duelGuide"><span>Jump the hands</span><span>Stand on green</span><span>70% · Leave your trail</span><span>35% · Dash on cyan</span></div>
     <p>Level 18 · Choose five max-rank spells. Starting spells stay equipped.</p><p>Miss the green ring and healing stops for up to 6s. Miss the cyan flash and Veyr heals.</p>`

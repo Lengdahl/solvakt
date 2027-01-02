@@ -79,6 +79,8 @@ export const orreryStage = {
 
 export const riftfall = 'riftfall';
 export const ringDamagePercent = 15;
+export const riftWinds =
+  'Sun pushes you outward. Moon’s crosswind reverses each time you return. Star pulls you toward Nyra.';
 export const riftStage = {
   id: riftfall,
   bestKey: 'riftBest',

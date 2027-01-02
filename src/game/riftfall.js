@@ -31,6 +31,7 @@ export const brandRadius = 2.28,
   slashWidth = 0.94,
   waveWidth = 0.44;
 export const fractureLimit = 3;
+export const windSpeed = 1.65;
 // Sun and Star leave space to retreat. Moon sends one longer tide at the
 // same speed, reaching even the far edge opposite Nyra.
 const waveRange = (r) => (r.island === 1 ? islandRadius + bossOffset + 0.15 : 10);
@@ -59,6 +60,9 @@ function enter(b, id, first = false) {
     deck = islands[id],
     p = game.player;
   r.island = id;
+  // Moon's wind is fixed to the island for the whole visit, including
+  // missed gates and later phases. Only a fresh landing reverses it.
+  if (id === 1) r.moonWind *= -1;
   Object.assign(b, deck.at(0, -bossOffset), { a: -deck.yaw });
   Object.assign(p, deck.at(0, landingOffset), { a: Math.PI - deck.yaw, dash: 0 });
   turnCamera(deck.yaw - camYaw);
@@ -107,6 +111,7 @@ export function setupRift(b) {
     phase: 1,
     rift: {
       island: 0,
+      moonWind: 1,
       fractures: 0,
       crossings: 0,
       passed: false,
@@ -142,14 +147,24 @@ export function syncRift(b) {
   playTone(130, 650, 0.7, 0.08, 'triangle');
 }
 
-// Star's current still pulls inward, but there is no invisible wall.
-export function pullOnStar(p, id, dt) {
-  if (id !== 2 || p.dash > 0) return;
-  const center = islands[id],
-    d = dist(center, p);
-  if (d < 0.01) return;
-  const pull = Math.min(d, dt * 1.35);
-  for (const key of ['x', 'z']) p[key] += ((center[key] - p[key]) * pull) / d;
+// World-space direction, shared by movement, the tide cue and the wind compass.
+export function windDirection(b, p) {
+  const { island, moonWind } = b.rift;
+  const deck = islands[island];
+  if (island === 1) return { x: moonWind * cos(deck.yaw), z: moonWind * sin(deck.yaw) };
+  const origin = island === 2 ? b : deck;
+  const d = dist(p, origin);
+  if (d < 1e-6) return { x: 0, z: 0 };
+  const scale = (island === 2 ? -1 : 1) / d;
+  return { x: (p.x - origin.x) * scale, z: (p.z - origin.z) * scale };
+}
+
+export function applyWind(b, p, dt) {
+  if (p.dash > 0) return;
+  const wind = windDirection(b, p);
+  const step = b.rift.island === 2 ? Math.min(windSpeed * dt, dist(p, b)) : windSpeed * dt;
+  p.x += wind.x * step;
+  p.z += wind.z * step;
 }
 
 // Test the feet against the same disc as the renderer. A jumper may steer
@@ -375,12 +390,12 @@ export function riftCue(b) {
     gold = '#ffdc78';
   switch (r.kind) {
     case 'arrival':
-      return timed(islandLabel(r, r.island), r.message || 'Dodge the red cuts', deck.color);
+      return timed(islandLabel(r, r.island), r.message || 'Outward wind · Keep moving', deck.color);
     case 'cut':
     case 'cross': {
       const unsafe = r.lines.some((l) => onCut(l, p));
       return timed(
-        r.island === 2 ? 'Gravity pull' : r.lines.length > 1 ? 'Crosscut' : 'Silk cut',
+        r.lines.length > 1 ? 'Crosscut' : 'Silk cut',
         unsafe ? 'Leave the red lines!' : 'Clear of blades',
         unsafe ? '#ff697e' : mint,
       );
@@ -417,9 +432,14 @@ export function riftCue(b) {
             ? 'Moon tide'
             : 'Rift tide';
       if (distance > range) return timed(title, 'Outside wave range', mint);
-      // Track the leading edge at the player's current position.
+      // The wind carries a jumper too. Use its radial component to
+      // estimate when the wave will meet them, updating as they steer.
       const remaining = Math.max(0, distance - (rising ? 0 : r.radius));
-      const eta = (rising ? r.left : 0) + (remaining * waveDuration(b)) / range;
+      const delay = rising ? r.left : 0;
+      const wind = windDirection(b, p);
+      const drift = (windSpeed * ((p.x - b.x) * wind.x + (p.z - b.z) * wind.z)) / (dist(p, b) || 1);
+      const speed = range / waveDuration(b);
+      const eta = Math.max(delay, (remaining + delay * speed) / (speed - drift));
       return timed(
         title,
         eta <= 0.53 ? 'Jump now!' : 'Get ready to jump',

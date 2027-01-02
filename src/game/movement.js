@@ -1,4 +1,4 @@
-import { checkFooting, pullOnStar } from './riftfall.js';
+import { applyWind, checkFooting } from './riftfall.js';
 import { ripple, targetable } from './combat.js';
 import { dashDelay } from './balance.js';
 import { playTone } from '../core/audio.js';
@@ -106,7 +106,7 @@ function movePlayer(dt) {
   }
   let len = hyp(player.x, player.z);
   const rift = game.boss?.rift;
-  if (rift) pullOnStar(player, rift.island, dt);
+  if (rift) applyWind(game.boss, player, dt);
   else if (len > arena) {
     player.x *= arena / len;
     player.z *= arena / len;
